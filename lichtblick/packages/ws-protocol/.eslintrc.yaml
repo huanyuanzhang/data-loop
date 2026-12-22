@@ -1,0 +1,17 @@
+# ws-protocol package eslint configuration
+# This package uses external code style that differs from the main project
+
+overrides:
+  - files: ["src/**/*.ts", "src/**/*.tsx"]
+    rules:
+      # Disable license header requirement - external package uses MIT license
+      "@foxglove/license-header": off
+
+      # Disable explicit accessibility requirement - external code style
+      "@typescript-eslint/explicit-member-accessibility": off
+
+      # Disable no-deprecated rule - not available in this eslint version
+      "@typescript-eslint/no-deprecated": off
+
+      # Allow null usage - external code style differs
+      "no-restricted-syntax": off

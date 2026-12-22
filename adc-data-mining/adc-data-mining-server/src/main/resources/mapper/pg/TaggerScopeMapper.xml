@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.TaggerScopeMapper">
+
+    <sql id="allColumns">
+        id, tagger_id, source_type, enabled, effective_from, effective_to, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.deepway.adc.datamini.dal.dataobject.TaggerScopeDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tagger_scope
+            (tagger_id, source_type, enabled, effective_from, effective_to)
+        VALUES
+            (#{taggerId}, #{sourceType}, #{enabled}, #{effectiveFrom}, #{effectiveTo})
+    </insert>
+
+    <select id="selectById" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerScopeDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_scope
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByTaggerIdAndSourceType" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerScopeDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_scope
+        WHERE tagger_id = #{taggerId}
+          AND source_type = #{sourceType}
+    </select>
+
+    <select id="selectByTaggerId" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerScopeDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_scope
+        WHERE tagger_id = #{taggerId}
+        ORDER BY source_type
+    </select>
+
+    <select id="selectEnabledByTaggerIds" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerScopeDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_scope
+        WHERE enabled = TRUE
+          AND tagger_id IN
+        <foreach collection="taggerIds" item="tid" open="(" separator="," close=")">#{tid}</foreach>
+    </select>
+
+    <update id="update">
+        UPDATE tagger_scope
+        SET enabled        = #{enabled},
+            effective_from = #{effectiveFrom},
+            effective_to   = #{effectiveTo},
+            updated_at     = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM tagger_scope WHERE id = #{id}
+    </delete>
+
+</mapper>

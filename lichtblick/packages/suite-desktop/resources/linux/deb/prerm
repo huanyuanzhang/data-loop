@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+# Remove the AI CLI symlink
+rm -f '/usr/bin/lichtblick-ai'
+
+# Remove the desktop launcher symlink
+rm -f '/usr/bin/${executable}'

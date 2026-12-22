@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.data.collection.dal.mapper.tagging.TagRecordMapper">
+
+    <!-- CLIP 匹配候选粗筛（技术方案 3.2）：同车 + 已筛选 + 未删 + 绝对毫秒半开区间正重叠。
+         record.start_time < clip.end 且 record.end_time > clip.start 共同保证正重叠，首尾相接不命中。
+         不使用业务日期；精确交集与合并由匹配引擎在内存计算。 -->
+    <select id="selectMatchCandidates" resultType="com.deepway.adc.data.collection.dal.dataobject.tagging.TagRecordDO">
+        SELECT id, task_id, plan_id, plan_item_id, tag_code, tag_name, tag_value, value_type,
+               vehicle_no, biz_date, end_biz_date, start_time, end_time, duration_ms,
+               record_status, input_mode, tagger, client_ext,
+               creator, create_time, updater, update_time, deleted
+        FROM dc_tag_record
+        WHERE record_status = 2
+          AND deleted = 0
+          AND vehicle_no = #{vehicleNo}
+          AND start_time &lt; #{clipEnd}
+          AND end_time &gt; #{clipStart}
+    </select>
+
+    <!-- 记录批量确认 / 撤回 / 作废：只对处于允许源状态的行改状态，返回实际改动行数供 Service 校验。
+         deleted=0 显式过滤；updater 写入操作人审计。 -->
+    <update id="batchUpdateStatus">
+        UPDATE dc_tag_record
+        SET record_status = #{targetStatus},
+            updater       = #{updater},
+            update_time   = CURRENT_TIMESTAMP
+        WHERE deleted = 0
+          AND id IN
+        <foreach item="id" collection="ids" open="(" separator="," close=")">#{id}</foreach>
+          AND record_status IN
+        <foreach item="fromStatus" collection="allowedFromStatuses" open="(" separator="," close=")">#{fromStatus}</foreach>
+    </update>
+
+</mapper>

@@ -1,0 +1,10 @@
+electron_version=43.2.0
+platform=linux
+arch=x64
+source_commit=26bf0c6473c697c6cca6232f5bff9744d7e01748
+chromium_commit=0b8a7beabc49ee319af7ceeeb8c668f4f540a5e9
+gn_args=import("//electron/build/args/release.gn") proprietary_codecs=true ffmpeg_branding="Chrome" enable_hevc_parser_and_hw_decoder=true enable_platform_hevc=true use_vaapi=true angle_enable_gl=true chrome_pgo_phase=0 v8_builtins_profiling_log_file="" override_electron_version="43.2.0" target_cpu="x64"
+chromium_patches=0001-synchronous-x11-gbm-init.patch,0004-fallback-x11-gbm-to-render-node.patch,0007-fallback-to-libyuv-for-vaapi-output.patch,0008-use-mappable-gbm-output-for-libyuv.patch,0011-map-vaapi-libyuv-input.patch,0012-create-vaapi-image-mapping-wrapper.patch
+hevc_vaapi_delegate_compiled=true
+sha256=bf0e68bccc140b296a80635260102e753b1f3070236ccfa9555eb4ffd86418a1
+built_at=2026-08-04T03:36:48Z

@@ -1,0 +1,336 @@
+{
+  "carId": "E2521_1447",
+  "camParam": [
+   {
+    "name": "front_wide_camera",
+    "xi": 0,
+    "fx": 1906.216309,
+    "fy": 1906.216309,
+    "cx": 1923.300049,
+    "cy": 1084.099976,
+    "distortion": [
+     0.853574,
+     0.0944721,
+     1.79865e-05,
+     -1.49368e-05,
+     -0.00101753,
+     1.219364,
+     0.308293,
+     0.00414125
+    ],
+    "imageWidth": 3840,
+    "imageHeight": 2160,
+    "imageFormat": "UYUV",
+    "rotation": {
+     "yaw": -1.56614,
+     "pitch": -0.02418,
+     "roll": -1.61288
+    },
+    "translation": {
+     "x": 6.013,
+     "y": -0.0175,
+     "z": 2.8755
+    },
+    "cameraModel": "PINHOLE"
+   },
+   {
+    "name": "front_long_camera",
+    "xi": 0,
+    "fx": 7287.843781,
+    "fy": 7287.843781,
+    "cx": 1913.677186,
+    "cy": 1075.759696,
+    "distortion": [
+     372.122923,
+     -3430.23,
+     -0.000185396,
+     0.000473725,
+     13522.05203,
+     372.197494,
+     -3360.49,
+     13289.625791
+    ],
+    "imageWidth": 3840,
+    "imageHeight": 2160,
+    "imageFormat": "UYUV",
+    "rotation": {
+     "yaw": -1.57141,
+     "pitch": 0.0045663,
+     "roll": -1.61596
+    },
+    "translation": {
+     "x": 6.013,
+     "y": 0.0175,
+     "z": 2.8755
+    },
+    "cameraModel": "PINHOLE"
+   },
+   {
+    "name": "leftfront_wide_camera",
+    "xi": 0,
+    "fx": 1154.769905,
+    "fy": 1154.769905,
+    "cx": 957.749608,
+    "cy": 767.270867,
+    "distortion": [
+     4.606577,
+     2.68567,
+     4.31316e-05,
+     -8.6598e-06,
+     0.15478,
+     4.983797,
+     4.324821,
+     0.751373
+    ],
+    "imageWidth": 1920,
+    "imageHeight": 1536,
+    "imageFormat": "UYUV",
+    "rotation": {
+     "yaw": -0.576148,
+     "pitch": -0.0186118,
+     "roll": -1.65522
+    },
+    "translation": {
+     "x": 6.096,
+     "y": 1.164,
+     "z": 2.0345
+    },
+    "cameraModel": "PINHOLE"
+   },
+   {
+    "name": "rightfront_wide_camera",
+    "xi": 0,
+    "fx": 1159.28125,
+    "fy": 1159.28125,
+    "cx": 959.299988,
+    "cy": 770.799988,
+    "distortion": [
+     1.486182,
+     0.413223,
+     -6.42312e-05,
+     -1.33435e-05,
+     0.0108181,
+     1.863786,
+     0.869428,
+     0.0769864
+    ],
+    "imageWidth": 1920,
+    "imageHeight": 1536,
+    "imageFormat": "UYUV",
+    "rotation": {
+     "yaw": -2.573,
+     "pitch": 0.0170357,
+     "roll": -1.64854
+    },
+    "translation": {
+     "x": 6.098,
+     "y": -1.164,
+     "z": 2.0345
+    },
+    "cameraModel": "PINHOLE"
+   },
+   {
+    "name": "leftrear_wide_camera",
+    "xi": 0,
+    "fx": 1151.968211,
+    "fy": 1151.968211,
+    "cx": 959.053097,
+    "cy": 769.085119,
+    "distortion": [
+     0.458505,
+     -0.142855,
+     -0.000116986,
+     2.05298e-05,
+     -0.0138272,
+     0.834934,
+     -0.0710924,
+     -0.0598396
+    ],
+    "imageWidth": 1920,
+    "imageHeight": 1536,
+    "imageFormat": "UYUV",
+    "rotation": {
+     "yaw": 0.78679,
+     "pitch": 0.0331567,
+     "roll": -1.75784
+    },
+    "translation": {
+     "x": 5.442,
+     "y": 1.405,
+     "z": 3.1095
+    },
+    "cameraModel": "PINHOLE"
+   },
+   {
+    "name": "rightrear_wide_camera",
+    "xi": 0,
+    "fx": 1157.93335,
+    "fy": 1157.93335,
+    "cx": 960.099976,
+    "cy": 769.900024,
+    "distortion": [
+     0.25413,
+     -0.233308,
+     1.87289e-05,
+     -2.86065e-05,
+     -0.0159008,
+     0.631417,
+     -0.23862,
+     -0.0770896
+    ],
+    "imageWidth": 1920,
+    "imageHeight": 1536,
+    "imageFormat": "UYUV",
+    "rotation": {
+     "yaw": 2.34017,
+     "pitch": -0.0153115,
+     "roll": -1.74535
+    },
+    "translation": {
+     "x": 5.442,
+     "y": -1.405,
+     "z": 3.1095
+    },
+    "cameraModel": "PINHOLE"
+   },
+   {
+    "name": "front_short_camera",
+    "xi": 0,
+    "fx": 438.04840088,
+    "fy": 438.38757324,
+    "cx": 962.95550537,
+    "cy": 765.33148193,
+    "distortion": [
+     0.2171661,
+     -0.05425895,
+     0.005674,
+     -0.00039853,
+     0,
+     0,
+     0,
+     0
+    ],
+    "imageWidth": 1920,
+    "imageHeight": 1536,
+    "imageFormat": "UYUV",
+    "rotation": {
+     "yaw": -1.57694,
+     "pitch": -0.00127974,
+     "roll": -1.97425
+    },
+    "translation": {
+     "x": 6.315,
+     "y": 0,
+     "z": 1.1645
+    },
+    "cameraModel": "EQUIDISTANT"
+   },
+   {
+    "name": "left_short_camera",
+    "xi": 0,
+    "fx": 440.52682495,
+    "fy": 440.81036377,
+    "cx": 963.56646729,
+    "cy": 767.04833984,
+    "distortion": [
+     0.21612546,
+     -0.05287174,
+     0.00486464,
+     -0.0002324,
+     0,
+     0,
+     0,
+     0
+    ],
+    "imageWidth": 1920,
+    "imageHeight": 1536,
+    "imageFormat": "UYUV",
+    "rotation": {
+     "yaw": 0.0095011,
+     "pitch": 0.0019356,
+     "roll": -2.13449
+    },
+    "translation": {
+     "x": 6.06,
+     "y": 1.192,
+     "z": 2.0325
+    },
+    "cameraModel": "EQUIDISTANT"
+   },
+   {
+    "name": "right_short_camera",
+    "xi": 0,
+    "fx": 440.62030029,
+    "fy": 440.55072021,
+    "cx": 960.67718506,
+    "cy": 766.34674072,
+    "distortion": [
+     0.21563463,
+     -0.0529615,
+     0.00495035,
+     -0.00024667,
+     0,
+     0,
+     0,
+     0
+    ],
+    "imageWidth": 1920,
+    "imageHeight": 1536,
+    "imageFormat": "UYUV",
+    "rotation": {
+     "yaw": 3.12538,
+     "pitch": -0.00105647,
+     "roll": -2.13214
+    },
+    "translation": {
+     "x": 6.06,
+     "y": -1.192,
+     "z": 2.0325
+    },
+    "cameraModel": "EQUIDISTANT"
+   }
+  ],
+  "lidarParam": [
+   {
+    "name": "front_long_lidar",
+    "rotation": {
+     "yaw": -0.00804352481,
+     "pitch": 0.0155021101,
+     "roll": -0.00252405368
+    },
+    "translation": {
+     "x": 6.043,
+     "y": 0,
+     "z": 3.1975
+    }
+   },
+   {
+    "name": "left_lidar",
+    "rotation": {
+     "yaw": 2.14464235,
+     "pitch": 0.10540276,
+     "roll": 0.0130005991
+    },
+    "translation": {
+     "x": 5.46,
+     "y": 1.372,
+     "z": 3.1775
+    }
+   },
+   {
+    "name": "right_lidar",
+    "rotation": {
+     "yaw": -2.15779591,
+     "pitch": 0.0933474675,
+     "roll": -0.0371887684
+    },
+    "translation": {
+     "x": 5.46,
+     "y": -1.372,
+     "z": 3.1775
+    }
+   }
+  ],
+  "time": "2026/3/7"
+ }
+

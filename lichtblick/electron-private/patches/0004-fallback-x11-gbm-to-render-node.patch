@@ -1,0 +1,23 @@
+diff --git a/ui/gfx/linux/gbm_support_x11.cc b/ui/gfx/linux/gbm_support_x11.cc
+--- a/ui/gfx/linux/gbm_support_x11.cc
++++ b/ui/gfx/linux/gbm_support_x11.cc
+@@ -35,6 +35,19 @@ std::unique_ptr<ui::GbmDevice> CreateX11GbmDevice() {
+     return nullptr;
+   }
+ 
++  // Keep X11 native pixmaps on the same explicitly selected render node as
++  // VA-API. DRI3 may otherwise return the X server's discrete-GPU device on a
++  // hybrid system even when Chromium rendering was pinned to the Intel GPU.
++  const char* render_node = getenv("LIBVA_DRM_DEVICE");
++  if (render_node != nullptr && render_node[0] != '\0') {
++    base::ScopedFD render_node_fd(
++        HANDLE_EINTR(open(render_node, O_RDWR | O_CLOEXEC)));
++    if (render_node_fd.is_valid()) {
++      return ui::CreateGbmDevice(render_node_fd.release());
++    }
++    LOG(WARNING) << "Could not open explicit GBM render node " << render_node;
++  }
++
+   auto* connection = x11::Connection::Get();
+   // |connection| may be nullptr in headless mode.
+   if (!connection) {

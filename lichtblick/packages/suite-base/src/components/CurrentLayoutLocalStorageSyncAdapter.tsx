@@ -1,0 +1,94 @@
+// SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
+// SPDX-License-Identifier: MPL-2.0
+
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/
+
+import assert from "assert";
+import { useEffect, useRef } from "react";
+import { useAsync } from "react-use";
+import { useDebounce } from "use-debounce";
+
+import Log from "@lichtblick/log";
+import { LOCAL_STORAGE_STUDIO_LAYOUT_KEY } from "@lichtblick/suite-base/constants/browserStorageKeys";
+import {
+  LayoutData,
+  LayoutID,
+  LayoutState,
+  useCurrentLayoutActions,
+  useCurrentLayoutSelector,
+} from "@lichtblick/suite-base/context/CurrentLayoutContext";
+import { useLayoutManager } from "@lichtblick/suite-base/context/LayoutManagerContext";
+
+/** 选择Layout Data */
+export function selectLayoutData(state: LayoutState): LayoutData | undefined {
+  return state.selectedLayout?.data;
+}
+
+/** 选择Layout ID */
+export function selectLayoutId(state: LayoutState): LayoutID | undefined {
+  return state.selectedLayout?.id;
+}
+
+const log = Log.getLogger(__filename);
+
+/** CurrentLayoutLocalStorageSyncAdapter React 组件 */
+export function CurrentLayoutLocalStorageSyncAdapter(): React.JSX.Element {
+  const { getCurrentLayoutState } = useCurrentLayoutActions();
+  const currentLayoutData = useCurrentLayoutSelector(selectLayoutData);
+  const currentLayoutId = useCurrentLayoutSelector(selectLayoutId);
+
+  const layoutManager = useLayoutManager();
+
+  const [debouncedLayoutData] = useDebounce(currentLayoutData, 250, { maxWait: 500 });
+
+  // Track if this is initial layout load to prevent false "edited" states
+  const isInitialLayoutLoad = useRef(true);
+
+  // 重置 flag when layout changes
+  useEffect(() => {
+    isInitialLayoutLoad.current = true;
+  }, [currentLayoutId]);
+
+  useEffect(() => {
+    if (!debouncedLayoutData) {
+      return;
+    }
+
+    const serializedLayoutData = JSON.stringify(debouncedLayoutData);
+    assert(serializedLayoutData);
+    localStorage.setItem(LOCAL_STORAGE_STUDIO_LAYOUT_KEY, serializedLayoutData);
+  }, [debouncedLayoutData]);
+
+  // Send new layoutData to layoutManager to be saved
+  useAsync(async () => {
+    const layoutState = getCurrentLayoutState();
+
+    if (!layoutState.selectedLayout) {
+      return;
+    }
+
+    // Skip updating layout manager during initial layout load to prevent
+    // false "edited" states from panel initialization
+    if (isInitialLayoutLoad.current) {
+      isInitialLayoutLoad.current = false;
+      return;
+    }
+
+    try {
+      // We only update layout data (panels configuration) here, not name.
+      // 名称 changes are handled separately via layoutManager.updateLayout in rename operations.
+      // This ensures that data modifications are saved to 'working' copy in IDB,
+      // allowing users to see orange dot indicator for unsaved changes.
+      await layoutManager.updateLayout({
+        id: layoutState.selectedLayout.id,
+        data: debouncedLayoutData,
+      });
+    } catch (error) {
+      log.error(error);
+    }
+  }, [debouncedLayoutData, getCurrentLayoutState, layoutManager]);
+
+  return <></>;
+}

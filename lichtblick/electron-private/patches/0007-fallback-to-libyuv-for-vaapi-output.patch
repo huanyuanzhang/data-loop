@@ -1,0 +1,47 @@
+diff --git a/media/gpu/chromeos/image_processor_factory.cc b/media/gpu/chromeos/image_processor_factory.cc
+index 176ee23a5e..f109362f59 100644
+--- a/media/gpu/chromeos/image_processor_factory.cc
++++ b/media/gpu/chromeos/image_processor_factory.cc
+@@ -190,6 +190,8 @@ std::unique_ptr<ImageProcessor> CreateV4L2ImageProcessorWithInputCandidates(
+   }
+   return nullptr;
+ }
++#endif  // BUILDFLAG(USE_VAAPI) / BUILDFLAG(USE_V4L2_CODEC)
++
+ 
+ std::unique_ptr<ImageProcessor> CreateLibYUVImageProcessorWithInputCandidates(
+     const std::vector<PixelLayoutCandidate>& input_candidates,
+@@ -236,7 +238,7 @@ std::unique_ptr<ImageProcessor> CreateLibYUVImageProcessorWithInputCandidates(
+       std::move(client_task_runner));
+ }
+ 
+-#if defined(ARCH_CPU_ARM_FAMILY)
++#if BUILDFLAG(USE_V4L2_CODEC) && defined(ARCH_CPU_ARM_FAMILY)
+ std::unique_ptr<ImageProcessor> CreateGLImageProcessorWithInputCandidates(
+     const std::vector<PixelLayoutCandidate>& input_candidates,
+     const gfx::Rect& input_visible_rect,
+@@ -274,7 +276,6 @@ std::unique_ptr<ImageProcessor> CreateGLImageProcessorWithInputCandidates(
+       std::move(client_task_runner));
+ }
+-#endif  // defined(ARCH_CPU_ARM_FAMILY)
+-#endif
++#endif  // BUILDFLAG(USE_V4L2_CODEC) && defined(ARCH_CPU_ARM_FAMILY)
+ 
+ }  // namespace
+ 
+@@ -334,6 +335,15 @@ ImageProcessorFactory::CreateWithInputCandidates(
+       client_task_runner, out_format_picker, error_cb);
+   if (processor)
+     return processor;
++
++  // Some Linux VA-API drivers expose hardware decode but no VideoProc
++  // entrypoint. Preserve hardware decoding and use Chromium's existing CPU
++  // image processor to convert a mappable NV12 DMA-BUF to ARGB in that case.
++  processor = CreateLibYUVImageProcessorWithInputCandidates(
++      input_candidates, input_visible_rect, output_size, output_storage_type,
++      client_task_runner, out_format_picker, error_cb);
++  if (processor)
++    return processor;
+ #elif BUILDFLAG(USE_V4L2_CODEC)
+ #if defined(ARCH_CPU_ARM_FAMILY)
+   const bool use_gl_scaling =

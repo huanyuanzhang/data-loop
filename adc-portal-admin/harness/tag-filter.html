@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>标签筛选 · 条件组模式 dev harness</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+        margin: 0;
+        color: var(--app-color-text, #1f2329);
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+          'Microsoft YaHei', sans-serif;
+        font-size: 14px;
+        background: var(--app-color-bg-layout, #f5f6f8);
+      }
+
+      #harness-app {
+        min-height: 100vh;
+        padding: 20px 24px 48px;
+      }
+
+      .harness-page {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        max-width: 1440px;
+        margin: 0 auto;
+      }
+
+      .harness-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 16px 20px;
+        background: var(--app-color-bg-container, #fff);
+        border: 1px solid var(--app-color-border, #e5e6eb);
+        border-radius: var(--app-radius-lg, 12px);
+      }
+
+      .harness-title h1 {
+        margin: 0 0 4px;
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 28px;
+        color: var(--app-color-text, #1f2329);
+      }
+
+      .harness-title p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--app-color-text-secondary, #4e5969);
+      }
+
+      .harness-badge {
+        flex: none;
+        padding: 2px 8px;
+        font-size: 12px;
+        line-height: 20px;
+        color: var(--app-color-primary, #165dff);
+        background: var(--app-color-primary-bg, #e8f3ff);
+        border-radius: var(--app-radius, 4px);
+      }
+
+      .harness-tabs {
+        padding: 4px 16px 16px;
+        background: var(--app-color-bg-container, #fff);
+        border: 1px solid var(--app-color-border, #e5e6eb);
+        border-radius: var(--app-radius-lg, 12px);
+      }
+
+      .harness-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 4px 0 12px;
+      }
+
+      .harness-counts {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .harness-counts strong {
+        color: var(--app-color-text, #1f2329);
+      }
+
+      .harness-counts span {
+        font-size: 12px;
+        color: var(--app-color-text-tertiary, #86909c);
+      }
+
+      .harness-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .harness-tree-pane {
+        padding-bottom: 4px;
+      }
+
+      .harness-note {
+        margin: 0 0 10px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--app-color-text-secondary, #4e5969);
+      }
+
+      .harness-tree-pane .tag-tree-panel {
+        height: 560px;
+      }
+
+      .harness-output {
+        padding: 16px 20px;
+        background: var(--app-color-bg-container, #fff);
+        border: 1px solid var(--app-color-border, #e5e6eb);
+        border-radius: var(--app-radius-lg, 12px);
+      }
+
+      .output-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+
+      .output-head h2 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--app-color-text, #1f2329);
+      }
+
+      .output-meta {
+        font-size: 12px;
+        color: var(--app-color-text-tertiary, #86909c);
+      }
+
+      .apply-output {
+        max-height: 320px;
+        padding: 12px;
+        margin: 0;
+        overflow: auto;
+        font-family: var(--app-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+        font-size: 12px;
+        line-height: 1.6;
+        color: var(--app-color-text-secondary, #4e5969);
+        word-break: break-word;
+        white-space: pre-wrap;
+        background: var(--app-color-fill-quaternary, #f7f8fa);
+        border: 1px solid var(--app-color-border-secondary, #f2f3f5);
+        border-radius: var(--app-radius, 4px);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="harness-app"></div>
+    <script type="module" src="/harness/tag-filter-main.ts"></script>
+  </body>
+</html>

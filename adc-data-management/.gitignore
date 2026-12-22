@@ -1,0 +1,25 @@
+# 默认忽略的文件
+/shelf/
+/workspace.xml
+
+# IDEA
+.idea/
+*.iml
+*.iws
+.mvn
+.flattened-pom.xml
+
+# 编译输出
+/target/
+/out/
+/build/
+adc-data-management-server/target/
+adc-data-management-api/target/
+
+# 日志
+*.log
+.bin
+
+# 系统文件
+.DS_Store
+Thumbs.db

@@ -1,0 +1,19 @@
+ #################### 注册中心 + 配置中心相关配置 ####################
+
+spring:
+  cloud:
+    nacos:
+      server-addr: mse-21ecb6b0-nacos-ans.mse.aliyuncs.com:8848 # 使用 system-server 的配置
+      discovery:
+        namespace: 96487482-0f5f-432f-9306-050c833a5e52
+        group: DEFAULT_GROUP
+        metadata:
+          version: 1.0.0
+      config:
+        namespace: 96487482-0f5f-432f-9306-050c833a5e52
+        group: DEFAULT_GROUP
+nacos:
+  client:
+    properties:
+      access-key: ${NACOS_ACCESS_KEY:your-access-key}
+      secret-key: ${NACOS_SECRET_KEY:your-secret-key}

@@ -1,0 +1,776 @@
+/* 采集车打标模块统一样式*/
+/* 样式风格与「数据集管理 -> 详情页面」保持完全一致（复用 dataset-detail.scss 设计 token 与类名）*/
+/* 所有 class 统一定义在 .ds-detail scope 下，避免污染其他页面。*/
+/* 用法：在 <script setup> 中 side-effect 引入（import './collect-tag.scss'）*/
+
+.ds-detail {
+  /* ── 颜色变量（与 dataset-detail.scss :root 一致） ────*/
+  --indigo: var(--app-color-primary);
+  --indigo-bg: var(--app-color-primary-bg);
+
+  font-family: var(--app-font-family);
+  color: var(--app-color-text);
+
+  /* ── 共享卡片容器 ────────────────────────────────────*/
+  .ds-card {
+    background: var(--app-color-bg-container);
+    border: 1px solid var(--app-color-border-secondary);
+    border-radius: var(--app-radius);
+    box-shadow: none;
+  }
+
+  /* ── 头部卡片（对齐数据集详情页 .ds-header-card 结构） ──*/
+  /* 结构：.ds-header-card > (.ds-header-main > .ds-title-row) + .ds-meta-bar*/
+  /* .ds-meta-bar 是 .ds-header-card 直接子元素，width 100% → 虚线横贯卡片内容区*/
+  .ds-header-card {
+    @extend .ds-card;
+    padding: var(--app-space-16) var(--app-space-20);
+    margin-bottom: var(--app-space-12);
+  }
+
+  .ds-header-main {
+    display: block;
+  }
+
+  .ds-title-row {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-10);
+    flex-wrap: wrap;
+  }
+
+  .ds-title-row h2 {
+    margin: 0;
+    font-size: var(--app-font-size-lg);
+    font-weight: 700;
+    color: var(--app-color-text);
+    line-height: 26px;
+    font-family: var(--app-font-family);
+  }
+
+  /* 标题区：标题 + 副标题纵向排列（对齐打标计划头部结构）*/
+  .ds-title-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-4);
+    min-width: 0;
+  }
+
+  .ds-title-text .ds-page-sub {
+    margin: 0;
+    font-size: var(--app-font-size-sm);
+    color: var(--app-color-text-secondary);
+    line-height: var(--app-line-height);
+  }
+
+  /* 计划号 / 编号徽章（对齐 .ds-dsno）*/
+  .ds-dsno {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-space-6);
+    height: 20px;
+    padding: 0 var(--app-space-8);
+    color: var(--app-color-text-tertiary);
+    background: var(--app-color-bg-layout);
+    border-radius: var(--app-radius);
+    font-family: var(--app-font-mono);
+    font-size: var(--app-font-size-sm);
+    line-height: 1;
+    white-space: nowrap;
+
+    .ds-dsno-icon {
+      width: 11px;
+      height: 11px;
+      color: var(--app-color-text-tertiary);
+      flex: none;
+    }
+  }
+
+  /* 返回按钮（26×26 纯文本方框）*/
+  .ds-back-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    flex: none;
+    padding: 0;
+    color: var(--app-color-text-secondary);
+    background: var(--app-color-bg-container);
+    border: 1px solid var(--app-color-border);
+    border-radius: var(--app-radius);
+    font-size: var(--app-font-size-description);
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+
+    &:hover {
+      color: var(--app-color-primary);
+      border-color: var(--app-color-primary);
+    }
+
+    .icon {
+      width: 12px;
+      height: 12px;
+    }
+  }
+
+  /* meta 信息栏：虚线分割 + 横排*/
+  .ds-meta-bar {
+    display: flex;
+    gap: var(--app-space-24);
+    flex-wrap: wrap;
+    margin-top: var(--app-space-12);
+    padding-top: var(--app-space-12);
+    border-top: 1px dashed var(--app-color-border-secondary);
+    color: var(--app-color-text-secondary);
+    font-size: var(--app-font-size-sm);
+  }
+
+  .ds-meta-bar .m {
+    color: var(--app-color-text-secondary);
+  }
+
+  .ds-meta-bar .m b {
+    margin-left: var(--app-space-4);
+    color: var(--app-color-text);
+    font-weight: 500;
+  }
+
+  /* 头部右侧操作按钮组*/
+  .ds-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: var(--app-space-8);
+  }
+
+  /* ── 页面头：标题 + 副标题 + 右侧操作 ────────────────*/
+  .ds-page-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--app-space-16);
+    margin-bottom: var(--app-space-12);
+  }
+
+  .ds-page-head-main {
+    min-width: 0;
+  }
+
+  .ds-page-head h2 {
+    margin: 0;
+    font-size: var(--app-font-size-lg);
+    font-weight: 700;
+    color: var(--app-color-text);
+    line-height: 26px;
+    font-family: var(--app-font-family);
+  }
+
+  .ds-page-head .ds-page-sub {
+    margin: var(--app-space-4) 0 0;
+    font-size: var(--app-font-size-sm);
+    color: var(--app-color-text-secondary);
+    line-height: var(--app-line-height);
+  }
+
+  .ds-page-head-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-8);
+    flex: none;
+  }
+
+  /* ── 操作按钮（设计稿 .btn） ────────────────────────*/
+  .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--app-space-6);
+    height: 30px;
+    padding: 0 var(--app-space-12);
+    border: 1px solid var(--app-color-border);
+    border-radius: var(--app-radius);
+    background: var(--app-color-bg-container);
+    color: var(--app-color-text);
+    font-family: var(--app-font-family);
+    font-size: var(--app-font-size-description);
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    user-select: none;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+
+    &:hover:not(:disabled) {
+      border-color: var(--app-color-primary);
+      color: var(--app-color-primary);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    &.small {
+      height: 24px;
+      padding: 0 var(--app-space-8);
+      font-size: var(--app-font-size-sm);
+    }
+
+    &.primary {
+      background: var(--app-color-primary);
+      border-color: var(--app-color-primary);
+      color: var(--app-color-white);
+
+      &:hover:not(:disabled) {
+        background: var(--app-color-primary-active);
+        border-color: var(--app-color-primary-active);
+        color: var(--app-color-white);
+      }
+    }
+
+    &.danger-text {
+      color: var(--app-color-error);
+      border-color: var(--app-color-border);
+
+      &:hover:not(:disabled) {
+        border-color: var(--app-color-error);
+        color: var(--app-color-error);
+      }
+    }
+  }
+
+  .ds-btn-spinner {
+    width: 12px;
+    height: 12px;
+    border-radius: var(--app-radius-circle);
+    border: 1.5px solid currentColor;
+    border-top-color: transparent;
+    animation: ds-btn-spin 0.8s linear infinite;
+  }
+
+  @keyframes ds-btn-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* ── 文本操作（copy-link 风格：详情/复制/停用/确认等） ──*/
+  .ds-link-btn {
+    border: none;
+    background: none;
+    padding: 0;
+    color: var(--app-color-primary);
+    font-size: var(--app-font-size-sm);
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover { color: var(--app-color-primary-active); }
+
+    &.disabled {
+      color: var(--app-color-text-tertiary);
+      cursor: not-allowed;
+    }
+  }
+
+  /* ── 表格内操作：图标按钮组（替代文字链接，避免挤在一起） ──*/
+  .ds-table-action {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-space-2);
+  }
+
+  .ds-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: var(--app-radius);
+    background: none;
+    color: var(--app-color-text-secondary);
+    font-size: var(--app-font-size-card);
+    cursor: pointer;
+    transition: color 0.15s, background 0.15s;
+
+    &:hover:not(:disabled) {
+      color: var(--app-color-primary);
+      background: var(--app-color-primary-bg);
+    }
+
+    &:disabled {
+      color: var(--app-color-text-quaternary);
+      cursor: not-allowed;
+    }
+  }
+
+  /* ── 通用 tag（设计稿 .tag 完整色系） ──────────────*/
+  .ds-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-space-4);
+    height: 20px;
+    padding: 0 var(--app-space-8);
+    border-radius: var(--app-radius);
+    font-size: var(--app-font-size-sm);
+    line-height: 1;
+    white-space: nowrap;
+    background: var(--app-color-fill-alter);
+    color: var(--app-color-text-secondary);
+    outline: none;
+  }
+
+  .ds-tag.blue { background: var(--app-color-primary-bg); color: var(--app-color-primary); }
+  .ds-tag.orange { background: var(--app-color-warning-bg); color: var(--app-color-warning); }
+  .ds-tag.purple { background: var(--app-color-purple-bg); color: var(--app-color-purple); }
+  .ds-tag.green { background: var(--app-color-success-bg); color: var(--app-color-success); }
+  .ds-tag.cyan { background: var(--app-color-cyan-bg); color: var(--app-color-cyan); }
+  .ds-tag.magenta { background: var(--app-color-magenta-bg); color: var(--app-color-magenta); }
+  .ds-tag.indigo { background: var(--indigo-bg); color: var(--indigo); }
+  .ds-tag.gray { background: var(--app-color-fill-alter); color: var(--app-color-text-secondary); }
+  .ds-tag.red { background: var(--app-color-error-bg); color: var(--app-color-error); }
+  .ds-tag.hollow { background: var(--app-color-bg-container); border: 1px solid var(--app-color-border); color: var(--app-color-text-secondary); }
+
+  /* ── 状态点 ─────────────────────────────────────────*/
+  .ds-status-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-space-6);
+    font-size: var(--app-font-size-sm);
+    color: currentColor;
+
+    &::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: var(--app-radius-circle);
+      background: currentColor;
+    }
+
+    &.green { color: var(--app-color-success); }
+    &.orange { color: var(--app-color-warning); }
+    &.gray { color: var(--app-color-text-tertiary); }
+    &.blue { color: var(--app-color-primary); }
+    &.red { color: var(--app-color-error); }
+  }
+
+  /* ── 等宽文本 ───────────────────────────────────────*/
+  .ds-mono {
+    font-family: var(--app-font-mono);
+    font-size: var(--app-font-size-sm);
+  }
+
+  /* ── 次要/弱化文本 ───────────────────────────────────*/
+  .ds-muted {
+    color: var(--app-color-text-tertiary);
+    font-size: var(--app-font-size-sm);
+  }
+
+  .ds-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 var(--app-space-8);
+    background: var(--app-color-bg-layout);
+    border-radius: var(--app-radius);
+    font-family: var(--app-font-mono);
+    font-size: var(--app-font-size-sm);
+    color: var(--app-color-text-secondary);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* ── 筛选卡片（复用 dataset-filter.scss 核心结构） ──*/
+  .ds-filter-card {
+    @extend .ds-card;
+    padding: var(--app-space-16) var(--app-space-20);
+    margin-bottom: var(--app-space-12);
+  }
+
+  .ds-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--app-space-12) var(--app-space-20);
+    align-items: start;
+
+    @media (min-width: 1920px) {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    @media (max-width: 1280px) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    @media (max-width: 1024px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* 通用输入框 / 下拉（筛选区 + 弹窗共用）*/
+  .ds-input,
+  .ds-select {
+    height: 30px;
+    border: 1px solid var(--app-color-border);
+    border-radius: var(--app-radius);
+    padding: 0 var(--app-space-10);
+    font-size: var(--app-font-size-description);
+    background: var(--app-color-bg-container);
+    color: var(--app-color-text);
+    font-family: var(--app-font-family);
+    outline: none;
+    transition: border-color 0.2s;
+
+    &::placeholder { color: var(--app-color-text-tertiary); }
+
+    &:focus {
+      border-color: var(--app-color-primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-color-primary) 12%, transparent);
+    }
+  }
+
+  .ds-select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: var(--app-space-24);
+    cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path fill='%238a8f99' d='M6 8.5 1.5 4h9z'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+
+  /* Element 日期控件与 ds-input 对齐：30px 高、1px border token 边框、聚焦主色；
+     页面与弹窗（根节点同样带 ds-detail）共用，避免各处各写一套导致边框深浅不一 */
+  .el-date-editor.el-input {
+    height: 30px;
+
+    .el-input__wrapper {
+      height: 30px;
+      padding: 0 var(--app-space-10);
+      border-radius: var(--app-radius);
+      box-shadow: 0 0 0 1px var(--app-color-border) inset;
+      transition: box-shadow 0.2s;
+
+      &.is-focus {
+        box-shadow:
+          0 0 0 1px var(--app-color-primary) inset,
+          0 0 0 2px color-mix(in srgb, var(--app-color-primary) 12%, transparent);
+      }
+    }
+  }
+
+  /* 多行输入框（textarea 复用 ds-input）*/
+  textarea.ds-input {
+    height: auto;
+    padding: var(--app-space-8) var(--app-space-10);
+    line-height: var(--app-line-height);
+    resize: vertical;
+  }
+
+  .ds-filter-item {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+
+    > label {
+      flex-shrink: 0;
+      width: 72px;
+      text-align: right;
+      font-size: var(--app-font-size-description);
+      color: var(--app-color-text-secondary);
+      margin-right: var(--app-space-8);
+    }
+
+    .ds-input,
+    .ds-select {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* 日期控件占满字段宽度；边框/高度统一由上方 .el-date-editor 规则负责 */
+    .el-date-editor.el-input {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+    }
+
+    &.span2 {
+      grid-column: span 2;
+    }
+  }
+
+  .ds-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-8);
+    justify-content: flex-end;
+    margin-top: var(--app-space-12);
+    padding-top: var(--app-space-12);
+    border-top: 1px dashed var(--app-color-border-secondary);
+  }
+
+  .ds-filter-tip {
+    flex: 1;
+    font-size: var(--app-font-size-sm);
+    color: var(--app-color-error);
+    min-width: 0;
+  }
+
+  /* ── 头部卡片 + 筛选合并（标题行 / 虚线 / 筛选行：字段左 + 按钮右） ──*/
+  .ds-header-filter {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--app-space-20);
+    margin-top: var(--app-space-12);
+    padding-top: var(--app-space-12);
+    border-top: 1px dashed var(--app-color-border-secondary);
+
+    .ds-filter-grid {
+      flex: 0 0 70%;
+      min-width: 0;
+    }
+  }
+
+  .ds-filter-btns {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-8);
+    flex: none;
+    margin-left: auto;
+  }
+
+  /* 筛选区（全宽网格 + 重置/查询按钮内联到最后一个筛选项之后）*/
+  .ds-filter-section {
+    margin-top: var(--app-space-12);
+    padding-top: var(--app-space-12);
+    border-top: 1px dashed var(--app-color-border-secondary);
+  }
+
+  /* 按钮作为网格单元内联时：在单元格内右对齐、垂直居中*/
+  .ds-filter-grid .ds-filter-btns {
+    margin-left: auto;
+    align-self: center;
+  }
+
+  /* 筛选校验错误提示（全宽一行，红字）*/
+  .ds-query-error {
+    margin: var(--app-space-10) 0 0;
+    font-size: var(--app-font-size-sm);
+    color: var(--app-color-error);
+    line-height: var(--app-line-height);
+  }
+
+  /* ── 表格卡片 ───────────────────────────────────────*/
+  .ds-table-card {
+    @extend .ds-card;
+    overflow: hidden;
+  }
+
+  .ds-table-toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-8);
+    padding: var(--app-space-10) var(--app-space-16);
+    border-bottom: 1px solid var(--app-color-border-secondary);
+
+    .ds-table-toolbar-info {
+      font-size: var(--app-font-size-sm);
+      color: var(--app-color-text-secondary);
+      flex: 1;
+
+      b { color: var(--app-color-text); font-weight: 600; }
+    }
+  }
+
+
+  .ds-table-pagination {
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--app-space-12) var(--app-space-16);
+  }
+
+  /* 分页栏（对齐「数据集 -> 详情 -> 版本 tab clip 表格」的游标式分页）*/
+  .ds-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: var(--app-space-12) var(--app-space-16);
+    gap: var(--app-space-6);
+    font-size: var(--app-font-size-sm);
+    color: var(--app-color-text-secondary);
+
+    .ds-pg-total {
+      font-size: var(--app-font-size-description);
+      color: var(--app-color-text-secondary);
+      margin-right: var(--app-space-10);
+    }
+    .ds-pg-size {
+      height: 26px;
+      border: 1px solid var(--app-color-border);
+      border-radius: var(--app-radius);
+      background: var(--app-color-bg-container);
+      font-size: var(--app-font-size-sm);
+      color: var(--app-color-text);
+      padding: 0 var(--app-space-4);
+      outline: none;
+      cursor: pointer;
+      margin-right: var(--app-space-10);
+      font-family: var(--app-font-family);
+      &:focus { border-color: var(--app-color-primary); }
+    }
+    .ds-pg-btn {
+      min-width: 26px;
+      height: 26px;
+      padding: 0 var(--app-space-4);
+      border: 1px solid var(--app-color-border);
+      border-radius: var(--app-radius);
+      background: var(--app-color-bg-container);
+      color: var(--app-color-text);
+      cursor: pointer;
+      font-family: var(--app-font-family);
+      font-size: var(--app-font-size-sm);
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+
+      &:hover:not(:disabled):not(.active) {
+        border-color: var(--app-color-primary);
+        color: var(--app-color-primary);
+      }
+      &.active {
+        background: var(--app-color-primary);
+        border-color: var(--app-color-primary);
+        color: var(--app-color-white);
+        cursor: default;
+      }
+      &:disabled {
+        color: var(--app-color-text-quaternary);
+        cursor: not-allowed;
+      }
+    }
+  }
+
+  /* ── 详情 key-value 卡片 ─────────────────────────────*/
+  .ds-kv {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--app-space-10) var(--app-space-24);
+
+    .ds-kv-item {
+      display: flex;
+      font-size: var(--app-font-size-sm);
+      line-height: var(--app-line-height);
+      min-width: 0;
+
+      .ds-kv-label {
+        flex-shrink: 0;
+        width: 88px;
+        color: var(--app-color-text-secondary);
+      }
+
+      .ds-kv-value {
+        flex: 1 1 0%;
+        min-width: 0;
+        color: var(--app-color-text);
+      }
+
+      &.full {
+        grid-column: span 2;
+      }
+    }
+  }
+
+  /* ── 空态提示 ───────────────────────────────────────*/
+  .ds-empty-tip {
+    color: var(--app-color-text-tertiary);
+    font-size: var(--app-font-size-sm);
+    text-align: center;
+    padding: var(--app-space-32) 0;
+  }
+
+  /* ── 响应式 ─────────────────────────────────────────*/
+  @media (max-width: 960px) {
+    .ds-filter-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .ds-filter-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .ds-kv {
+      grid-template-columns: 1fr;
+
+      .ds-kv-item.full {
+        grid-column: span 1;
+      }
+    }
+  }
+}
+
+/* ── 弹框统一风格（el-dialog 元素携带 .ds-detail class 时命中） ──*/
+/* 使弹框框架（头部/正文/底部）与 ds-detail 设计 token 保持一致*/
+.ds-detail.el-dialog {
+  border-radius: var(--app-radius);
+
+  .el-dialog__header {
+    padding: var(--app-space-16) var(--app-space-20) var(--app-space-12);
+    margin-right: 0;
+    border-bottom: 1px solid var(--app-color-border-secondary);
+  }
+
+  .el-dialog__title {
+    font-size: var(--app-font-size-card);
+    font-weight: 600;
+    color: var(--app-color-text);
+    line-height: var(--app-line-height);
+    font-family: var(--app-font-family);
+  }
+
+  .el-dialog__headerbtn {
+    top: 14px;
+    right: 16px;
+    width: 26px;
+    height: 26px;
+
+    .el-dialog__close {
+      font-size: var(--app-font-size-lg);
+      color: var(--app-color-text-tertiary);
+
+      &:hover { color: var(--app-color-text); }
+    }
+  }
+
+  .el-dialog__body {
+    padding: var(--app-space-16) var(--app-space-20);
+  }
+
+  .el-dialog__footer {
+    padding: var(--app-space-12) var(--app-space-20) var(--app-space-16);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--app-space-8);
+  }
+}
+
+/* ── 抽屉统一风格（el-drawer 元素携带 .ds-detail class 时命中） ──*/
+.ds-detail.el-drawer {
+  .el-drawer__footer {
+    padding: var(--app-space-12) var(--app-space-20) var(--app-space-16);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--app-space-8);
+  }
+}
+
+/* ── 暗色模式下强制本模块保持白底黑字 ─────────────────────────*/
+/* 本模块固定为浅色风格，不跟随全局暗色主题。仅在 .dark 作用域内把*/
+/* 页面背景与 Element Plus 组件变量重设回浅色，亮色主题下完全不触发，*/
+/* 不影响现有样式与功能。*/

@@ -1,0 +1,12 @@
+{
+  "extends": "@lichtblick/tsconfig/base",
+  "include": ["./src/**/*"],
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": ".",
+    "module": "commonjs",
+    "target": "ES2022",
+    "lib": ["es2022"],
+    "types": []
+  }
+}

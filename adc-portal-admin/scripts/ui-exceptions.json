@@ -1,0 +1,229 @@
+[
+  {
+    "file": "src/layout/components/UserInfo/src/components/LockPage.vue",
+    "rule": "literal-font-size",
+    "values": [
+      "160px",
+      "90px",
+      "220px",
+      "260px",
+      "320px"
+    ],
+    "reason": "锁屏翻页时钟的数字是全屏展示几何尺寸，不是业务页面正文/标题字号；保留原响应式时钟设计。"
+  },
+  {
+    "file": "src/components/DiyEditor/components/mobile/NoticeBar/config.ts",
+    "rule": "script-color",
+    "values": [
+      "backgroundColor: #fff"
+    ],
+    "reason": "可视化装修器保存到业务配置的移动端页面默认配色/可选色板，不是门户界面主题；保留具体色值以保证导出内容独立渲染。"
+  },
+  {
+    "file": "src/components/DiyEditor/components/mobile/PageConfig/config.ts",
+    "rule": "script-color",
+    "values": [
+      "backgroundColor: #f5f5f5"
+    ],
+    "reason": "可视化装修器保存到业务配置的移动端页面默认配色/可选色板，不是门户界面主题；保留具体色值以保证导出内容独立渲染。"
+  },
+  {
+    "file": "src/components/DiyEditor/components/mobile/SearchBar/config.ts",
+    "rule": "script-color",
+    "values": [
+      "backgroundColor: rgb(238, 238, 238)"
+    ],
+    "reason": "可视化装修器保存到业务配置的移动端页面默认配色/可选色板，不是门户界面主题；保留具体色值以保证导出内容独立渲染。"
+  },
+  {
+    "file": "src/components/DiyEditor/components/mobile/TabBar/config.ts",
+    "rule": "script-color",
+    "values": [
+      "color: #0081ff",
+      "color: #1cbbb4",
+      "color: #282828",
+      "color: #333333",
+      "color: #39b54a",
+      "color: #6739b6",
+      "color: #8799a3",
+      "color: #8dc63f",
+      "color: #9c26b0",
+      "color: #a5673f",
+      "color: #aaaaaa",
+      "color: #d10019",
+      "color: #e03997",
+      "color: #e54d42",
+      "color: #f37b1d",
+      "color: #fbbd08"
+    ],
+    "reason": "可视化装修器保存到业务配置的移动端页面默认配色/可选色板，不是门户界面主题；保留具体色值以保证导出内容独立渲染。"
+  },
+  {
+    "file": "src/layout/components/AppView.vue",
+    "rule": "local-theme-definition",
+    "values": [
+      "--app-content-padding"
+    ],
+    "reason": "外部 BI 仪表盘宿主需要 8px 留白，保留原有专用路由适配；其他路由使用公共 16/12px。"
+  },
+  {
+    "file": "src/views/data-label/clip/index.vue",
+    "rule": "filter-button-placement",
+    "values": [
+      "t('dataLabelClip.btnSearch')",
+      "t('dataLabelClip.btnReset')"
+    ],
+    "reason": "该页筛选是自定义 grid（.clip-query-form + .clip-query-actions），不是 el-form--inline；按钮已整行右对齐、搜索为 primary，保持既有结构。"
+  },
+  {
+    "file": "src/views/trigger/release-management/index.vue",
+    "rule": "actions-table-button",
+    "values": [
+      "新建发布"
+    ],
+    "reason": "「新建发布」进入整页发布向导（ReleaseWizard），不是对列表行的操作，按规则保留在页面头部 #actions。"
+  },
+  {
+    "file": "src/views/trigger/rule-engine/index.vue",
+    "rule": "actions-table-button",
+    "values": [
+      "新建引擎"
+    ],
+    "reason": "「新建引擎」切换到整页规则引擎编辑器，不是行内弹窗操作，按规则保留在页面头部 #actions。"
+  },
+  {
+    "file": "src/views/Home/echarts-data.ts",
+    "rule": "script-color",
+    "values": [
+      "color: black",
+      "color: red"
+    ],
+    "reason": "按用户要求恢复 UI 改造前的 ECharts 词云普通/强调配色；图表内部配置保留原值，不随门户主题替换。"
+  },
+  {
+    "file": "src/views/infra/redis/index.vue",
+    "rule": "script-color",
+    "values": [
+      "color: yellow",
+      "color: #F5C74E",
+      "color: #7FFF00",
+      "color: #00FFFF",
+      "color: #FF0000",
+      "color: #76D9D7",
+      "color: #FFFFFF",
+      "color: #a1a1a1"
+    ],
+    "reason": "按用户要求恢复 UI 改造前的 Redis ECharts 仪表盘与饼图配色，保留指针、分段、刻度、数值及图例原值；仅外层卡片使用门户主题。"
+  },
+  {
+    "file": "src/views/data/retrieve/components/DataSearchPage.vue",
+    "rule": "script-color",
+    "values": [
+      "color: #67c23a",
+      "color: #e6a23c",
+      "color: #f56c6c",
+      "color: #909399"
+    ],
+    "reason": "按用户要求恢复质量状态分布环形图的原始业务配色，环形扇区与图例使用同一颜色，不随门户状态色替换。"
+  },
+  {
+    "file": "src/views/data/retrieve/components/DataSearchPage.vue",
+    "rule": "literal-font-size",
+    "values": [
+      "18px",
+      "10px",
+      "11px"
+    ],
+    "reason": "恢复质量状态分布 110px 环形图原始数值、总量标签和紧凑图例的字号，保留图表内部尺寸；页面正文仍使用公共主题。"
+  },
+  {
+    "file": "src/views/data/mining/search/components/DataSearchPage.vue",
+    "rule": "script-color",
+    "values": [
+      "color: #67c23a",
+      "color: #e6a23c",
+      "color: #f56c6c",
+      "color: #909399"
+    ],
+    "reason": "按用户要求恢复质量状态分布环形图的原始业务配色，环形扇区与图例使用同一颜色，不随门户状态色替换。"
+  },
+  {
+    "file": "src/views/data/mining/search/components/DataSearchPage.vue",
+    "rule": "literal-font-size",
+    "values": [
+      "18px",
+      "10px",
+      "11px"
+    ],
+    "reason": "恢复质量状态分布 110px 环形图原始数值、总量标签和紧凑图例的字号，保留图表内部尺寸；页面正文仍使用公共主题。"
+  },
+  {
+    "file": "src/views/data/dataset/components/DatasetLabelDistribution.vue",
+    "rule": "literal-color",
+    "values": [
+      "background: linear-gradient(90deg, #1677ff, #69b1ff)",
+      "background: linear-gradient(180deg, #4096ff, #0958d9)",
+      "background: linear-gradient(180deg, #1677ff, #0958d9)",
+      "background: linear-gradient(180deg, #69b1ff, #1677ff)"
+    ],
+    "reason": "恢复 UI 改造前标签分布条形图、直方图普通/悬停/选中状态的业务渐变（原 --primary 为 #1677ff），避免将多个色阶机械合并为同色；外层控件继续使用公共主题。"
+  },
+  {
+    "file": "src/views/label/catalog/index.vue",
+    "rule": "literal-color",
+    "values": [
+      "--catalog-text: #1f2328",
+      "--catalog-text-secondary: #656d76",
+      "--catalog-text-tertiary: #8b949e",
+      "--catalog-accent: #0b5cad",
+      "--catalog-line: #eaeef2",
+      "--catalog-chip-border: #d0d7de"
+    ],
+    "reason": "目录树字体/颜色按 docs/features/label-catalog/preview-flat-tree.html 第 7 节原文 CSS 精确复刻，浅色值集中声明为组件级 --catalog-* 变量；暗色由 html.dark .catalog-page 覆盖为系统 --app-* token，不保留固定底色。"
+  },
+  {
+    "file": "src/views/label/catalog/index.vue",
+    "rule": "literal-font-size",
+    "values": [
+      "15px",
+      "12px"
+    ],
+    "reason": "目录树按 docs/features/label-catalog/preview-flat-tree.html 第 7 节原文 CSS 精确复刻，一级分类头 15px/12px 必须与稿子一致。"
+  },
+  {
+    "file": "src/views/label/catalog/components/CatalogCategoryNode.vue",
+    "rule": "literal-font-size",
+    "values": [
+      "13px",
+      "12px"
+    ],
+    "reason": "目录树按 docs/features/label-catalog/preview-flat-tree.html 第 7 节原文 CSS 精确复刻，目录行 13px、计数 12px 必须与稿子一致。"
+  },
+  {
+    "file": "src/views/label/catalog/components/CatalogTagRow.vue",
+    "rule": "literal-font-size",
+    "values": [
+      "14px",
+      "11.5px",
+      "12.5px",
+      "12px"
+    ],
+    "reason": "标签行按 docs/features/label-catalog/preview-flat-tree.html 第 7 节原文 CSS 精确复刻，标签名 14px、tagCode/N 值 11.5px、chip 12.5px 必须与稿子一致。"
+  },
+  {
+    "file": "src/views/label/catalog/components/CatalogTagRow.vue",
+    "rule": "literal-font",
+    "values": [
+      "ui-monospace, Menlo, monospace"
+    ],
+    "reason": "tagCode 按 docs/features/label-catalog/preview-flat-tree.html 第 7 节原文 CSS 使用稿子指定的等宽字体栈。"
+  },
+  {
+    "file": "src/views/label/catalog/components/CatalogTagRow.vue",
+    "rule": "literal-radius",
+    "values": [
+      "border-radius: 12px"
+    ],
+    "reason": "值 chip 按 docs/features/label-catalog/preview-flat-tree.html 第 7 节原文 CSS 精确复刻 12px 圆角。"
+  }
+]

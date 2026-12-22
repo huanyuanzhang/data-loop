@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.TaggerVersionMapper">
+
+    <sql id="allColumns">
+        id, tagger_id, version, status, release_note, activated_at, activated_by, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.deepway.adc.datamini.dal.dataobject.TaggerVersionDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tagger_version
+            (tagger_id, version, status, release_note)
+        VALUES
+            (#{taggerId}, #{version}, #{status}, #{releaseNote})
+    </insert>
+
+    <select id="selectById" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerVersionDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_version
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByTaggerIdAndVersion" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerVersionDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_version
+        WHERE tagger_id = #{taggerId}
+          AND version = #{version}
+    </select>
+
+    <select id="selectByTaggerId" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerVersionDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_version
+        WHERE tagger_id = #{taggerId}
+        ORDER BY created_at DESC, id DESC
+    </select>
+
+    <select id="selectActiveByTaggerId" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerVersionDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_version
+        WHERE tagger_id = #{taggerId}
+          AND status = 'ACTIVE'
+        LIMIT 1
+    </select>
+
+    <select id="selectActiveByTaggerIds" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerVersionDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_version
+        WHERE status = 'ACTIVE'
+          AND tagger_id IN
+        <foreach collection="taggerIds" item="tid" open="(" separator="," close=")">#{tid}</foreach>
+    </select>
+
+    <!-- 激活前置：现有 ACTIVE 全部置 DEPRECATED（激活事务内执行） -->
+    <update id="deactivateAllByTaggerId">
+        UPDATE tagger_version
+        SET status     = 'DEPRECATED',
+            updated_at = NOW()
+        WHERE tagger_id = #{taggerId}
+          AND status = 'ACTIVE'
+    </update>
+
+    <!-- 激活版本：置 ACTIVE + 激活留痕（uk_tagger_version_active 部分唯一索引兜底并发激活） -->
+    <update id="activate">
+        UPDATE tagger_version
+        SET status        = 'ACTIVE',
+            activated_at  = NOW(),
+            activated_by  = #{activatedBy},
+            updated_at    = NOW()
+        WHERE id = #{id}
+          AND tagger_id = #{taggerId}
+    </update>
+
+</mapper>

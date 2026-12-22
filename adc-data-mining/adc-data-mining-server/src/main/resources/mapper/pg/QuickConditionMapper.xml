@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.QuickConditionMapper">
+
+    <sql id="allColumns">
+        id, name, condition_snapshot::text AS condition_snapshot, visibility, user_id, updater_user_id,
+        create_time, update_time, deleted
+    </sql>
+
+    <insert id="insert" parameterType="com.deepway.adc.datamini.dal.dataobject.QuickConditionDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO mining_quick_condition
+            (name, condition_snapshot, visibility, user_id, updater_user_id, deleted)
+        VALUES
+            (#{name}, #{conditionSnapshot}::jsonb, #{visibility}, #{userId}, #{updaterUserId}, #{deleted})
+    </insert>
+
+    <!-- 列表：自己的全部 + 他人共享的；OR 谓词由 idx_mqc_user_update / idx_mqc_shared_update 两个部分索引覆盖 -->
+    <select id="selectVisible" resultType="com.deepway.adc.datamini.dal.dataobject.QuickConditionDO">
+        SELECT
+        <include refid="allColumns"/>
+        FROM mining_quick_condition
+        WHERE deleted = 0
+          AND (user_id = #{userId} OR visibility = 'SHARED')
+        ORDER BY update_time DESC, id DESC
+    </select>
+
+    <select id="selectById" resultType="com.deepway.adc.datamini.dal.dataobject.QuickConditionDO">
+        SELECT
+        <include refid="allColumns"/>
+        FROM mining_quick_condition
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <!-- 软删除：归属校验在 Service 先查后删；影响行数 0 = 并发下已被删除 -->
+    <update id="logicalDeleteById">
+        UPDATE mining_quick_condition
+        SET deleted = 1, updater_user_id = #{updaterUserId}, update_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+</mapper>

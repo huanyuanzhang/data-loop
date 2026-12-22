@@ -1,0 +1,218 @@
+spring:
+  application:
+    name: adc-portal
+
+  profiles:
+    active: ali-adc-dev
+
+  main:
+    allow-circular-references: true # 允许循环依赖
+    allow-bean-definition-overriding: true # 允许 Bean 覆盖
+
+  config:
+    import:
+      - optional:classpath:application-${spring.profiles.active}.yaml # 加载【本地】配置
+      - optional:nacos:${spring.application.name}-${spring.profiles.active}.yaml # 加载【Nacos】的配置
+
+  # Servlet 配置
+  servlet:
+    multipart:
+      max-file-size: 16MB # 单个文件大小
+      max-request-size: 32MB # 设置总上传的文件大小
+
+  # Jackson 配置项
+  jackson:
+    serialization:
+      write-dates-as-timestamps: true # 设置 LocalDateTime 的格式，使用时间戳
+      write-date-timestamps-as-nanoseconds: false
+      write-durations-as-timestamps: true # 设置 Duration 的格式，使用时间戳
+      fail-on-empty-beans: false # 允许序列化无属性的 Bean
+
+  # Cache 配置项
+  cache:
+    type: REDIS
+    redis:
+      time-to-live: 1h # 设置过期时间为 1 小时
+
+server:
+  port: 8081 # 单体应用统一端口
+
+logging:
+  level:
+    org.springframework.security: DEBUG    # Spring Security 详细日志
+    com.deepway.adc.framework.security: DEBUG  # 安全模块详细日志
+    org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: DEBUG
+    org.springframework.web.servlet.DispatcherServlet: DEBUG
+
+--- #################### 接口文档配置 ####################
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui
+  default-flat-param-object: true
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+# MyBatis Plus 的配置项
+mybatis-plus:
+  # 显式声明而非依赖默认值：open 域的 revive 手写 SQL XML 位于 system-server jar 内，需 classpath*: 才能跨 jar 命中
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: NONE
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+    banner: false
+  type-aliases-package: com.deepway.adc.system.dal.dataobject
+  encryptor:
+    password: XDV71a+xqStEA3WH
+
+mybatis-plus-join:
+  banner: false
+
+# Spring Data Redis 配置
+spring:
+  data:
+    redis:
+      repositories:
+        enabled: false
+
+# VO 转换（数据翻译）相关
+easy-trans:
+  is-enable-global: false
+
+--- #################### RPC 远程调用相关配置 ####################
+
+--- #################### 消息队列相关 ####################
+
+rocketmq:
+  producer:
+    group: ${spring.application.name}_PRODUCER
+
+spring:
+  kafka:
+    producer:
+      acks: 1
+      retries: 3
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      auto-offset-reset: earliest
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: '*'
+    listener:
+      missing-topics-fatal: false
+
+--- #################### 定时任务相关配置 ####################
+
+xxl:
+  job:
+    executor:
+      appname: ${spring.application.name}
+      logpath: ${user.home}/logs/xxl-job/${spring.application.name}
+    accessToken: default_token
+
+--- #################### 验证码相关配置 ####################
+
+aj:
+  captcha:
+    jigsaw: classpath:images/jigsaw
+    pic-click: classpath:images/pic-click
+    cache-type: redis
+    cache-number: 1000
+    timing-clear: 180
+    type: blockPuzzle
+    water-mark: 深向科技
+    interference-options: 0
+    req-frequency-limit-enable: false
+    req-get-lock-limit: 5
+    req-get-lock-seconds: 10
+    req-get-minute-limit: 30
+    req-check-minute-limit: 60
+    req-verify-minute-limit: 60
+
+--- #################### 芋道相关配置 ####################
+
+adc:
+  info:
+    version: 1.0.0
+    base-package: com.deepway.adc
+  web:
+    admin-ui:
+      url: http://dashboard.yudao.iocoder.cn
+    admin-api:
+      # 开放平台管控面 Controller 在 controller.open 包下，需一并加上 /admin-api 前缀
+      controller: "**.controller.{type:admin|open}.**"
+  xss:
+    enable: false
+    exclude-urls:
+      - ${spring.boot.admin.context-path:}/**
+      - ${management.endpoints.web.base-path:}/**
+  api-encrypt:
+    enable: true
+    algorithm: AES
+    request-key: 52549111389893486934626385991395
+    response-key: 96103715984234343991809655248883
+  swagger:
+    title: 管理后台
+    description: 提供管理员管理的所有功能
+    version: ${adc.info.version}
+  tenant:
+    enable: true
+    ignore-urls:
+#      - /admin-api/system/captcha/**
+    ignore-visit-urls:
+      - /admin-api/system/user/profile/**
+      - /admin-api/system/auth/**
+    ignore-tables:
+    ignore-caches:
+      - user_role_ids
+      - permission_menu_ids
+      - oauth_client
+      - notify_template
+      - mail_account
+      - mail_template
+      - sms_template
+#  security:
+#    permit-all-urls:
+#      - /api/auth/login
+#      - /api/auth/refresh
+#      - /admin-api/system/captcha/**
+#      - /swagger-ui/**
+#      - /v3/api-docs/**
+  sms-code:
+    expire-times: 10m
+    send-frequency: 1m
+    send-maximum-quantity-per-day: 10
+    begin-code: 9999
+    end-code: 9999
+  # 从 infra 合并的 websocket 配置
+  websocket:
+    enable: true
+    path: /infra/ws
+    sender-type: local
+    sender-rocketmq:
+      topic: ${spring.application.name}-websocket
+      consumer-group: ${spring.application.name}-websocket-consumer
+    sender-rabbitmq:
+      exchange: ${spring.application.name}-websocket-exchange
+      queue: ${spring.application.name}-websocket-queue
+    sender-kafka:
+      topic: ${spring.application.name}-websocket
+      consumer-group: ${spring.application.name}-websocket-consumer
+  # 开放平台管控面配置
+  open:
+    api:
+      # API 未配置超时时间时落库的默认转发超时，毫秒；迁移前由 adc-open 的 adc.open.invocation.default-timeout 承担
+      default-timeout-ms: 5000
+
+debug: false

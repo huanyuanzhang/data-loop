@@ -1,0 +1,3 @@
+interface:
+  display_name: "Extension Visualization"
+  short_description: "Build safe extension-owned visualizations"

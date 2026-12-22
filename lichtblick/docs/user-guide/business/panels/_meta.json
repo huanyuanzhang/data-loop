@@ -1,0 +1,32 @@
+[
+  { "type": "file", "name": "3d-panel", "label": "3D 面板", "order": 1 },
+  { "type": "file", "name": "image-panel", "label": "图像面板", "order": 2 },
+  { "type": "file", "name": "h265-video", "label": "H.265 视频解码", "order": 3 },
+  { "type": "file", "name": "map-panel", "label": "地图面板", "order": 4 },
+  { "type": "file", "name": "gauge-panel", "label": "Gauge 面板", "order": 5 },
+  { "type": "file", "name": "indicator-panel", "label": "Indicator Panel", "order": 6 },
+  { "type": "file", "name": "raw-messages-panel", "label": "原始消息面板", "order": 7 },
+  { "type": "file", "name": "raw-messages", "label": "原始消息面板与大消息性能", "order": 8 },
+  {
+    "type": "file",
+    "name": "topic-list-raw-message",
+    "label": "Topics 列表原始数据查看",
+    "order": 9
+  },
+  { "type": "file", "name": "message-path-syntax", "label": "消息路径语法", "order": 10 },
+  { "type": "file", "name": "schema-type-display", "label": "Schema Type 展示", "order": 11 },
+  { "type": "file", "name": "plot-panel", "label": "Plot 面板", "order": 12 },
+  {
+    "type": "file",
+    "name": "state-transitions-panel",
+    "label": "State Transitions 面板",
+    "order": 13
+  },
+  { "type": "file", "name": "dynamic-charts", "label": "动态图表面板", "order": 14 },
+  { "type": "file", "name": "playback-performance", "label": "Playback 性能面板", "order": 15 },
+  { "type": "file", "name": "data-collection-debug", "label": "数据采集调试面板", "order": 16 },
+  { "type": "file", "name": "vehicle-diagnostics", "label": "车辆诊断面板", "order": 17 },
+  { "type": "file", "name": "baidumap", "label": "百度地图面板", "order": 18 },
+  { "type": "file", "name": "teleop-panel", "label": "遥操作面板", "order": 19 },
+  { "type": "file", "name": "user-scripts", "label": "User Scripts", "order": 20 }
+]

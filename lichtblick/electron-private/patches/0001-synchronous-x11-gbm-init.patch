@@ -1,0 +1,17 @@
+diff --git a/ui/ozone/platform/x11/ozone_platform_x11.cc b/ui/ozone/platform/x11/ozone_platform_x11.cc
+index 000000000000..000000000000 100644
+--- a/ui/ozone/platform/x11/ozone_platform_x11.cc
++++ b/ui/ozone/platform/x11/ozone_platform_x11.cc
+@@ -292,6 +292,9 @@ void OzonePlatformX11::InitializeGPU(const InitParams& params) {
+     InitializeCommon(params);
+     if (params.enable_native_gpu_memory_buffers) {
+-      base::ThreadPool::PostTask(FROM_HERE, base::BindOnce([]() {
+-                                   ui::GBMSupportX11::GetInstance();
+-                                 }));
++      // SharedImageFactory queries GetPlatformRuntimeProperties() while the
++      // GPU process is initializing. Electron can reach that query before an
++      // asynchronous GBM probe completes, leaving supports_native_pixmaps
++      // false for the lifetime of the GPU process. Initialize it before the
++      // Ozone runtime properties can be consumed.
++      ui::GBMSupportX11::GetInstance();
+     }

@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.MiningTaskMapper">
+
+    <sql id="allColumns">
+        id, task_no, task_name, remark, condition_snapshot::text AS condition_snapshot, daily_rerun, status, creator_user_id, creator,
+        total_hit_count, total_rounds, latest_increment_count, dispatch_fail_count, last_error,
+        create_time, update_time
+    </sql>
+
+    <insert id="insert" parameterType="com.deepway.adc.datamini.dal.dataobject.MiningTaskDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO mining_task
+            (task_no, task_name, remark, condition_snapshot, daily_rerun, status, creator_user_id, creator,
+             total_hit_count, total_rounds, latest_increment_count, dispatch_fail_count, last_error)
+        VALUES
+            (#{taskNo}, #{taskName}, #{remark}, #{conditionSnapshot}::jsonb, #{dailyRerun}, #{status}, #{creatorUserId}, #{creator},
+             #{totalHitCount}, #{totalRounds}, #{latestIncrementCount}, #{dispatchFailCount}, #{lastError})
+    </insert>
+
+    <select id="selectById" resultType="com.deepway.adc.datamini.dal.dataobject.MiningTaskDO">
+        SELECT
+        <include refid="allColumns"/>
+        FROM mining_task
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByTaskNo" resultType="com.deepway.adc.datamini.dal.dataobject.MiningTaskDO">
+        SELECT
+        <include refid="allColumns"/>
+        FROM mining_task
+        WHERE task_no = #{taskNo}
+    </select>
+
+    <!-- 派发 CAS：PENDING → RUNNING；影响行数 0 = 已被其他节点/上轮派发 -->
+    <update id="updateToRunning">
+        UPDATE mining_task
+        SET status = 'RUNNING', update_time = NOW()
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <!-- 扫描待派发：ORDER BY update_time ASC 公平排队（H12：PG 无 ON UPDATE CURRENT_TIMESTAMP，
+         依赖所有 UPDATE 显式 SET update_time = NOW()） -->
+    <select id="selectPendingForDispatch" resultType="com.deepway.adc.datamini.dal.dataobject.MiningTaskDO">
+        SELECT id, total_rounds
+        FROM mining_task
+        WHERE status = 'PENDING'
+        ORDER BY update_time ASC, id ASC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 并发闸门：当前 RUNNING 任务数（C15，派发端限流） -->
+    <select id="countRunning" resultType="long">
+        SELECT COUNT(*) FROM mining_task WHERE status = 'RUNNING'
+    </select>
+
+    <!-- 派发成功：清零失败计数（C11；H11 只增不减的修复点之一） -->
+    <update id="clearDispatchFail">
+        UPDATE mining_task
+        SET dispatch_fail_count = 0, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 派发失败补偿：置回 PENDING + 失败计数 +1（仅 RUNNING 可补偿，防误伤其他状态） -->
+    <update id="compensateDispatchFail">
+        UPDATE mining_task
+        SET status = 'PENDING',
+            dispatch_fail_count = dispatch_fail_count + 1,
+            last_error = #{lastError},
+            update_time = NOW()
+        WHERE id = #{id} AND status = 'RUNNING'
+    </update>
+
+    <!-- 派发失败超阈值：置 FAILED（max-dispatch-fail，C11） -->
+    <update id="markDispatchFailed">
+        UPDATE mining_task
+        SET status = 'FAILED', last_error = #{lastError}, update_time = NOW()
+        WHERE id = #{id} AND status = 'RUNNING'
+    </update>
+
+    <!-- 收尾汇总（4.3）：增量累加不是覆盖；幂等 CAS：任务 RUNNING 且轮次匹配才累加 -->
+    <update id="finishSuccess">
+        UPDATE mining_task
+        SET status = 'SUCCESS',
+            total_hit_count = total_hit_count + #{incrementCount},
+            latest_increment_count = #{incrementCount},
+            last_error = NULL,
+            update_time = NOW()
+        WHERE id = #{id} AND status = 'RUNNING' AND total_rounds = #{roundNo}
+    </update>
+
+    <!-- 失败收尾（4.3.1） -->
+    <update id="finishFailed">
+        UPDATE mining_task
+        SET status = 'FAILED', last_error = #{lastError}, update_time = NOW()
+        WHERE id = #{id} AND status = 'RUNNING' AND total_rounds = #{roundNo}
+    </update>
+
+    <!-- 重跑 CAS（4.4）：仅 SUCCESS/FAILED 可重跑；轮次 +1、清零失败计数与错误（H11） -->
+    <update id="rerun">
+        UPDATE mining_task
+        SET status = 'PENDING',
+            total_rounds = total_rounds + 1,
+            dispatch_fail_count = 0,
+            last_error = NULL,
+            update_time = NOW()
+        WHERE id = #{id} AND status IN ('SUCCESS', 'FAILED')
+    </update>
+
+    <!-- 每日自动续跑扫描（H18）：直接按 daily_rerun 标记列筛相对时间任务（创建时由服务端派生），
+         不再解析快照 JSONB 路径；ORDER BY update_time ASC 与派发调度器同策略（H12） -->
+    <select id="selectRelativeForDailyRerun" resultType="com.deepway.adc.datamini.dal.dataobject.MiningTaskDO">
+        SELECT id
+        FROM mining_task
+        WHERE daily_rerun = TRUE
+          AND status IN ('SUCCESS', 'FAILED')
+        ORDER BY update_time ASC, id ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectPage" resultType="com.deepway.adc.datamini.dal.dataobject.MiningTaskDO">
+        SELECT id, task_no, task_name, remark, daily_rerun, status, creator_user_id, creator, condition_snapshot,
+               total_hit_count, total_rounds, latest_increment_count, dispatch_fail_count, last_error,
+               create_time, update_time
+        FROM mining_task
+        WHERE 1 = 1
+        <if test="statuses != null and statuses.size() > 0">
+            AND status IN
+            <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        </if>
+        <if test="keyword != null and keyword != ''">
+            <!-- PG 无法推断 CONCAT 变长 any 中未定型参数的类型，须显式 CAST AS text -->
+            AND (task_no ILIKE CONCAT('%', CAST(#{keyword} AS text), '%')
+                 OR task_name ILIKE CONCAT('%', CAST(#{keyword} AS text), '%'))
+        </if>
+        <if test="creator != null and creator != ''">
+            AND creator = #{creator}
+        </if>
+        ORDER BY create_time DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 任务分页总数（6.5，同条件不带分页/排序） -->
+    <select id="selectPageCount" resultType="long">
+        SELECT COUNT(*)
+        FROM mining_task
+        WHERE 1 = 1
+        <if test="statuses != null and statuses.size() > 0">
+            AND status IN
+            <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        </if>
+        <if test="keyword != null and keyword != ''">
+            <!-- PG 无法推断 CONCAT 变长 any 中未定型参数的类型，须显式 CAST AS text -->
+            AND (task_no ILIKE CONCAT('%', CAST(#{keyword} AS text), '%')
+                 OR task_name ILIKE CONCAT('%', CAST(#{keyword} AS text), '%'))
+        </if>
+        <if test="creator != null and creator != ''">
+            AND creator = #{creator}
+        </if>
+    </select>
+
+</mapper>

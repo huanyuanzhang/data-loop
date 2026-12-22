@@ -1,0 +1,49 @@
+ #################### 注册中心 + 配置中心相关配置 ####################
+
+spring:
+  cloud:
+    nacos:
+      server-addr: mse-21ecb6b0-nacos-ans.mse.aliyuncs.com:8848 # 使用 system-server 的配置
+      discovery:
+        namespace: cd8d3aee-f0b1-4017-b854-8787a7a5ef98
+        group: DEFAULT_GROUP
+        metadata:
+          version: 1.0.0
+      config:
+        namespace: cd8d3aee-f0b1-4017-b854-8787a7a5ef98
+        group: DEFAULT_GROUP
+nacos:
+  client:
+    properties:
+      access-key: ${NACOS_ACCESS_KEY:your-access-key}
+      secret-key: ${NACOS_SECRET_KEY:your-secret-key}
+
+
+#yudao:
+#  captcha:
+#    enable: true
+#  tenant:
+#    enable: true
+#    ignore-urls:
+#      - /admin-api/system/captcha/**
+#    ignore-visit-urls:
+#      - /admin-api/system/user/profile/**
+#      - /admin-api/system/auth/**
+#      - /admin-api/system/captcha/**
+#    ignore-tables:
+#    ignore-caches:
+#      - user_role_ids
+#      - permission_menu_ids
+#      - oauth_client
+#      - notify_template
+#      - mail_account
+#      - mail_template
+#      - sms_template
+#  security:
+#    permit-all-urls:
+#      # - /rpc-api/**
+#      - /api/auth/login
+#      - /api/auth/refresh
+#      - /admin-api/system/captcha/**
+#      - /swagger-ui/**
+#      - /v3/api-docs/**

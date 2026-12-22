@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lichtblick 数据流转与可视化现状</title>
+  <style>
+    :root{--ink:#172033;--muted:#607086;--line:#d9e2ee;--bg:#f5f8fc;--white:#fff;--blue:#2563eb;--blue2:#174f78;--green:#087f5b;--orange:#c2410c;--red:#b91c1c;--purple:#6d28d9;--soft-blue:#edf4ff;--soft-green:#e6f7ef;--soft-orange:#fff1e6;--soft-red:#feeaea;--soft-purple:#f0ebff;--shadow:0 8px 24px rgba(34,54,84,.08)}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}.wrap{max-width:1260px;margin:auto;padding:0 25px}header{background:linear-gradient(135deg,#172a49,#1e5480 62%,#087f5b);color:#fff;padding:45px 0 40px}h1{font-size:clamp(31px,5vw,54px);line-height:1.12;margin:8px 0 14px}header p{max-width:980px;margin:0;color:#deefff;font-size:18px}.eyebrow{font-size:13px;font-weight:800;letter-spacing:.12em;color:#b9dcff}.meta{font-size:13px;color:#bed5e8;margin-top:15px}nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}nav .wrap{display:flex;gap:20px;overflow:auto;white-space:nowrap;padding-top:11px;padding-bottom:11px}nav a{font-size:14px;font-weight:750;color:var(--blue);text-decoration:none}main{padding-top:30px;padding-bottom:70px}section{margin-bottom:45px}h2{font-size:28px;line-height:1.25;margin:0 0 14px}h3{font-size:19px;margin:0 0 8px}.lead{max-width:1050px;color:var(--muted);font-size:17px}.legend{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.tag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}.direct{background:var(--soft-green);color:var(--green)}.convert{background:var(--soft-blue);color:var(--blue)}.merge{background:var(--soft-orange);color:var(--orange)}.custom{background:var(--soft-purple);color:var(--purple)}.risk{background:var(--soft-red);color:var(--red)}.flow{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:22px 0}.node{position:relative;background:#fff;border:1px solid var(--line);border-top:5px solid var(--blue);border-radius:13px;padding:14px;box-shadow:var(--shadow);min-height:120px}.node:nth-child(2){border-top-color:#64748b}.node:nth-child(3){border-top-color:var(--purple)}.node:nth-child(4){border-top-color:var(--orange)}.node:nth-child(5){border-top-color:var(--green)}.node:nth-child(6){border-top-color:var(--blue2)}.node:not(:last-child)::after{content:"→";position:absolute;right:-19px;top:31px;color:#8497b0;font-size:22px;font-weight:800;z-index:2}.node strong{display:block;margin-bottom:5px}.node small{display:block;color:var(--muted);line-height:1.42}.callout{border-left:4px solid var(--blue);background:var(--soft-blue);border-radius:8px;padding:13px 16px;margin:17px 0}.callout.red{border-color:var(--red);background:var(--soft-red)}.callout.orange{border-color:var(--orange);background:var(--soft-orange)}.callout.green{border-color:var(--green);background:var(--soft-green)}table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line)}th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:11px 13px;font-size:14px}th{background:#edf3fa;color:#334155;font-size:13px}tr:last-child td{border-bottom:0}.path{font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;color:#30445d;overflow-wrap:anywhere}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px;box-shadow:var(--shadow)}.card p{margin:0;color:var(--muted);font-size:14px}.card ul{margin:8px 0 0;padding-left:20px;font-size:14px}.chain{display:grid;grid-template-columns:170px 1fr 1fr 160px;gap:1px;background:var(--line);border:1px solid var(--line);margin:12px 0}.chain>div{background:#fff;padding:13px;font-size:14px}.chain .name{font-weight:800;color:#fff;background:var(--blue2)}.chain .danger{background:var(--soft-red);color:#7f1d1d}.chain .warn{background:var(--soft-orange);color:#7c2d12}.chain .ok{background:var(--soft-green);color:#065f46}details{background:#fff;border:1px solid var(--line);border-radius:13px;margin:11px 0;box-shadow:var(--shadow)}summary{cursor:pointer;padding:14px 17px;font-weight:800;color:#243552}details[open] summary{border-bottom:1px solid var(--line);background:#f7faff}.detail{padding:16px}.small{font-size:13px;color:var(--muted)}.priority{font-weight:900}.p0{color:var(--red)}.p1{color:var(--orange)}footer{border-top:1px solid var(--line);padding:22px 0 45px;color:var(--muted);font-size:14px}@media(max-width:1000px){.flow{grid-template-columns:repeat(3,1fr)}.node:not(:last-child)::after{display:none}.chain{grid-template-columns:150px 1fr}}@media(max-width:720px){.wrap{padding-left:15px;padding-right:15px}.flow,.cards{grid-template-columns:1fr}.chain{grid-template-columns:1fr}.chain .name{border-radius:0}nav .wrap{padding-left:15px}.node{min-height:auto}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="eyebrow">LICHTBLICK · CURRENT DATA FLOW</div>
+      <h1>数据如何进入、处理并显示</h1>
+      <p>以当前代码为准，说明 MCAP、EBAG 和实时 Bridge 数据从哪里进入，在哪一步发生 schema 转换、Topic 合并和前端派生，最后由哪些内置或自定义 Panel 显示；同时标出复杂且可靠性较差的链路。</p>
+      <div class="meta">更新时间：2026-09-18　·　单文件交付：docs/design/index.html</div>
+    </div>
+  </header>
+
+  <nav><div class="wrap"><a href="#flow">总流程</a><a href="#delta">项目增量</a><a href="#inputs">三类输入</a><a href="#processing">处理分层</a><a href="#mapping">数据到 Panel</a><a href="#synthetic">Topic 合并</a><a href="#panels">自定义 Panel</a><a href="#platforms">三端能力</a><a href="#h265">H.265 平台链路</a><a href="#risks">复杂与风险</a><a href="#target">调整建议</a><a href="#roadmap">后续建设</a><a href="implementation.html">实现与交付台账 →</a></div></nav>
+
+  <main class="wrap">
+    <section id="flow">
+      <h2>1. 当前完整数据流</h2>
+      <p class="lead">三种输入在进入 Player 后使用同一套 Topic、Schema、时间轴和订阅机制。差异主要发生在入口解析；真正影响显示正确性的处理，集中在 Converter、3D 内部 synthetic topic、Overlay 和 StatusPanel。</p>
+      <div class="legend"><span class="tag direct">原样显示</span><span class="tag convert">单 Topic 转换</span><span class="tag merge">跨 Topic 合并</span><span class="tag custom">自定义 Panel</span><span class="tag risk">高风险逻辑</span></div>
+      <div class="flow">
+        <div class="node"><strong>① 数据来源</strong><small>MCAP / Bag / DB3<br>EBAG<br>Foxglove WS / Rosbridge / Data Socket</small></div>
+        <div class="node"><strong>② 入口解析</strong><small>文件索引、Range、Worker、消息解码；实时连接、订阅和时间同步</small></div>
+        <div class="node"><strong>③ Player 统一层</strong><small>统一形成 topics、schema、message event、receiveTime、messageTime 和播放状态</small></div>
+        <div class="node"><strong>④ 可选处理</strong><small>不处理直接订阅；Message Converter；Topic Alias；User Script；前端跨 Topic 合并</small></div>
+        <div class="node"><strong>⑤ Panel 消费</strong><small>3D、Image、Plot、Raw、Map、Table，以及 StatusPanel、DynamicCharts 等</small></div>
+        <div class="node"><strong>⑥ Layout / Tab</strong><small>当前默认顶层：Drive、Perception、PNC、NN Monitor</small></div>
+      </div>
+      <div class="callout"><b>关键区别：</b>Converter 通常是“一个原始 Topic 换一种标准 schema 表示”，原始 Topic 仍然存在；Overlay、红绿灯、收费杆和 StatusPanel 则会同时读取多个 Topic，在前端形成新的展示结果，风险明显更高。</div>
+      <div class="callout green"><b>需要查看具体怎么实现：</b>VLD 曲线如何采样、H265 Chrome 兼容采取什么策略、某个自定义 Panel 内做了什么、当前如何分发到车上，统一记录在 <a href="implementation.html">《实现与交付台账》</a>。</div>
+    </section>
+
+    <section id="delta">
+      <h2>1.5. 相对 Lichtblick 基线的项目增量</h2>
+      <p class="lead">当前仓库是在 Lichtblick 通用机器人可视化框架上，围绕 DeepWay/自动驾驶数据格式、车端诊断和交付环境做的产品化扩展。增量集中在“数据接入、业务解释、可视化工作区、平台适配”四层。</p>
+      <table>
+        <thead><tr><th>增量方向</th><th>当前额外能力</th><th>带来的产品价值</th><th>边界</th></tr></thead>
+        <tbody>
+          <tr><td><b>数据接入</b></td><td>EBAG 自定义 Worker、远程 Range/lazy index；DB3/ROS2 自定义消息；Foxglove WS、Rosbridge、Data Socket；登录和远程 Layout。</td><td>能直接读取车端录包、远程文件和实时数据，并复用同一套 Player/Panel。</td><td>格式/schema 仍需和车端版本保持兼容；实时链路可能乱序、缺失。</td></tr>
+          <tr><td><b>自动驾驶语义</b></td><td>DeepWay protobuf/ROS 消息转换；感知障碍物、车道、规划、控制、雷达、定位、标定、拖挂等 3D 图层；VLD 曲线采样。</td><td>把项目业务消息映射成 MarkerArray、PointCloud2、Pose/Location 等 Lichtblick 标准显示对象。</td><td>这是展示适配，不等于前端拥有车端权威诊断或安全结论。</td></tr>
+          <tr><td><b>业务诊断与联动</b></td><td>StatusPanel、SensorFrequency、五类 Overlay、红绿灯/收费杆 synthetic state、Topic staleness、3D 信息叠加。</td><td>从通用消息浏览器扩展为面向车辆测试、感知和 PNC 的诊断工作台。</td><td>跨 Topic 结论依赖时间同步、缓存和业务规则，部分结果仍应迁移到车端/云端。</td></tr>
+          <tr><td><b>工作区与交互</b></td><td>Drive、Perception、PNC、NN Monitor 默认布局；DynamicCharts、百度地图、Raw 虚拟化、播放性能观测、URL 回放和布局存储。</td><td>提供按角色使用的开箱即用页面，降低手工配置成本。</td><td>默认布局和面板字段随 schema/版本变化，需要版本化维护。</td></tr>
+          <tr><td><b>平台与交付</b></td><td>Web Chrome H265 专用 runtime/启动器；Linux Electron 定制 Chromium VA-API 与 DirectH265Video 的 GPU-aware auto；Capacitor Android 构建链；Linux deb 依赖和车端人工分发流程。</td><td>覆盖浏览器、桌面和 Android，并针对车辆环境处理 H265 和图形栈差异。</td><td>平台能力不对等；当前没有完整的车辆批量发布、校验和回滚系统。</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="inputs">
+      <h2>2. MCAP、EBAG、Bridge 如何接入</h2>
+      <table>
+        <thead><tr><th>输入</th><th>入口做的处理</th><th>进入 Player 后</th><th>本层是否做业务整合</th></tr></thead>
+        <tbody>
+          <tr><td><b>MCAP / Bag / DB3</b></td><td>读取文件或远程 URL；解析索引、channel、schema、消息时间；支持 Seek 和按时间读取。</td><td>输出统一的 Topic 列表、Schema 和 MessageEvent，供同一套订阅链路使用。</td><td><span class="tag direct">否</span> 只负责正确解码和时间定位。</td></tr>
+          <tr><td><b>EBAG</b></td><td>自定义 Worker 解析；本地 Blob 按需读取；远程 Range、缓存、lazy index；恢复 topic/schema/时间范围。</td><td>适配成 IterablePlayer 能消费的数据，后续与 MCAP 使用相同 Panel 和 Converter。</td><td><span class="tag direct">否</span> 不应判断车辆或算法状态。</td></tr>
+          <tr><td><b>实时 Bridge</b></td><td>Foxglove WebSocket、Rosbridge 或 Data Socket 建立连接；接收 schema、topic 和实时消息；按 Panel 订阅裁剪数据。</td><td>同样输出 PlayerState 和 MessageEvent，但数据持续到达、可能乱序或缺失。</td><td><span class="tag direct">否</span> 入口不做跨 Topic 诊断。</td></tr>
+        </tbody>
+      </table>
+      <p class="small">因此，文件回放和实时车端不是两套可视化实现。入口不同，进入 Player 后共用转换器、3D SceneExtension、Panel 和 Layout。</p>
+    </section>
+
+    <section id="processing">
+      <h2>3. 数据在哪一步被处理</h2>
+      <div class="cards">
+        <div class="card"><span class="tag direct">A. 原样显示</span><h3>Panel 直接读取 Topic</h3><p>不改变业务语义，只做字段选择、格式化、绘图或图像解码。</p><ul><li>Raw / Table：直接看原始消息</li><li>Image / H265：直接读图像 Topic</li><li>Plot / Gauge / Indicator：按字段路径取值</li><li>DynamicCharts：直接读消息内 charts 数组</li></ul></div>
+        <div class="card"><span class="tag convert">B. 单 Topic 转换</span><h3>Message Converter</h3><p>把业务 schema 转为标准可视化 schema，不和其他 Topic 联合判断。</p><ul><li>障碍物、车道、规划 → MarkerArray</li><li>定位 → LocationFix / PoseInFrame</li><li>雷达 → PointCloud2</li><li>标定 → FrameTransforms / CameraInfo</li></ul></div>
+        <div class="card"><span class="tag merge">C. 跨 Topic 合并</span><h3>前端生成展示结果</h3><p>多个 Topic 在 3D 或自定义 Panel 内被缓存、匹配和判断。</p><ul><li>五类 Legacy Overlay</li><li>红绿灯与收费杆 synthetic topic</li><li>StatusPanel 车辆健康汇总</li><li>部分频率、延迟和存在性判断</li></ul></div>
+      </div>
+      <div class="callout orange"><b>可靠性边界：</b>A 类最稳定；B 类只要 schema 和坐标定义正确，通常可复现；C 类依赖消息完整性、时间同步、缓存和业务规则，是当前最需要迁到车端或云端的部分。</div>
+    </section>
+
+    <section id="mapping">
+      <h2>4. 当前数据经过什么处理，最终显示在哪里</h2>
+      <table>
+        <thead><tr><th>数据类别</th><th>代表性原始 Topic / Schema</th><th>当前处理</th><th>最终 Panel</th><th>判断</th></tr></thead>
+        <tbody>
+          <tr><td>原始消息</td><td>任意 Topic</td><td>不转换，按 schema 展开字段；大消息可走虚拟化 Raw。</td><td>Raw Messages、Raw Messages Virtual、Table、Data Source Info</td><td><span class="tag direct">直接</span></td></tr>
+          <tr><td>摄像头</td><td>Image / CompressedImage / H265 compressed</td><td>按平台选择 WebCodecs 或直播放；网页 H265 依赖专用 VAAPI runtime，Android 当前走 WebView 路径。</td><td>Image、DirectH265Video、3D Image</td><td><span class="tag direct">直接/解码</span></td></tr>
+          <tr><td>TF 与标定</td><td>TFMessage、<span class="path">/sensorparam</span> TransForms</td><td>转为 FrameTransforms；sensorparam 同时可转 CameraInfo。外参直接使用原始标定值。</td><td>3D 坐标树、Image 投影、3D Image</td><td><span class="tag convert">转换</span></td></tr>
+          <tr><td>雷达</td><td>DeepwayRadarObsArray</td><td>转换为 PointCloud2。</td><td>3D PointCloud</td><td><span class="tag convert">转换</span></td></tr>
+          <tr><td>感知障碍物</td><td>NN Objects、EM/OCC Obstacles、Prediction、SensorFrame、Trailer 等</td><td>各自转为 MarkerArray，生成 box、边框、标签、速度、轨迹等 namespace。</td><td>3D</td><td><span class="tag convert">转换</span></td></tr>
+          <tr><td>车道与路径</td><td>EM Lanes、NN LaneLines/Trajectory、Planning、ViewLane</td><td>转为 MarkerArray 线、停线、规划轨迹和文本。</td><td>3D</td><td><span class="tag convert">转换</span></td></tr>
+          <tr><td>定位</td><td>LocalizeOutput、Global/LocalLocalizeResult、SensorGps</td><td>转 LocationFix 或 PoseInFrame。</td><td>Map、BMap、3D</td><td><span class="tag convert">转换</span></td></tr>
+          <tr><td>PNC</td><td>Planning、Control、ReferenceLines、RoutingInfo</td><td>转 MarkerArray 或 PlanningDebugPlots / ControlDebugPlots。</td><td>3D、Plot、DynamicCharts</td><td><span class="tag convert">转换</span></td></tr>
+          <tr><td>红绿灯</td><td><span class="path">/localization/output + /perception/em/lanes + /perception/nn/tlr</span></td><td>3D 内部匹配当前 lane、重建 stop-line anchor、关联 TLR 对象并生成 synthetic state。</td><td>3D 专用 SceneExtension</td><td><span class="tag risk">跨 Topic</span></td></tr>
+          <tr><td>收费杆</td><td><span class="path">/perception/em/lanes + /perception/nn/tan</span></td><td>从 lanes 重建收费杆 anchor，再结合 TAN 的 visible/raised 生成开闭状态。</td><td>3D 专用 SceneExtension</td><td><span class="tag risk">跨 Topic</span></td></tr>
+          <tr><td>驾驶/PNC Overlay</td><td>定位、底盘、车身、PSM、前车、车道、TLR/TAN、Planning、Control、Safety 等</td><td>3D Panel 内缓存多个 Topic，再计算和拼装文本字段。</td><td>3D Info Overlay</td><td><span class="tag risk">跨 Topic</span></td></tr>
+          <tr><td>车辆健康</td><td>诊断、心跳、CPU、底盘、定位、感知、PNC、软件错误等 16 个 Topic</td><td>StatusPanel 内做存在性、时间间隔、阈值和错误统计，并保留多个待接入占位。</td><td>StatusPanel</td><td><span class="tag risk">跨 Topic</span></td></tr>
+        </tbody>
+      </table>
+
+      <details><summary>展开：当前完整 Converter 分组</summary><div class="detail">
+        <table><thead><tr><th>转换组</th><th>输入</th><th>输出</th></tr></thead><tbody>
+          <tr><td>坐标与标定</td><td>TFMessage；calibration TransForms</td><td>foxglove.FrameTransforms；sensor_msgs/CameraInfo</td></tr>
+          <tr><td>雷达</td><td>DeepwayRadarObsArray</td><td>sensor_msgs/PointCloud2</td></tr>
+          <tr><td>障碍物</td><td>NN Objects；EM/OCC Obstacles；Prediction；SensorFrame；PSC State；PredictionLeadVehicles；TrailerDetection</td><td>visualization_msgs/MarkerArray</td></tr>
+          <tr><td>车道与路径</td><td>Planning；NN Trajectory/LaneLines；EM Lanes；ViewLane</td><td>visualization_msgs/MarkerArray</td></tr>
+          <tr><td>定位</td><td>LocalizeOutput；GlobalLocalizeResult；SensorGps；LocalLocalizeResult</td><td>foxglove.LocationFix / foxglove.PoseInFrame</td></tr>
+          <tr><td>PNC</td><td>ReferenceLines；RoutingInfo；Planning；Control</td><td>MarkerArray；lichtblick.PlanningDebugPlots；lichtblick.ControlDebugPlots</td></tr>
+        </tbody></table>
+      </div></details>
+    </section>
+
+    <section id="synthetic">
+      <h2>5. 当前 Topic 整合与自定义 Topic</h2>
+      <p class="lead">这里的“自定义 Topic”不都来自车端。部分名称只存在于前端 3D Panel 内，是为了让设置和渲染看起来像 Topic；它们不会自动成为录包中的权威数据。</p>
+
+      <div class="chain"><div class="name">Chassis Overlay</div><div><b>输入</b><br><span class="path">localization、chassis_info、vehicle_body、PSM、lead vehicle、V2V localization、sensorparam、EM lanes、TLR、TAN、prediction</span></div><div><b>前端结果名</b><br><span class="path">/__lichtblick/overlay/chassis</span><br>兼容 <span class="path">/debug_tool/chassis_overlay</span></div><div class="danger"><b>高风险</b><br>前车选择、历史偏差、跨周期拼接</div></div>
+      <div class="chain"><div class="name">Planning Overlay</div><div><b>输入</b><br><span class="path">/pnc/planning + /localization/output + /perception/em/lanes</span></div><div><b>前端结果名</b><br><span class="path">/__lichtblick/overlay/planning</span></div><div class="danger"><b>高风险</b><br>lane 匹配、固定参数、错误位解释</div></div>
+      <div class="chain"><div class="name">Control Overlay</div><div><b>输入</b><br><span class="path">/pnc/control + localization + chassis_info + vehicle_body</span></div><div><b>前端结果名</b><br><span class="path">/__lichtblick/overlay/control</span></div><div class="warn"><b>中高风险</b><br>不同 Topic 可能不属于同一控制周期</div></div>
+      <div class="chain"><div class="name">Safety Overlay</div><div><b>输入</b><br><span class="path">/pnc/safety_control</span> 或 <span class="path">/pnc/safety_monitor</span></div><div><b>前端结果名</b><br><span class="path">/__lichtblick/overlay/safety_control<br>/__lichtblick/overlay/safety_monitor</span></div><div class="warn"><b>中风险</b><br>前端按 risk_level&gt;0 着色</div></div>
+      <div class="chain"><div class="name">红绿灯</div><div><b>输入</b><br><span class="path">localization + EM lanes + TLR</span></div><div><b>3D 内部 synthetic</b><br><span class="path">traffic_light_anchors<br>traffic_light_state</span></div><div class="danger"><b>高风险</b><br>跨 Topic lane/object 字符串匹配</div></div>
+      <div class="chain"><div class="name">收费杆</div><div><b>输入</b><br><span class="path">EM lanes + TAN</span></div><div><b>3D 内部 synthetic</b><br><span class="path">toll_gate_anchors<br>toll_gate_state</span></div><div class="warn"><b>中高风险</b><br>锚点与状态来自不同 Topic</div></div>
+
+      <div class="callout red"><b>容易误解的地方：</b><span class="path">/__lichtblick/overlay/*</span>、<span class="path">traffic_light_state</span> 和 <span class="path">toll_gate_state</span> 目前是前端展示层产物，不等于车端已经发布了这些 Topic。回放能否复现依赖原始输入 Topic 是否全部录到、时间是否一致以及前端算法版本。</div>
+    </section>
+
+    <section id="panels">
+      <h2>6. 自定义 Panel 做了哪些处理</h2>
+      <table>
+        <thead><tr><th>Panel</th><th>它解决的问题</th><th>Panel 内的数据处理</th><th>是否应继续留在前端</th></tr></thead>
+        <tbody>
+          <tr><td><b>StatusPanel</b></td><td>集中查看车辆、传感器、节点、编队和链路状态。</td><td>订阅 16 个 Topic；计算 topic 是否存在、消息间隔、诊断错误、CPU 90/98 阈值；9V5R3L、磁盘写入、EHPS、启动、抑制、MRC 仍是待接入。</td><td><span class="tag risk">只保留展示</span> 健康结论应由车端诊断 Topic 给出。</td></tr>
+          <tr><td><b>DynamicCharts</b></td><td>Planning 消息内 chart 数量和曲线动态变化，固定 Plot 不好配置。</td><td>直接读取 <span class="path">/pnc/planning.debug.charts</span>，按 title/lines/polygons/options 动态生成子图。</td><td><span class="tag direct">可以保留</span> 属于单 Topic 展示。</td></tr>
+          <tr><td><b>SensorFrequency</b></td><td>统一观察 camera/lidar/radar 的接收频率。</td><td>自动发现 Topic，根据消息到达时间计算滚动频率。</td><td><span class="tag convert">可作辅助</span> 不能把前端接收频率当传感器权威健康状态。</td></tr>
+          <tr><td><b>DirectH265Video</b></td><td>独立视频显示无需经过 Three.js 纹理路径。</td><td>H.265 裸流通过 MSE 播放，JPEG 帧直接显示；Electron-only NativeH265Image 已下架。</td><td><span class="tag direct">保留</span> 属于平台解码与展示。</td></tr>
+          <tr><td><b>BMap</b></td><td>国内地图和车辆定位显示。</td><td>消费 LocationFix 转换结果，加载百度地图并绘制位置。</td><td><span class="tag direct">可以保留</span> 地理坐标转换需有明确输入约定。</td></tr>
+          <tr><td><b>RawMessagesVirtual</b></td><td>大消息树展开导致卡顿。</td><td>虚拟化节点渲染，不修改消息内容。</td><td><span class="tag direct">可以保留</span> 纯性能优化。</td></tr>
+          <tr><td><b>PlaybackPerformance</b></td><td>观察回放、订阅和渲染性能。</td><td>汇总前端运行指标。</td><td><span class="tag direct">可以保留</span> 只用于前端性能诊断。</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="platforms">
+      <h2>7. 三端能力矩阵：Electron、Web、Android</h2>
+      <p class="lead">三端共享 Player、Converter、Topic 和大部分 Panel，但运行容器不同，导致文件访问、实时连接、布局交互和视频解码能力不能简单等同。以下记录的是当前项目状态，不代表三端功能完全对齐。</p>
+      <table>
+        <thead><tr><th>能力</th><th>Electron 桌面端</th><th>Web 网页端</th><th>Android 端</th></tr></thead>
+        <tbody>
+          <tr><td><b>运行形态</b></td><td>Electron 主进程 + preload + renderer；可访问桌面系统资源和宿主设备。</td><td>浏览器页面；通过 HTTP/HTTPS、浏览器权限和用户环境访问资源。</td><td>Capacitor Android APK + Android WebView；Web 资源由原生壳承载。</td></tr>
+          <tr><td><b>数据入口</b></td><td>本地/远程 MCAP、EBAG、DB3，以及 Foxglove WS、Rosbridge、Data Socket。</td><td>远程 URL、浏览器可访问的文件/Blob，以及实时 WebSocket/Bridge。</td><td>复用 Web 数据入口；受 Android WebView、网络和 APK 权限影响。</td></tr>
+          <tr><td><b>通用可视化</b></td><td>3D、Image、Plot、Raw、Map、StatusPanel、DynamicCharts 等共享 Panel 基本可用。</td><td>共享 Panel 基本可用；本地文件、跨域、浏览器存储和 WebGL 能力取决于浏览器。</td><td>共享 Web Panel 为主；触摸屏尺寸、系统返回键、全屏和内存限制需要单独适配。</td></tr>
+          <tr><td><b>项目专属能力</b></td><td>DirectH265Video、桌面设备/文件能力。</td><td>专用 Chrome H265 启动器、私有 VAAPI runtime、浏览器端 WebCodecs。</td><td>以 WebView 能力为准。</td></tr>
+          <tr><td><b>H.265 当前状态</b></td><td><span class="tag direct">主路径已更新</span> 定制 Electron 的 Image/3D 使用 Chromium VA-API；DirectH265Video 的 auto 按独显优先 mpv、集成显卡优先浏览器选择。</td><td><span class="tag convert">依赖环境</span> 需下载匹配的专有/私有 VAAPI 驱动 runtime，并通过专用 Chrome 入口启动。</td><td><span class="tag direct">当前正常</span> 现有目标 Android WebView/设备播放正常，仍需按 APK 和样本回归。</td></tr>
+          <tr><td><b>版本/部署</b></td><td>可随 deb/安装包携带版本和依赖，但车辆当前仍以人工 copy 分发为主。</td><td>由 Web 服务和浏览器入口发布；Chrome runtime/驱动需要单独管理。</td><td>通过 Web 构建和 Capacitor sync/build 生成 APK，需单独管理 APK 版本和签名。</td></tr>
+          <tr><td><b>主要限制</b></td><td>Electron/Chromium 编解码器裁剪、GPU/utility 进程、宿主驱动和 ffmpeg 版本差异。</td><td>浏览器兼容性、GPU 驱动、render node、跨域和用户机器环境差异。</td><td>WebView 版本差异、设备硬件差异、后台限制、触摸交互和内存压力。</td></tr>
+        </tbody>
+      </table>
+      <div class="callout"><b>三端一致性原则：</b>Player、消息 schema、Converter 和业务 Panel 尽量共享；平台相关能力通过 capability 检测和降级处理，不在业务代码中假定某端一定存在文件系统、原生 ffmpeg 或 WebCodecs。版本管理需要同时记录 <span class="path">appVersion / buildCommit / layoutVersion / schemaVersion / platform / runtimeVersion</span>。</div>
+    </section>
+
+    <section id="h265">
+      <h2>8. H.265 硬解：按平台分流，不能视为单一能力</h2>
+      <p class="lead">H.265 是当前最明显的跨平台差异。前端统一完成 Annex B、NAL、关键帧和 HEVC SPS 解析，但真正的解码能力由浏览器/Chromium、GPU 驱动、FFmpeg 构建和 Android WebView 共同决定。</p>
+      <div class="chain"><div class="name">网页 / Linux Chrome</div><div><b>代码路径</b><br>WebCodecs VideoDecoder</div><div><b>部署补充</b><br><span class="path">install-chrome-h265.sh</span> 下载匹配 Ubuntu/架构的私有 VAAPI runtime，注入 <span class="path">libva + Intel media-driver</span>，再用专用 Chrome 入口启动。</div><div class="warn"><b>部分可用</b><br>依赖 GPU、render node、驱动、Chrome 版本和运行环境；不是普通网页开箱即用。</div></div>
+      <div class="chain"><div class="name">Linux Electron</div><div><b>代码路径</b><br>Image/3D 使用定制 Chromium WebCodecs + VA-API；DirectH265Video 独立使用 mpv 或浏览器路径。</div><div><b>auto 后端</b><br>检测 NVIDIA/非 <span class="path">boot_vga</span> AMD 独显 → mpv；纯 Intel/集成显卡 → Chromium VA-API；能力不足 → MSE。</div><div class="warn"><b>验收要求</b><br>分别记录 renderer/GPU/mpv 进程 CPU、RSS、首帧、丢帧和 3D 同屏帧率；不能把 mpv 或 VA-API 名称当成性能结论。</div></div>
+      <div class="chain"><div class="name">Android</div><div><b>代码路径</b><br>Capacitor 打包 Web 资源，由 Android WebView 承载通用 Image/WebCodecs 路径。</div><div><b>当前结论</b><br>现有 Android 目标环境 H265 播放正常；仓库没有对应 Electron preload/native ffmpeg bridge。</div><div class="ok"><b>当前可用</b><br>应继续保留真机/目标系统验证，不能据此推导桌面 Electron 同样可用。</div></div>
+      <div class="callout orange"><b>硬解依赖记录：</b>网页端不是简单打开一个 URL 就能获得 H265 硬解，必须先下载并配置专有/私有驱动 runtime；Electron 端需要定制 Chromium 的 HEVC/VA-API 能力，并在 GPU/media 子进程创建前完成 runtime 和 GPU 绑定。DirectH265Video 的 mpv 是独立进程，会自行选择 NVDEC/VA-API；硬解结果仍取决于宿主机驱动和 <span class="path">/dev/dri/renderD*</span> 权限。</div>
+      <table>
+        <thead><tr><th>平台</th><th>实际解码入口</th><th>当前状态</th><th>主要限制与验收要点</th></tr></thead>
+        <tbody>
+          <tr><td>Web / Chrome</td><td>WebCodecs + 专用 Chrome 启动器</td><td><span class="tag convert">依赖环境</span></td><td>安装器下载匹配版本的私有 VAAPI runtime；检查 VAProfileHEVC、render node 和首帧真实解码，不能只看 <span class="path">isConfigSupported()</span>。</td></tr>
+          <tr><td>Linux Electron</td><td>定制 Chromium WebCodecs/VA-API；DirectH265Video 可选独立 mpv</td><td><span class="tag direct">当前主路径</span></td><td>auto 按 GPU 选择：独显优先 mpv，纯 Intel/集成显卡优先 Chromium VA-API；需记录 backend、fps、丢帧和目标机驱动。</td></tr>
+          <tr><td>Android</td><td>Capacitor Android WebView</td><td><span class="tag direct">当前正常</span></td><td>能力来自目标 Android WebView/设备；需按真实 APK 和视频样本回归，不能把 Android 结果复用于 Electron。</td></tr>
+        </tbody>
+      </table>
+      <p class="small">相关实现：<span class="path">packages/den/video/h265/</span>、<span class="path">packages/suite-base/src/panels/DirectH265Video/</span>、<span class="path">scripts/install-chrome-h265.sh</span>、<span class="path">runtime/</span>。详细排查见 <a href="../features/h265/README.md">H.265 feature 文档</a>。</p>
+    </section>
+
+    <section id="risks">
+      <h2>9. 当前最复杂、可靠性较差的处理</h2>
+      <table>
+        <thead><tr><th>优先级</th><th>链路</th><th>为什么复杂或不可靠</th><th>可能出现的错误</th></tr></thead>
+        <tbody>
+          <tr><td class="priority p0">P0</td><td><b>Legacy Overlay</b></td><td>最多同时读取 11 个 Topic；在前端选择前车、累计历史偏差、匹配 lane 限速、解释 error bit、使用固定 THW/安全距离参数；没有统一算法周期。</td><td>缺 Topic 时仍显示旧值；前车选错；前端参数与车端版本不一致；实时与回放结果不同。</td></tr>
+          <tr><td class="priority p0">P0</td><td><b>StatusPanel 车辆健康</b></td><td>前端只能看到消息是否到达，拿不到完整进程状态、磁盘写入、功能抑制、MRC 等权威真值；部分规则和 CPU 阈值写死在 Panel。</td><td>“有消息”被误判成“功能正常”；网络或订阅问题被误判成车端故障；缺失项只能显示待接入。</td></tr>
+          <tr><td class="priority p0">P0</td><td><b>红绿灯状态</b></td><td>定位 lane id、EM lane 集合、TLR object 的 version 字符串在前端进行关联；状态与几何来自不同 Topic。</td><td>消息不同步、lane id 表达变化或对象过期时，灯态落在错误位置或短暂跳变。</td></tr>
+          <tr><td class="priority p1">P1</td><td><b>收费杆状态</b></td><td>EM lanes 提供 roadmark anchor，TAN 提供 visible/raised；需要缓存两套消息并控制有效期。</td><td>锚点旧、状态新，或反过来；车辆经过后残留错误状态。</td></tr>
+          <tr><td class="priority p1">P1</td><td><b>同 Topic 原始与转换消息并存</b></td><td><span class="path">/perception/em/lanes</span> 在 3D 中既有原始 EmLanes，又可能有同名 Topic 的 converted MarkerArray；专用 SceneExtension 必须识别 payload 形态。</td><td>后到的转换消息覆盖原始 lane_info，导致红绿灯/收费杆无法生成 anchor。</td></tr>
+          <tr><td class="priority p1">P1</td><td><b>内外参与坐标</b></td><td>sensorparam 同时转 FrameTransforms 和 CameraInfo；雷达当前存在恒等外参适配；数据版本和有效性信息不足。</td><td>图像投影、点云、车辆和障碍物看似能显示，但空间位置可能不正确。</td></tr>
+          <tr><td>P2</td><td><b>SensorFrequency</b></td><td>按前端收到消息的时间计算，受网络、播放速度、订阅和页面性能影响。</td><td>显示的是“前端接收频率”，不能直接代表车端传感器真实频率。</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="target">
+      <h2>10. 最小调整方案：复杂结论由车端/云端直接给 Topic</h2>
+      <p class="lead">不需要重做所有 Converter。单 Topic 到标准可视化 schema 的转换仍可留在前端；优先替换那些跨 Topic、需要业务规则或前端拿不到完整输入的链路。</p>
+      <table>
+        <thead><tr><th>当前前端处理</th><th>建议的数据提供方</th><th>建议输出内容</th><th>前端最终只负责</th></tr></thead>
+        <tbody>
+          <tr><td>五类 Overlay 跨 Topic 组合</td><td><b>车端</b>；云端可对历史数据补算但必须标版本</td><td>一个结构化 DebugOverlay Topic，字段自带 value、unit、validity、reason、source timestamp 和 calculation version。</td><td>选择字段、分组、排版、颜色、icon 和缺失提示。</td></tr>
+          <tr><td>StatusPanel 健康判断</td><td><b>车端诊断服务</b></td><td>一个 DiagnosticSummary Topic，直接给组件/功能的 normal、warning、fault、unavailable，以及原因和依赖。</td><td>筛选、排序、展开原因和展示趋势。</td></tr>
+          <tr><td>红绿灯/收费杆匹配</td><td><b>车端感知或 HMI bridge</b></td><td>TrafficControlState：类型、位置、lane、状态、置信度、有效截止时间和来源时间。</td><td>3D 图形、文字、显隐和点击交互。</td></tr>
+          <tr><td>录制/打标任务</td><td><b>云端任务系统 + 车端执行器</b></td><td>任务 API 和状态 Topic，包含 task id、状态、进度、错误和产物地址。</td><td>发起操作、选择时间段和展示结果。</td></tr>
+        </tbody>
+      </table>
+      <div class="callout green"><b>保留在前端的处理：</b>字段提取、单位和小数位、颜色/icon、阈值展示、布局、用户开关、单 Topic schema 转换、图像解码和 3D 渲染。<br><b>迁出前端的处理：</b>跨 Topic 事实判断、车辆健康结论、前车选择、lane/object 关联、安全风险解释、固定业务参数和任务最终状态。</div>
+      <div class="callout"><b>实施顺序：</b>先让车端并行发布 Overlay 与 Diagnostic 两个结构化 Topic，并随 MCAP/EBAG 一起录制；前端同时保留旧逻辑做兼容。验证实时和回放结果一致后，再停用 Legacy Overlay 和 StatusPanel 内部诊断规则。红绿灯与收费杆随后迁移。</div>
+    </section>
+
+    <section id="roadmap">
+      <h2>11. 后续需要建设的系统能力</h2>
+      <p class="lead">当前项目已经具备可视化和车端数据接入能力，但版本可追溯、录制任务闭环和结果上报仍主要依赖人工。后续应把这两类能力作为平台层建设，与 Panel 展示层解耦。</p>
+      <div class="cards">
+        <div class="card">
+          <span class="tag convert">能力一</span>
+          <h3>统一版本管理</h3>
+          <p>建立应用、前端资源、默认布局、消息 schema、H.265 runtime/驱动和车端配置的统一版本关联。</p>
+          <ul>
+            <li>记录 Git commit、构建版本、产物 hash、layout/schema 版本。</li>
+            <li>记录目标平台、车型、车辆、Electron/Chrome/WebView 版本及 H.265 驱动版本。</li>
+            <li>安装或启动时展示版本并上报，发现版本不匹配时给出明确告警。</li>
+            <li>支持构建产物、配置和驱动 runtime 的兼容矩阵，避免“应用升级但布局或驱动未同步”。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="tag merge">能力二</span>
+          <h3>集成录制上报系统</h3>
+          <p>把录制任务从“手工拷贝文件”扩展为可追踪的任务闭环：创建任务、车端执行、文件上传、处理状态和结果回传。</p>
+          <ul>
+            <li>任务包含 task id、车辆、数据源、时间范围、录制类型、优先级和操作者。</li>
+            <li>车端上报 started、recording、uploading、completed、failed、cancelled 等状态和错误原因。</li>
+            <li>上报文件地址、大小、hash、Topic/schema 摘要、应用版本和采集环境。</li>
+            <li>前端提供任务发起、进度查看、失败重试、结果跳转回放和历史检索。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="chain"><div class="name">统一版本链路</div><div><b>构建系统</b><br>生成版本 manifest、产物 hash 和兼容矩阵</div><div><b>部署/启动</b><br>车辆安装、应用启动和 H265 runtime 校验后写入版本信息</div><div class="ok"><b>平台结果</b><br>前端显示 + 服务端可追溯</div></div>
+      <div class="chain"><div class="name">录制上报链路</div><div><b>前端</b><br>选择车辆、Topic、时间段并创建任务</div><div><b>车端执行器</b><br>录制、切片、校验、上传并持续上报状态</div><div class="ok"><b>云端</b><br>保存元数据、文件索引和处理结果，支持回放跳转</div></div>
+      <table>
+        <thead><tr><th>建设阶段</th><th>版本管理</th><th>录制上报</th><th>验收结果</th></tr></thead>
+        <tbody>
+          <tr><td><b>第一阶段：可追溯</b></td><td>生成 manifest；绑定 commit、构建号、layout/schema 和产物 hash；AppBar 展示版本。</td><td>定义任务和状态接口；先支持车端上报录制开始、完成、失败。</td><td>任意一份录制文件都能定位到车辆、应用和构建版本。</td></tr>
+          <tr><td><b>第二阶段：闭环</b></td><td>部署时校验平台、车型、驱动和 runtime 兼容性；保留升级/回滚记录。</td><td>接入上传进度、断点续传、hash 校验、失败重试和文件索引。</td><td>从 Lichtblick 创建任务后可看到完整进度，并能跳转到已上传数据。</td></tr>
+          <tr><td><b>第三阶段：运营化</b></td><td>服务端管理版本发布、灰度范围、车辆分组和回滚。</td><td>支持录制模板、自动触发、标签/标注、数据质量检查和处理流水线。</td><td>录制数据可检索、可复现、可关联问题单和算法版本。</td></tr>
+        </tbody>
+      </table>
+      <div class="callout orange"><b>边界要求：</b>版本服务负责“版本、兼容性和发布记录”，录制系统负责“任务、文件和状态记录”，Lichtblick 负责配置任务、展示状态和打开结果。不要把上传、重试、发布回滚等长流程逻辑全部放进 Panel；车端断网时应本地持久化状态，恢复网络后再补报。</div>
+    </section>
+  </main>
+
+  <footer><div class="wrap">本文描述当前数据流、已存在的数据处理、需要迁移的高风险逻辑和后续平台建设方向。建议中的 Topic、版本服务和录制上报接口名称是接口方向，不代表当前系统已经全部实现。</div></footer>
+</body>
+</html>

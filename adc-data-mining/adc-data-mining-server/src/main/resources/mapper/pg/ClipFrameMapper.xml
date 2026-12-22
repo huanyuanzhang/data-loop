@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.ClipFrameMapper">
+
+    <!-- 对齐帧列表（标签汇总链路的 A 全集来源）。
+         直接选原列名，靠 mapUnderscoreToCamelCase 映射到 clipNo / frameIds，不起别名：
+         TenantLineInnerInterceptor 执行前会用 JSqlParser 解析 SQL，裸写 AS start / AS end 之类
+         保留字别名在解析阶段即抛 MybatisPlusException（同 ClipMapper.xml selectTimeDistribution 注释）。
+         frame_ids 是 jsonb，StringTypeHandler 走 getString 拿到 JSON 文本，无需类型处理器。
+         dm_clip_frame 一个 clip 一行；LIMIT 1 为防御历史覆盖写入留下的多行，不引用 id 列
+         （本表 DDL 不在本仓库，避免假设未确认的列）。 -->
+    <select id="selectByClipNo" resultType="com.deepway.adc.datamini.dal.dataobject.ClipFrameDO">
+        SELECT clip_no, frame_ids
+        FROM dm_clip_frame
+        WHERE clip_no = #{clipNo}
+          AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 批量版（GET /clips/tagSummary/batchByNo）：口径同 selectByClipNo，clip_no IN 一次取回。
+         缺行 / 已逻辑删除的 clip 不在结果中，由 Java 侧按无对齐帧处理。 -->
+    <select id="selectByClipNos" resultType="com.deepway.adc.datamini.dal.dataobject.ClipFrameDO">
+        SELECT clip_no, frame_ids
+        FROM dm_clip_frame
+        WHERE clip_no IN
+        <foreach item="clipNo" collection="clipNos" open="(" separator="," close=")">
+            #{clipNo}
+        </foreach>
+          AND deleted = 0
+    </select>
+
+</mapper>

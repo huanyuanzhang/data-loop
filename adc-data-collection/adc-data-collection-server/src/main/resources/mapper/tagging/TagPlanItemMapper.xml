@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.data.collection.dal.mapper.tagging.TagPlanItemMapper">
+
+    <!-- 复活策略第一步：按业务唯一键查同键行，必须能看到 deleted=1 的旧行，
+         所以这里手写 SQL，不走 @TableLogic 自动追加 deleted=0 的 Wrapper。 -->
+    <select id="selectByUniqueKeyIncludeDeleted" resultMap="mybatis-plus_TagPlanItemDO">
+        SELECT id, plan_id, tag_code, tag_name, category_code, category_path, value_type, tag_value, sort_order,
+               creator, create_time, updater, update_time, deleted
+        FROM dc_tag_plan_item
+        WHERE plan_id = #{planId}
+          AND tag_code = #{tagCode}
+          AND tag_value = #{tagValue}
+        LIMIT 1
+    </select>
+
+    <!-- 复活策略第二步：把软删行改回有效，并刷新四个快照列与排序号；显式写 update_time。
+         category_path 是 JSONB，走自定义 TypeHandler 序列化后 ::jsonb 落库。 -->
+    <update id="reviveById">
+        UPDATE dc_tag_plan_item
+        SET tag_name      = #{item.tagName},
+            category_code = #{item.categoryCode},
+            category_path = #{item.categoryPath, typeHandler=com.deepway.adc.data.collection.framework.mybatis.typehandler.PostgresJsonbCategoryPathTypeHandler}::jsonb,
+            value_type    = #{item.valueType},
+            sort_order    = #{item.sortOrder},
+            deleted       = 0,
+            update_time   = CURRENT_TIMESTAMP
+        WHERE id = #{item.id}
+    </update>
+
+</mapper>

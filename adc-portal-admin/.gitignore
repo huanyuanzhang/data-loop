@@ -1,0 +1,29 @@
+.playwright-cli
+.playwright-cli/*
+node_modules
+.DS_Store
+dist
+dist-ssr
+/dist*
+pnpm-debug
+auto-*.d.ts
+.idea
+.history
+output/
+
+# AI tool directories & entry files
+.codex/
+.opencode/
+.qoder/repowiki/
+AGENTS.md
+mcp.json
+.mcp.json
+package-lock.json
+
+.opencode/*
+
+graphify-out/*
+
+openspec/*
+# Keep project development constraints in version control.
+!/AGENTS.md

@@ -1,0 +1,2166 @@
+{
+  "contractVersion": 1,
+  "limits": {
+    "maxResponseBytes": 4194304,
+    "maxRequestBytes": 5242880,
+    "maxSamples": 100,
+    "maxSchemaDepth": 3,
+    "maxTopicsReturned": 2000,
+    "maxConcurrentRequests": 8,
+    "requestTimeoutMs": 10000
+  },
+  "capabilities": [
+    {
+      "id": "capabilities",
+      "version": 1,
+      "mode": "read",
+      "status": "implemented",
+      "risk": "safe",
+      "requiresConfirmation": false,
+      "summary": "Returns the capability manifest: contract version, app version, implemented capability versions and resource limits. Clients must call this before using versioned capabilities.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "contractVersion": {
+            "type": "number"
+          },
+          "appVersion": {
+            "type": "string"
+          },
+          "capabilities": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "maxResponseBytes": {
+                "type": "number"
+              },
+              "maxRequestBytes": {
+                "type": "number"
+              },
+              "maxSamples": {
+                "type": "number"
+              },
+              "maxSchemaDepth": {
+                "type": "number"
+              },
+              "maxTopicsReturned": {
+                "type": "number"
+              },
+              "maxConcurrentRequests": {
+                "type": "number"
+              },
+              "requestTimeoutMs": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "required": [
+          "contractVersion",
+          "appVersion",
+          "capabilities",
+          "limits"
+        ]
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "CAPABILITY_UNAVAILABLE",
+        "BRIDGE_NOT_READY",
+        "TRANSPORT_ERROR",
+        "INTERNAL_ERROR"
+      ],
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai capabilities",
+        "mcpTool": "lichtblick_get_capabilities",
+        "legacyHttpPaths": [
+          "/capabilities"
+        ],
+        "legacyCliCommands": [
+          "lichtblick-ai call capabilities"
+        ]
+      }
+    },
+    {
+      "id": "app.status",
+      "version": 1,
+      "mode": "read",
+      "status": "implemented",
+      "risk": "safe",
+      "requiresConfirmation": false,
+      "summary": "Aggregates application status in one call: app/contract version, bridge readiness, current layout, selected panels, active data source and playback summary.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "appVersion": {
+            "type": "string"
+          },
+          "contractVersion": {
+            "type": "number"
+          },
+          "bridgeReady": {
+            "type": "boolean"
+          },
+          "hasDataSource": {
+            "type": "boolean"
+          },
+          "currentLayout": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "loading": {
+                "type": "boolean"
+              }
+            }
+          },
+          "selectedPanelIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "layoutCount": {
+            "type": "number"
+          },
+          "isBusy": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "object",
+            "description": "Same shape as the data-source.status output"
+          },
+          "playback": {
+            "type": "object",
+            "description": "Same shape as the playback.status output"
+          },
+          "workspace": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "appVersion",
+          "contractVersion",
+          "bridgeReady",
+          "hasDataSource"
+        ]
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "BRIDGE_NOT_READY",
+        "PLAYER_NOT_READY",
+        "TRANSPORT_ERROR",
+        "INTERNAL_ERROR"
+      ],
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai status",
+        "mcpTool": "lichtblick_get_status",
+        "legacyHttpPaths": [
+          "/status"
+        ]
+      }
+    },
+    {
+      "id": "data-source.list",
+      "version": 1,
+      "mode": "read",
+      "status": "implemented",
+      "risk": "safe",
+      "requiresConfirmation": false,
+      "summary": "Lists the data sources supported by the current build, with their ids and file types.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "displayName": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "supportedFileTypes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "id"
+          ]
+        }
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "BRIDGE_NOT_READY",
+        "INTERNAL_ERROR"
+      ],
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai sources",
+        "mcpTool": "lichtblick_list_data_sources",
+        "legacyHttpPaths": [
+          "/sources"
+        ]
+      }
+    },
+    {
+      "id": "data-source.status",
+      "version": 1,
+      "mode": "read",
+      "status": "implemented",
+      "risk": "safe",
+      "requiresConfirmation": false,
+      "summary": "Returns the active data source: source id/descriptor, presence, profile, topic count and a bounded topic preview.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "currentSourceId": {
+            "type": "string"
+          },
+          "presence": {
+            "type": "string"
+          },
+          "playerId": {
+            "type": "string"
+          },
+          "playerName": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "topicCount": {
+            "type": "number"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "severity": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "tip": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "severity",
+                "message"
+              ]
+            }
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "displayName": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "supportedFileTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "topicsPreview": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "schemaName": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ]
+            }
+          }
+        },
+        "required": [
+          "presence",
+          "topicCount",
+          "capabilities",
+          "alerts"
+        ]
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "DATA_SOURCE_NOT_FOUND",
+        "PLAYER_NOT_READY",
+        "BRIDGE_NOT_READY",
+        "TRANSPORT_ERROR",
+        "INTERNAL_ERROR"
+      ],
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai source status",
+        "mcpTool": "lichtblick_get_data_source_status",
+        "legacyHttpPaths": [
+          "/source/status"
+        ]
+      }
+    },
+    {
+      "id": "topic.list",
+      "version": 1,
+      "mode": "read",
+      "status": "implemented",
+      "risk": "safe",
+      "requiresConfirmation": false,
+      "summary": "Lists topics available on the active data source with their schema names. Read-only, bounded by limits.maxTopicsReturned.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "schemaName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "CAPABILITY_UNAVAILABLE",
+        "BRIDGE_NOT_READY",
+        "TRANSPORT_ERROR",
+        "INTERNAL_ERROR"
+      ],
+      "limits": {
+        "maxTopicsReturned": 2000
+      },
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai topic list",
+        "mcpTool": "lichtblick_list_topics",
+        "legacyHttpPaths": [
+          "/topics"
+        ],
+        "legacyCliCommands": [
+          "lichtblick-ai topics"
+        ]
+      }
+    },
+    {
+      "id": "topic.schema",
+      "version": 1,
+      "mode": "read",
+      "status": "implemented",
+      "risk": "safe",
+      "requiresConfirmation": false,
+      "summary": "Returns the field tree of a topic schema without message content. Depth is bounded by limits.maxSchemaDepth.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "Fully qualified topic name, e.g. /pnc/control.speed"
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "schemaName": {
+            "type": "string"
+          },
+          "semantics": {
+            "type": "object"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "isArray": {
+                  "type": "boolean"
+                },
+                "isComplex": {
+                  "type": "boolean"
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/field"
+                  }
+                },
+                "truncated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "type",
+                "isArray"
+              ]
+            }
+          },
+          "depthLimited": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "topic",
+          "fields",
+          "depthLimited"
+        ],
+        "definitions": {
+          "field": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "isArray": {
+                "type": "boolean"
+              },
+              "isComplex": {
+                "type": "boolean"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/field"
+                }
+              },
+              "truncated": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name",
+              "type",
+              "isArray"
+            ]
+          }
+        }
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "CAPABILITY_UNAVAILABLE",
+        "TOPIC_NOT_FOUND",
+        "SCHEMA_NOT_FOUND",
+        "BRIDGE_NOT_READY",
+        "TRANSPORT_ERROR",
+        "INTERNAL_ERROR"
+      ],
+      "limits": {
+        "maxSchemaDepth": 3
+      },
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai topic schema <topic>",
+        "mcpTool": "lichtblick_get_topic_schema",
+        "legacyHttpPaths": [
+          "/topic/schema"
+        ]
+      }
+    },
+    {
+      "id": "playback.status",
+      "version": 1,
+      "mode": "read",
+      "status": "implemented",
+      "risk": "safe",
+      "requiresConfirmation": false,
+      "summary": "Returns the current playback state: presence, player capabilities, alerts and a bounded active-data summary.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "presence": {
+            "type": "string"
+          },
+          "playerId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "severity": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "tip": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "severity",
+                "message"
+              ]
+            }
+          },
+          "activeData": {
+            "type": "object",
+            "properties": {
+              "currentTime": {
+                "$ref": "#/definitions/timePoint"
+              },
+              "startTime": {
+                "$ref": "#/definitions/timePoint"
+              },
+              "endTime": {
+                "$ref": "#/definitions/timePoint"
+              },
+              "isPlaying": {
+                "type": "boolean"
+              },
+              "speed": {
+                "type": "number"
+              },
+              "lastSeekTime": {
+                "type": "number"
+              },
+              "totalBytesReceived": {
+                "type": "number"
+              },
+              "messageCount": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "required": [
+          "presence",
+          "capabilities",
+          "alerts"
+        ],
+        "definitions": {
+          "timePoint": {
+            "type": "object",
+            "properties": {
+              "sec": {
+                "type": "number"
+              },
+              "nsec": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "sec",
+              "nsec"
+            ]
+          }
+        }
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "PLAYER_NOT_READY",
+        "BRIDGE_NOT_READY",
+        "TRANSPORT_ERROR",
+        "INTERNAL_ERROR"
+      ],
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai playback status",
+        "mcpTool": "lichtblick_get_playback_status",
+        "legacyHttpPaths": [
+          "/playback/status"
+        ]
+      }
+    },
+    {
+      "id": "data-source.connect",
+      "version": 1,
+      "mode": "write",
+      "status": "planned",
+      "risk": "medium",
+      "requiresConfirmation": false,
+      "summary": "Planned: connect a connection-type data source (e.g. rosbridge) using validated parameters. Mutates the active source.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "sourceId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "status": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "currentSourceId": {
+                "type": "string"
+              },
+              "presence": {
+                "type": "string"
+              },
+              "playerId": {
+                "type": "string"
+              },
+              "playerName": {
+                "type": "string"
+              },
+              "profile": {
+                "type": "string"
+              },
+              "topicCount": {
+                "type": "number"
+              },
+              "capabilities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "alerts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "severity": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "tip": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "severity",
+                    "message"
+                  ]
+                }
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "supportedFileTypes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              },
+              "topicsPreview": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "schemaName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "presence",
+              "topicCount",
+              "capabilities",
+              "alerts"
+            ]
+          }
+        },
+        "required": [
+          "connected"
+        ]
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "DATA_SOURCE_NOT_FOUND",
+        "TIMEOUT",
+        "TRANSPORT_ERROR"
+      ],
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai source connect <sourceId> [paramsJson]",
+        "mcpTool": "lichtblick_connect_data_source",
+        "legacyHttpPaths": [
+          "/source/connect"
+        ]
+      }
+    },
+    {
+      "id": "topic.sample",
+      "version": 1,
+      "mode": "read",
+      "status": "implemented",
+      "risk": "safe",
+      "requiresConfirmation": false,
+      "summary": "Bounded message samples for a topic over a short subscription window. Count, bytes and depth limited; binary fields are replaced by metadata and truncation is reported.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Max messages, capped by limits.maxSamples"
+          },
+          "maxBytes": {
+            "type": "number",
+            "minimum": 1
+          },
+          "maxDepth": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Field nesting depth, capped by limits.maxSchemaDepth"
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "topic": {
+                  "type": "string"
+                },
+                "receiveTime": {
+                  "type": "object"
+                },
+                "publishTime": {
+                  "type": "object"
+                },
+                "schemaName": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "object",
+                  "description": "Depth- and size-bounded message payload"
+                },
+                "sizeBytes": {
+                  "type": "number"
+                },
+                "binaryFields": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "truncated": {
+                  "type": "boolean"
+                },
+                "truncationReasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "topic",
+                "truncated"
+              ]
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "truncationReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "totalBytes": {
+            "type": "number"
+          },
+          "sourceRevision": {
+            "type": "string",
+            "description": "Identifies the source state the samples came from"
+          }
+        },
+        "required": [
+          "topic",
+          "samples",
+          "truncated"
+        ]
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "TOPIC_NOT_FOUND",
+        "UNSUPPORTED_BY_SOURCE",
+        "PAYLOAD_TOO_LARGE",
+        "TIMEOUT"
+      ],
+      "limits": {
+        "maxSamples": 100,
+        "maxResponseBytes": 4194304,
+        "requestTimeoutMs": 10000
+      },
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai topic sample <topic>",
+        "mcpTool": "lichtblick_sample_topic"
+      }
+    },
+    {
+      "id": "topic.latest",
+      "version": 1,
+      "mode": "read",
+      "status": "implemented",
+      "risk": "safe",
+      "requiresConfirmation": false,
+      "summary": "Returns the most recent message for a topic using a short subscription window. Bounded and binary-elided like topic.sample.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "Fully qualified topic name, e.g. /pnc/control.speed"
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "topic": {
+                  "type": "string"
+                },
+                "receiveTime": {
+                  "type": "object"
+                },
+                "publishTime": {
+                  "type": "object"
+                },
+                "schemaName": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "object",
+                  "description": "Depth- and size-bounded message payload"
+                },
+                "sizeBytes": {
+                  "type": "number"
+                },
+                "binaryFields": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "truncated": {
+                  "type": "boolean"
+                },
+                "truncationReasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "topic",
+                "truncated"
+              ]
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "truncationReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "totalBytes": {
+            "type": "number"
+          },
+          "sourceRevision": {
+            "type": "string",
+            "description": "Identifies the source state the samples came from"
+          }
+        },
+        "required": [
+          "topic",
+          "samples",
+          "truncated"
+        ]
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "TOPIC_NOT_FOUND",
+        "UNSUPPORTED_BY_SOURCE",
+        "PAYLOAD_TOO_LARGE",
+        "TIMEOUT"
+      ],
+      "limits": {
+        "maxSamples": 1,
+        "maxResponseBytes": 4194304,
+        "requestTimeoutMs": 10000
+      },
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai topic latest <topic>",
+        "mcpTool": "lichtblick_get_topic_latest"
+      }
+    },
+    {
+      "id": "topic.query-range",
+      "version": 1,
+      "mode": "read",
+      "status": "implemented",
+      "risk": "safe",
+      "requiresConfirmation": false,
+      "summary": "Bounded time-range message query over recorded sources. Requires explicit start, end and result caps; returns UNSUPPORTED_BY_SOURCE for live-only players.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "start": {
+            "type": "object",
+            "description": "{sec,nsec}"
+          },
+          "end": {
+            "type": "object",
+            "description": "{sec,nsec}"
+          },
+          "maxMessages": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Capped by limits.maxSamples"
+          },
+          "maxBytes": {
+            "type": "number",
+            "minimum": 1
+          },
+          "maxDepth": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "topic",
+          "start",
+          "end",
+          "maxMessages"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "topic": {
+                  "type": "string"
+                },
+                "receiveTime": {
+                  "type": "object"
+                },
+                "publishTime": {
+                  "type": "object"
+                },
+                "schemaName": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "object",
+                  "description": "Depth- and size-bounded message payload"
+                },
+                "sizeBytes": {
+                  "type": "number"
+                },
+                "binaryFields": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "truncated": {
+                  "type": "boolean"
+                },
+                "truncationReasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "topic",
+                "truncated"
+              ]
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "truncationReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "totalBytes": {
+            "type": "number"
+          },
+          "sourceRevision": {
+            "type": "string",
+            "description": "Identifies the source state the samples came from"
+          }
+        },
+        "required": [
+          "topic",
+          "samples",
+          "truncated"
+        ]
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "TOPIC_NOT_FOUND",
+        "UNSUPPORTED_BY_SOURCE",
+        "PAYLOAD_TOO_LARGE",
+        "TIMEOUT"
+      ],
+      "limits": {
+        "maxSamples": 100,
+        "maxResponseBytes": 4194304,
+        "requestTimeoutMs": 10000
+      },
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai topic query-range <topic> <json>",
+        "mcpTool": "lichtblick_query_topic_range"
+      }
+    },
+    {
+      "id": "playback.seek",
+      "version": 1,
+      "mode": "write",
+      "status": "planned",
+      "risk": "low",
+      "requiresConfirmation": false,
+      "summary": "Planned: seek the active player to an absolute or relative time; read back the resulting state.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": [
+              "number",
+              "object"
+            ],
+            "description": "Seconds since start or a {sec,nsec} time point"
+          }
+        },
+        "required": [
+          "time"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "presence": {
+            "type": "string"
+          },
+          "playerId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "severity": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "tip": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "severity",
+                "message"
+              ]
+            }
+          },
+          "activeData": {
+            "type": "object",
+            "properties": {
+              "currentTime": {
+                "$ref": "#/definitions/timePoint"
+              },
+              "startTime": {
+                "$ref": "#/definitions/timePoint"
+              },
+              "endTime": {
+                "$ref": "#/definitions/timePoint"
+              },
+              "isPlaying": {
+                "type": "boolean"
+              },
+              "speed": {
+                "type": "number"
+              },
+              "lastSeekTime": {
+                "type": "number"
+              },
+              "totalBytesReceived": {
+                "type": "number"
+              },
+              "messageCount": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "required": [
+          "presence",
+          "capabilities",
+          "alerts"
+        ],
+        "definitions": {
+          "timePoint": {
+            "type": "object",
+            "properties": {
+              "sec": {
+                "type": "number"
+              },
+              "nsec": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "sec",
+              "nsec"
+            ]
+          }
+        }
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "PLAYER_NOT_READY",
+        "TIMEOUT"
+      ],
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai playback seek <timeJson|seconds>",
+        "mcpTool": "lichtblick_seek_playback",
+        "legacyHttpPaths": [
+          "/playback/seek"
+        ]
+      }
+    },
+    {
+      "id": "layout.create",
+      "version": 1,
+      "mode": "write",
+      "status": "planned",
+      "risk": "low",
+      "requiresConfirmation": false,
+      "summary": "Planned: save the current working layout under a new name and select it. No validation pipeline yet.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "layoutId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "layoutId"
+        ]
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "BRIDGE_NOT_READY"
+      ],
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai layout create <name>",
+        "mcpTool": "lichtblick_create_layout",
+        "legacyHttpPaths": [
+          "/layout/create"
+        ]
+      }
+    },
+    {
+      "id": "layout.plan",
+      "version": 1,
+      "mode": "read",
+      "status": "implemented",
+      "risk": "safe",
+      "requiresConfirmation": false,
+      "summary": "Read-only: builds a deterministic layout plan from a panel list. Panel selection uses explicit type, then schema-derived hints, then topic-name fallback. Returns config, selection rationale, warnings, source and base-layout revisions.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "row",
+              "column"
+            ]
+          },
+          "panels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "topic": {
+                  "type": "string"
+                },
+                "config": {
+                  "type": "object"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "panels"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "sourceRevision": {
+            "type": "string"
+          },
+          "baseLayoutRevision": {
+            "type": "string"
+          },
+          "panels": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "planId": {
+            "type": "string",
+            "description": "Server-issued id for external apply"
+          },
+          "confirmationToken": {
+            "type": "string",
+            "description": "Short-lived token required for external apply"
+          }
+        },
+        "required": [
+          "name",
+          "direction",
+          "sourceRevision",
+          "baseLayoutRevision",
+          "panels",
+          "warnings"
+        ]
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "TOPIC_NOT_FOUND",
+        "BRIDGE_NOT_READY"
+      ],
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai layout plan <name> <panelsJson> [direction]",
+        "mcpTool": "lichtblick_plan_layout"
+      }
+    },
+    {
+      "id": "layout.validate",
+      "version": 1,
+      "mode": "read",
+      "status": "implemented",
+      "risk": "safe",
+      "requiresConfirmation": false,
+      "summary": "Read-only: validates a layout plan against the active data source and panel catalog. Reports missing topics, unknown panel types, oversized layouts and config problems.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "row",
+              "column"
+            ]
+          },
+          "sourceRevision": {
+            "type": "string"
+          },
+          "baseLayoutRevision": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string",
+            "description": "Optional server-issued plan id"
+          },
+          "confirmationToken": {
+            "type": "string",
+            "description": "Optional server-issued confirmation token"
+          },
+          "panels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "topic": {
+                  "type": "string"
+                },
+                "config": {
+                  "type": "object"
+                },
+                "rationale": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "config",
+                "rationale"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "direction",
+          "sourceRevision",
+          "baseLayoutRevision",
+          "panels"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "panelCount": {
+            "type": "number"
+          },
+          "oversized": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid",
+          "problems",
+          "panelCount",
+          "oversized"
+        ]
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "BRIDGE_NOT_READY"
+      ],
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai layout validate <planJson>",
+        "mcpTool": "lichtblick_validate_layout"
+      }
+    },
+    {
+      "id": "layout.diff",
+      "version": 1,
+      "mode": "read",
+      "status": "implemented",
+      "risk": "safe",
+      "requiresConfirmation": false,
+      "summary": "Read-only: diffs a layout plan against the current working layout, listing added, removed, changed panels and fields.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "row",
+              "column"
+            ]
+          },
+          "sourceRevision": {
+            "type": "string"
+          },
+          "baseLayoutRevision": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string",
+            "description": "Optional server-issued plan id"
+          },
+          "confirmationToken": {
+            "type": "string",
+            "description": "Optional server-issued confirmation token"
+          },
+          "panels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "topic": {
+                  "type": "string"
+                },
+                "config": {
+                  "type": "object"
+                },
+                "rationale": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "config",
+                "rationale"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "direction",
+          "sourceRevision",
+          "baseLayoutRevision",
+          "panels"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "unchanged": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "added",
+          "removed",
+          "changed",
+          "unchanged"
+        ]
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "BRIDGE_NOT_READY"
+      ],
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai layout diff <planJson>",
+        "mcpTool": "lichtblick_diff_layout"
+      }
+    },
+    {
+      "id": "layout.apply-plan",
+      "version": 1,
+      "mode": "write",
+      "status": "implemented",
+      "risk": "medium",
+      "requiresConfirmation": true,
+      "summary": "Write: validates a plan, rejects it when the layout/source revision changed, then applies it as a new layout and reads back panel/subscription/visibility state. Never writes userNodes.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "plan": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "row",
+                  "column"
+                ]
+              },
+              "sourceRevision": {
+                "type": "string"
+              },
+              "baseLayoutRevision": {
+                "type": "string"
+              },
+              "planId": {
+                "type": "string",
+                "description": "Optional server-issued plan id"
+              },
+              "confirmationToken": {
+                "type": "string",
+                "description": "Optional server-issued confirmation token"
+              },
+              "panels": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "topic": {
+                      "type": "string"
+                    },
+                    "config": {
+                      "type": "object"
+                    },
+                    "rationale": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "config",
+                    "rationale"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "warnings": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "name",
+              "direction",
+              "sourceRevision",
+              "baseLayoutRevision",
+              "panels"
+            ],
+            "additionalProperties": false
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "Must be true; the plan is a write action"
+          },
+          "planId": {
+            "type": "string",
+            "description": "Server-issued plan id"
+          },
+          "confirmationToken": {
+            "type": "string",
+            "description": "Server-issued confirmation token"
+          }
+        },
+        "required": [
+          "plan"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "applied": {
+            "type": "boolean"
+          },
+          "layoutId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "panelIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "readback": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "applied",
+          "panelIds"
+        ]
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "TOPIC_NOT_FOUND",
+        "BRIDGE_NOT_READY",
+        "INTERNAL_ERROR"
+      ],
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai layout apply-plan <planJson>",
+        "mcpTool": "lichtblick_apply_layout_plan"
+      }
+    },
+    {
+      "id": "panel.settings.set",
+      "version": 1,
+      "mode": "write",
+      "status": "planned",
+      "risk": "low",
+      "requiresConfirmation": false,
+      "summary": "Planned: set a single live panel settings field, validated against the panel settings tree.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "panelId": {
+            "type": "string"
+          },
+          "path": {
+            "type": [
+              "string",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "value": {}
+        },
+        "required": [
+          "panelId",
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "applied": {
+            "type": "boolean"
+          },
+          "panelId": {
+            "type": "string"
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "applied",
+          "panelId"
+        ]
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "BRIDGE_NOT_READY",
+        "INTERNAL_ERROR"
+      ],
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai panel settings-set <panelId> <path> <valueJson>",
+        "mcpTool": "lichtblick_set_panel_setting",
+        "legacyHttpPaths": [
+          "/panel/settings-set"
+        ]
+      }
+    },
+    {
+      "id": "topic.aggregate",
+      "version": 1,
+      "mode": "read",
+      "status": "implemented",
+      "risk": "safe",
+      "requiresConfirmation": false,
+      "summary": "Aggregated read-only diagnostics for a topic: event-time quality counts, out-of-order count, interval mean/max, last message time, staleness and player alerts. Unsupported metrics are listed explicitly.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "Fully qualified topic name, e.g. /pnc/control.speed"
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "sourceRevision": {
+            "type": "string"
+          },
+          "qualityCounts": {
+            "type": "object"
+          },
+          "outOfOrderCount": {
+            "type": "number"
+          },
+          "intervalMeanMs": {
+            "type": "number"
+          },
+          "intervalMaxMs": {
+            "type": "number"
+          },
+          "lastEventTime": {
+            "type": "object"
+          },
+          "lastTimelineTime": {
+            "type": "object"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "unsupported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "topic",
+          "sourceRevision",
+          "unsupported",
+          "evidence"
+        ]
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "TOPIC_NOT_FOUND",
+        "PLAYER_NOT_READY",
+        "UNSUPPORTED_BY_SOURCE"
+      ],
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai topic aggregate <topic>",
+        "mcpTool": "lichtblick_get_topic_aggregate"
+      }
+    },
+    {
+      "id": "diagnostics.visibility.explain",
+      "version": 1,
+      "mode": "read",
+      "status": "implemented",
+      "risk": "safe",
+      "requiresConfirmation": false,
+      "summary": "Explains why a topic/field is not visible (missing topic, not subscribed, no messages, schema/field mismatch, player time/TF alerts). Verified conclusions only; everything else is listed under unverified.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "fieldPath": {
+            "type": "string"
+          },
+          "panelId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unverified": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "topic",
+          "visible",
+          "reasons",
+          "unverified",
+          "evidence"
+        ]
+      },
+      "documentation": "docs/features/ai-control/README.md",
+      "errorCodes": [
+        "INVALID_REQUEST",
+        "TOPIC_NOT_FOUND",
+        "PLAYER_NOT_READY",
+        "UNSUPPORTED_BY_SOURCE"
+      ],
+      "transports": {
+        "httpPath": "/rpc",
+        "cliCommand": "lichtblick-ai diagnostics visibility-explain <topic> [fieldPath]",
+        "mcpTool": "lichtblick_explain_visibility"
+      }
+    }
+  ]
+}

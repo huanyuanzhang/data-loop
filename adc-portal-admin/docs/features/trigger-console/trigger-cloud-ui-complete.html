@@ -1,0 +1,1259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trigger 云端控制台完整原型</title>
+  <style>
+    :root {
+      --bg: #eef2f1;
+      --surface: #ffffff;
+      --surface-2: #f7faf9;
+      --ink: #1b2428;
+      --muted: #65747c;
+      --line: #d7dfdf;
+      --line-strong: #aebbbb;
+      --brand: #0f766e;
+      --brand-2: #0b5c55;
+      --brand-soft: #d9f2ee;
+      --amber: #b7791f;
+      --amber-soft: #fff4d6;
+      --red: #be3d1d;
+      --red-soft: #ffe7df;
+      --green: #197a45;
+      --green-soft: #ddf5e8;
+      --blue: #2563b8;
+      --blue-soft: #e0ebff;
+      --shadow: 0 10px 28px rgba(34, 48, 54, .08);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background:
+        linear-gradient(135deg, rgba(15, 118, 110, .08), transparent 34%),
+        linear-gradient(180deg, #f5f7f6, var(--bg));
+      color: var(--ink);
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      font-size: 14px;
+      letter-spacing: 0;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    .app {
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+      overflow: hidden;
+    }
+
+    .sidebar {
+      background: #132529;
+      color: #e6eeee;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      height: 100vh;
+      overflow: auto;
+    }
+
+    .brand {
+      padding: 6px 8px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, .14);
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .brand-subtitle {
+      margin-top: 5px;
+      color: #a9bdc0;
+      font-size: 12px;
+    }
+
+    .fleet-pill {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 9px 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, .08);
+      color: #d9f2ee;
+      font-size: 12px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #25c98f;
+      box-shadow: 0 0 0 4px rgba(37, 201, 143, .14);
+    }
+
+    .nav {
+      display: grid;
+      gap: 5px;
+    }
+
+    .nav button {
+      width: 100%;
+      min-height: 40px;
+      border: 0;
+      background: transparent;
+      color: #cbd8d9;
+      text-align: left;
+      padding: 9px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 26px 1fr auto;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .nav button:hover,
+    .nav button.active {
+      background: rgba(21, 184, 166, .17);
+      color: #ffffff;
+    }
+
+    .nav .index {
+      color: #7ea2a5;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .nav .badge {
+      min-width: 22px;
+      height: 19px;
+      padding: 0 6px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .13);
+      color: #d7ffff;
+      display: inline-grid;
+      place-items: center;
+      font-size: 11px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 12px 10px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, .07);
+      color: #adc1c4;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .main {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .topbar {
+      min-height: 64px;
+      background: rgba(255, 255, 255, .9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 22px;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .top-title {
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .crumb {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .top-actions,
+    .filters {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .select,
+    .input,
+    .search {
+      height: 34px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: #fff;
+      color: var(--ink);
+      padding: 0 10px;
+      min-width: 126px;
+      outline: 0;
+    }
+
+    .search { min-width: 284px; }
+
+    .btn {
+      height: 34px;
+      border: 1px solid var(--line-strong);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 7px;
+      padding: 0 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+
+    .btn:hover { border-color: #7f9292; background: #f8fbfa; }
+    .btn.primary { border-color: var(--brand); background: var(--brand); color: #fff; }
+    .btn.primary:hover { background: var(--brand-2); }
+    .btn.danger { border-color: var(--red); color: var(--red); }
+    .btn.icon { width: 34px; padding: 0; }
+
+    .content {
+      min-width: 0;
+      padding: 18px 22px 30px;
+      overflow: auto;
+      min-height: 0;
+      flex: 1;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .metric,
+    .panel,
+    .detail {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .metric {
+      padding: 14px;
+      min-height: 100px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .metric::after {
+      content: "";
+      position: absolute;
+      right: -36px;
+      top: -36px;
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      border: 16px solid rgba(15, 118, 110, .08);
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .metric-value {
+      margin-top: 8px;
+      font-size: 25px;
+      font-weight: 850;
+      line-height: 1.1;
+    }
+
+    .metric-foot {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.34fr) minmax(320px, .66fr);
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .panel {
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .panel-head {
+      min-height: 48px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      gap: 12px;
+    }
+
+    .panel-title {
+      font-weight: 800;
+    }
+
+    .panel-subtitle {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    .panel-body { padding: 14px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--surface-2);
+    }
+
+    tr:hover td { background: #fbfefd; }
+    tbody tr.selected td { background: #eefaf7; }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 72px;
+      height: 24px;
+      border-radius: 999px;
+      padding: 0 9px;
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .status.ok { color: var(--green); background: var(--green-soft); }
+    .status.warn { color: var(--amber); background: var(--amber-soft); }
+    .status.danger { color: var(--red); background: var(--red-soft); }
+    .status.info { color: var(--blue); background: var(--blue-soft); }
+    .status.idle { color: #516166; background: #e6ecec; }
+
+    .mono {
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .tabs {
+      display: inline-flex;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .tabs button {
+      height: 32px;
+      border: 0;
+      border-right: 1px solid var(--line);
+      padding: 0 12px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .tabs button:last-child { border-right: 0; }
+    .tabs button.active {
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-weight: 800;
+    }
+
+    .chart {
+      height: 248px;
+      display: grid;
+      align-items: end;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 8px;
+      padding: 14px 0 28px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .bar {
+      background: linear-gradient(180deg, #20b7a8, #0f766e);
+      border-radius: 4px 4px 0 0;
+      min-height: 18px;
+      position: relative;
+    }
+
+    .bar:nth-child(3n) { background: linear-gradient(180deg, #5c8fdc, #2563b8); }
+    .bar:nth-child(4n) { background: linear-gradient(180deg, #d69b36, #b7791f); }
+
+    .bar::after {
+      content: attr(data-label);
+      position: absolute;
+      bottom: -23px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .kv {
+      display: grid;
+      grid-template-columns: 118px 1fr;
+      gap: 8px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .kv:last-child { border-bottom: 0; }
+    .kv .k { color: var(--muted); }
+
+    .detail {
+      overflow: hidden;
+      position: sticky;
+      top: 82px;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 10px;
+    }
+
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 82px 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .timeline-time {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .timeline-text {
+      border-left: 2px solid var(--line-strong);
+      padding-left: 10px;
+      min-height: 28px;
+    }
+
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 18, 24, .45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 20;
+    }
+
+    .modal-mask.show {
+      display: flex;
+    }
+
+    .modal {
+      width: min(920px, 100%);
+      max-height: min(86vh, 900px);
+      overflow: auto;
+      background: var(--surface);
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      box-shadow: 0 24px 56px rgba(15, 23, 42, .25);
+    }
+
+    .modal-head {
+      min-height: 56px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .step {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 12px;
+    }
+
+    .step.active { border-color: var(--brand); box-shadow: inset 0 3px 0 var(--brand); }
+    .step.done { background: #f0faf6; }
+
+    .step-index {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .step-title {
+      margin-top: 6px;
+      font-weight: 800;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      padding: 10px;
+      outline: 0;
+    }
+
+    .codebox {
+      background: #122427;
+      color: #d7f7ef;
+      border-radius: 8px;
+      padding: 14px;
+      overflow: auto;
+      line-height: 1.65;
+      font-family: var(--mono);
+      font-size: 12px;
+      min-height: 120px;
+    }
+
+    .trace {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(120px, 1fr));
+      gap: 8px;
+    }
+
+    .trace-node {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface-2);
+      padding: 10px;
+      min-height: 78px;
+      position: relative;
+    }
+
+    .trace-node::after {
+      content: "→";
+      position: absolute;
+      right: -12px;
+      top: 26px;
+      color: var(--line-strong);
+      font-weight: 800;
+    }
+
+    .trace-node:last-child::after { content: ""; }
+    .trace-title { font-weight: 800; }
+    .trace-meta { margin-top: 6px; color: var(--muted); font-size: 12px; }
+
+    .progress {
+      height: 8px;
+      border-radius: 8px;
+      background: #e5eeee;
+      overflow: hidden;
+    }
+
+    .progress > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--brand), #4a8fd8);
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 18px;
+      background: #132529;
+      color: #edf7f5;
+      border-radius: 8px;
+      padding: 11px 14px;
+      box-shadow: var(--shadow);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: .18s ease;
+      z-index: 20;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    @media (max-width: 1160px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+      }
+      .nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .sidebar-footer { display: none; }
+      .metrics { grid-template-columns: repeat(2, minmax(160px, 1fr)); }
+      .grid-2, .split, .trace { grid-template-columns: 1fr; }
+      .detail { position: static; }
+      .trace-node::after { content: ""; }
+    }
+
+    @media (max-width: 760px) {
+      .topbar, .toolbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+      .top-actions, .filters { align-items: stretch; }
+      .metrics, .grid-3, .stepper, .form-grid, .nav { grid-template-columns: 1fr; }
+      .search, .select, .input, .btn { width: 100%; }
+      .panel { overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title">Trigger 云端控制台</div>
+        <div class="brand-subtitle">三端统一 Trigger / 数据闭环</div>
+        <div class="fleet-pill"><span class="dot"></span><span>product_key L4 · 在线车辆 221/240</span></div>
+      </div>
+      <nav class="nav" id="nav">
+        <button class="active" data-view="overview"><span class="index">01</span><span>总览</span><span class="badge">4</span></button>
+        <button data-view="rules"><span class="index">02</span><span>规则管理</span><span></span></button>
+        <button data-view="configs"><span class="index">03</span><span>配置版本</span><span></span></button>
+        <button data-view="wizard"><span class="index">04</span><span>发布向导</span><span class="badge">新</span></button>
+        <button data-view="release"><span class="index">05</span><span>发布 ACK</span><span class="badge">37</span></button>
+        <button data-view="events"><span class="index">06</span><span>事件中心</span><span></span></button>
+        <button data-view="uploads"><span class="index">07</span><span>上传任务</span><span></span></button>
+        <button data-view="lake"><span class="index">08</span><span>入湖管理</span><span></span></button>
+        <button data-view="trace"><span class="index">09</span><span>链路追踪</span><span></span></button>
+        <button data-view="monitor"><span class="index">10</span><span>可靠性监控</span><span class="badge">2</span></button>
+      </nav>
+      <div class="sidebar-footer">
+        <div>协议版本：MQTT v2.0</div>
+        <div>当前配置：cfg_prod v6</div>
+        <div>最近巡检：2026-07-05 10:35</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <div class="top-title" id="pageTitle">总览</div>
+          <div class="crumb" id="pageCrumb">Trigger 云端控制台 / 总览</div>
+        </div>
+        <div class="top-actions">
+          <select class="select"><option>项目 L4</option><option>项目 L4-Test</option></select>
+          <select class="select"><option>近 24 小时</option><option>近 7 天</option><option>自定义</option></select>
+          <button class="btn icon" data-action="刷新">⟳</button>
+          <button class="btn primary" data-jump="wizard">新建发布</button>
+        </div>
+      </header>
+
+      <section class="content">
+        <section class="view active" id="overview">
+          <div class="metrics">
+            <div class="metric"><div class="metric-label">今日 Trigger 事件</div><div class="metric-value">1,284</div><div class="metric-foot">critical 3 / high 58</div></div>
+            <div class="metric"><div class="metric-label">上传中任务</div><div class="metric-value">73</div><div class="metric-foot">总量 12.4 TB · 均速 41 MB/s</div></div>
+            <div class="metric"><div class="metric-label">配置发布进度</div><div class="metric-value">186/240</div><div class="metric-foot">cfg_prod v6 · timeout 37</div></div>
+            <div class="metric"><div class="metric-label">入湖失败</div><div class="metric-value">4</div><div class="metric-foot">high 以上 1 个待处理</div></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head">
+                <div><div class="panel-title">事件趋势</div><div class="panel-subtitle">按优先级聚合，小时级刷新</div></div>
+                <div class="tabs" data-tabs><button class="active">事件量</button><button>上传量</button><button>失败量</button></div>
+              </div>
+              <div class="panel-body">
+                <div class="chart">
+                  <div class="bar" style="height: 42%" data-label="00"></div><div class="bar" style="height: 56%" data-label="02"></div><div class="bar" style="height: 38%" data-label="04"></div><div class="bar" style="height: 64%" data-label="06"></div><div class="bar" style="height: 74%" data-label="08"></div><div class="bar" style="height: 91%" data-label="10"></div><div class="bar" style="height: 88%" data-label="12"></div><div class="bar" style="height: 72%" data-label="14"></div><div class="bar" style="height: 83%" data-label="16"></div><div class="bar" style="height: 68%" data-label="18"></div><div class="bar" style="height: 51%" data-label="20"></div><div class="bar" style="height: 44%" data-label="22"></div>
+                </div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div class="panel-title">MQTT 可靠性</div><button class="btn" data-jump="monitor">查看告警</button></div>
+              <div class="panel-body">
+                <div class="kv"><div class="k">ACK 超时</div><div>12 / 近 10 分钟</div></div>
+                <div class="kv"><div class="k">重复消息</div><div>38 · 已幂等处理</div></div>
+                <div class="kv"><div class="k">离线车辆</div><div>19 · broker 持久会话保留</div></div>
+                <div class="kv"><div class="k">死信消息</div><div>2 · 待人工确认</div></div>
+                <div class="kv"><div class="k">平均延迟</div><div>230 ms</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title">最新高优先级事件</div><button class="btn" data-jump="events">查看全部</button></div>
+            <table>
+              <thead><tr><th>时间</th><th>车辆</th><th>Trigger</th><th>优先级</th><th>状态</th><th>PingCode</th><th>动作</th></tr></thead>
+              <tbody>
+                <tr><td>10:30:08</td><td>***3456</td><td>急刹车触发</td><td><span class="status warn">high</span></td><td><span class="status info">uploading</span></td><td>PC-12345</td><td><button class="btn" data-jump="trace">追踪</button></td></tr>
+                <tr><td>10:26:41</td><td>***9231</td><td>用户按键上报</td><td><span class="status idle">medium</span></td><td><span class="status ok">completed</span></td><td>PC-12342</td><td><button class="btn" data-jump="events">详情</button></td></tr>
+                <tr><td>10:18:12</td><td>***5519</td><td>控制接管</td><td><span class="status danger">critical</span></td><td><span class="status warn">ingesting</span></td><td>PC-12339</td><td><button class="btn" data-jump="lake">入湖</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="view" id="rules">
+          <div class="toolbar">
+            <div class="filters">
+              <input class="search" placeholder="搜索 trigger_id / 名称 / 负责人">
+              <select class="select"><option>全部优先级</option><option>critical</option><option>high</option><option>medium</option></select>
+              <select class="select"><option>全部状态</option><option>active</option><option>deprecated</option></select>
+            </div>
+            <div class="top-actions"><button class="btn" data-action="导入 JSON">导入 JSON</button><button class="btn primary" data-open-modal="ruleModal">新建规则</button></div>
+          </div>
+          <div class="split">
+            <div class="panel">
+              <table>
+                <thead><tr><th>trigger_id</th><th>名称</th><th>类型</th><th>优先级</th><th>状态</th><th>负责人</th><th>操作</th></tr></thead>
+                <tbody>
+                  <tr class="selected"><td class="mono">hard_brake_001</td><td>急刹车触发</td><td>event</td><td><span class="status warn">high</span></td><td><span class="status ok">active</span></td><td>Control</td><td><button class="btn" data-open-modal="ruleModal">编辑</button></td></tr>
+                  <tr><td class="mono">lane_departure_002</td><td>车道偏离</td><td>continuous</td><td><span class="status idle">medium</span></td><td><span class="status ok">active</span></td><td>Planning</td><td><button class="btn" data-open-modal="ruleModal">编辑</button></td></tr>
+                  <tr><td class="mono">takeover_003</td><td>控制接管</td><td>event</td><td><span class="status danger">critical</span></td><td><span class="status ok">active</span></td><td>Safety</td><td><button class="btn" data-open-modal="ruleModal">编辑</button></td></tr>
+                  <tr><td class="mono">user_button_001</td><td>用户按键上报</td><td>user_action</td><td><span class="status idle">medium</span></td><td><span class="status ok">active</span></td><td>Data</td><td><button class="btn" data-open-modal="ruleModal">编辑</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <aside class="detail">
+              <div class="panel-head"><div class="panel-title">规则详情</div><button class="btn" data-open-modal="ruleModal">编辑</button></div>
+              <div class="panel-body">
+                <div class="kv"><div class="k">Trigger</div><div class="mono">hard_brake_001</div></div>
+                <div class="kv"><div class="k">触发条件</div><div>纵向加速度 &lt; -7.0 m/s2，持续 200ms</div></div>
+                <div class="kv"><div class="k">采集窗口</div><div>前 30s / 后 30s，按 20s 分片锁定</div></div>
+                <div class="kv"><div class="k">订阅 Topic</div><div class="mono">/vehicle/chassis<br>/planning/control<br>/localization/pose</div></div>
+                <div class="kv"><div class="k">上传策略</div><div>ask_cloud · cellular allowed · 2048 kbps</div></div>
+                <div class="kv"><div class="k">合规控制</div><div>前视图像仅上传脱敏帧，精确 GPS 默认跳过</div></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view" id="configs">
+          <div class="toolbar">
+            <div class="filters"><select class="select"><option>cfg_prod</option><option>cfg_test</option></select><input class="search" value="sha256:abcdef123456"></div>
+            <div class="top-actions"><button class="btn">JSON Diff</button><button class="btn primary" data-jump="wizard">新建版本</button></div>
+          </div>
+          <div class="metrics">
+            <div class="metric"><div class="metric-label">当前生效版本</div><div class="metric-value">v6</div><div class="metric-foot">18 个 Trigger</div></div>
+            <div class="metric"><div class="metric-label">Schema 校验</div><div class="metric-value">通过</div><div class="metric-foot">语义校验 0 errors</div></div>
+            <div class="metric"><div class="metric-label">敏感 Topic</div><div class="metric-value">2</div><div class="metric-foot">camera_front / precise_gps</div></div>
+            <div class="metric"><div class="metric-label">可回滚版本</div><div class="metric-value">5</div><div class="metric-foot">最近归档版本 v1-v5</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><div class="panel-title">版本列表</div><button class="btn">复制为草稿</button></div>
+              <table>
+                <thead><tr><th>版本</th><th>Trigger 数</th><th>checksum</th><th>创建人</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+                <tbody>
+                  <tr class="selected"><td>6</td><td>18</td><td class="mono">sha256:abcdef123456</td><td>admin</td><td><span class="status ok">released</span></td><td>2026-07-05 10:30</td><td><button class="btn" data-jump="release">发布</button></td></tr>
+                  <tr><td>5</td><td>17</td><td class="mono">sha256:aa671d889f21</td><td>admin</td><td><span class="status idle">archived</span></td><td>2026-07-04 18:00</td><td><button class="btn">回滚</button></td></tr>
+                  <tr><td>4</td><td>16</td><td class="mono">sha256:929ab118cc00</td><td>dataops</td><td><span class="status idle">archived</span></td><td>2026-07-03 11:20</td><td><button class="btn">查看</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div class="panel-title">版本 Diff / JSON 预览</div></div>
+              <div class="panel-body">
+                <div class="codebox">- hard_brake_001.condition.threshold: -6.5
++ hard_brake_001.condition.threshold: -7.0
++ upload_policy.rate_limit_kbps: 2048
++ compliance.masking.camera_front: true
++ gray_release_rules.tags: ["fleet_A", "city_beijing"]</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="wizard">
+          <div class="stepper">
+            <div class="step done"><div class="step-index">STEP 1</div><div class="step-title">选择配置</div></div>
+            <div class="step done"><div class="step-index">STEP 2</div><div class="step-title">校验版本</div></div>
+            <div class="step active"><div class="step-index">STEP 3</div><div class="step-title">灰度范围</div></div>
+            <div class="step"><div class="step-index">STEP 4</div><div class="step-title">发布确认</div></div>
+            <div class="step"><div class="step-index">STEP 5</div><div class="step-title">ACK 对账</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><div><div class="panel-title">灰度发布配置</div><div class="panel-subtitle">按车型、城市、标签或 VIN 列表圈选目标车辆</div></div></div>
+              <div class="panel-body">
+                <div class="form-grid">
+                  <div class="field"><label>配置版本</label><select class="select"><option>cfg_prod v6 · sha256:abcdef123456</option></select></div>
+                  <div class="field"><label>发布批次</label><input class="input" value="delivery-cfg-prod-v6-20260705"></div>
+                  <div class="field"><label>车辆标签</label><select class="select"><option>fleet_A / city_beijing / online</option></select></div>
+                  <div class="field"><label>失败暂停阈值</label><input class="input" value="5% 或 checksum_error >= 2"></div>
+                  <div class="field"><label>生效时间</label><input class="input" value="立即生效"></div>
+                  <div class="field"><label>重试策略</label><input class="input" value="30s 退避，最多 3 次"></div>
+                </div>
+                <div class="field" style="margin-top:12px"><label>VIN 列表</label><textarea>LSVAU2180N2123456
+LSVAU2180N2128772
+LSVAU2180N2129088</textarea></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div class="panel-title">发布前检查</div></div>
+              <div class="panel-body">
+                <div class="kv"><div class="k">Schema</div><div><span class="status ok">passed</span></div></div>
+                <div class="kv"><div class="k">checksum</div><div class="mono">sha256:abcdef123456</div></div>
+                <div class="kv"><div class="k">目标车辆</div><div>240 · 在线 221 · 离线 19</div></div>
+                <div class="kv"><div class="k">敏感数据</div><div>2 项需要合规策略确认</div></div>
+                <div class="kv"><div class="k">回滚版本</div><div>v5 · sha256:aa671d889f21</div></div>
+                <button class="btn primary" style="width:100%;margin-top:12px" data-jump="release">创建发布并进入 ACK</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="release">
+          <div class="metrics">
+            <div class="metric"><div class="metric-label">目标车辆</div><div class="metric-value">240</div><div class="metric-foot">cfg_prod v6</div></div>
+            <div class="metric"><div class="metric-label">Success</div><div class="metric-value">186</div><div class="metric-foot">77.5%</div></div>
+            <div class="metric"><div class="metric-label">Timeout</div><div class="metric-value">37</div><div class="metric-foot">等待重试</div></div>
+            <div class="metric"><div class="metric-label">Failed</div><div class="metric-value">3</div><div class="metric-foot">checksum_error 2</div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div><div class="panel-title">发布车辆 ACK</div><div class="panel-subtitle">delivery-cfg-prod-v6-20260705 · QoS 1 · retained 7 天</div></div>
+              <div class="top-actions"><button class="btn" data-action="重试失败">重试失败</button><button class="btn danger" data-action="暂停灰度">暂停灰度</button></div>
+            </div>
+            <table>
+              <thead><tr><th>车辆</th><th>目标版本</th><th>生效版本</th><th>下发状态</th><th>ACK</th><th>错误</th><th>重试</th><th>最近上报</th></tr></thead>
+              <tbody>
+                <tr><td>***3456</td><td>6</td><td>6</td><td><span class="status ok">success</span></td><td>success</td><td>-</td><td>0</td><td>10:32:11</td></tr>
+                <tr><td>***8772</td><td>6</td><td>5</td><td><span class="status danger">failed</span></td><td>checksum_error</td><td>checksum mismatch</td><td>1</td><td>10:31:56</td></tr>
+                <tr><td>***9088</td><td>6</td><td>5</td><td><span class="status warn">timeout</span></td><td>-</td><td>ACK timeout</td><td>2</td><td>10:20:12</td></tr>
+                <tr><td>***2170</td><td>6</td><td>6</td><td><span class="status info">sent</span></td><td>loading</td><td>-</td><td>0</td><td>10:33:02</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="view" id="events">
+          <div class="toolbar">
+            <div class="filters">
+              <input class="search" placeholder="event_id / trigger_id / VIN">
+              <select class="select"><option>全部优先级</option></select>
+              <select class="select"><option>全部状态</option></select>
+            </div>
+            <button class="btn">导出</button>
+          </div>
+          <div class="split">
+            <div class="panel">
+              <table>
+                <thead>
+                  <tr><th>event_id</th><th>Trigger</th><th>车辆</th><th>优先级</th><th>状态</th><th>PingCode</th><th>文件数</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                  <tr class="selected"><td class="mono">evt-20260705-103008-LSVAU2180N2123456</td><td>急刹车触发</td><td>***3456</td><td><span class="status warn">high</span></td><td><span class="status info">uploading</span></td><td>PC-12345</td><td>3</td><td><button class="btn" data-jump="uploads">任务</button></td></tr>
+                  <tr><td class="mono">evt-20260705-102641-LSVAU2180N2129231</td><td>用户按键上报</td><td>***9231</td><td><span class="status idle">medium</span></td><td><span class="status ok">completed</span></td><td>PC-12342</td><td>2</td><td><button class="btn">详情</button></td></tr>
+                  <tr><td class="mono">evt-20260705-101812-LSVAU2180N2125519</td><td>控制接管</td><td>***5519</td><td><span class="status danger">critical</span></td><td><span class="status warn">ingesting</span></td><td>PC-12339</td><td>4</td><td><button class="btn">详情</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <aside class="detail">
+              <div class="panel-head">
+                <div class="panel-title">事件详情</div>
+                <button class="btn" data-action="重试上传">重试上传</button>
+              </div>
+              <div class="panel-body">
+                <div class="kv"><div class="k">状态</div><div><span class="status info">uploading</span></div></div>
+                <div class="kv"><div class="k">车辆状态</div><div>speed 87.5 km/h, acc -8.2 m/s2, gear D</div></div>
+                <div class="kv"><div class="k">配置</div><div>cfg_prod v6</div></div>
+                <div class="kv"><div class="k">PingCode</div><div>PC-12345 · high 自动创建</div></div>
+                <div class="kv"><div class="k">文件</div><div>rosbag 820 MB · snapshot 240 KB · mcap 1.1 GB</div></div>
+                <div class="kv">
+                  <div class="k">时间线</div>
+                  <div class="timeline">
+                    <div class="timeline-item"><div class="timeline-time">10:30:10</div><div class="timeline-text">event/report received</div></div>
+                    <div class="timeline-item"><div class="timeline-time">10:30:11</div><div class="timeline-text">PingCode created</div></div>
+                    <div class="timeline-item"><div class="timeline-time">10:30:15</div><div class="timeline-text">upload/auth sent</div></div>
+                    <div class="timeline-item"><div class="timeline-time">10:31:02</div><div class="timeline-text">2/3 files completed</div></div>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view" id="uploads">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">上传任务</div>
+              <div class="top-actions"><button class="btn">刷新状态</button><button class="btn">重发 Token</button></div>
+            </div>
+            <table>
+              <thead>
+                <tr><th>task_id</th><th>event_id</th><th>车辆</th><th>文件</th><th>完成</th><th>进度</th><th>状态</th><th>STS 到期</th></tr>
+              </thead>
+              <tbody>
+                <tr class="selected"><td class="mono">task-20260705-0001</td><td class="mono">evt-20260705-103008...</td><td>***3456</td><td>3</td><td>2</td><td><div class="progress"><span style="width:66%"></span></div></td><td><span class="status info">uploading</span></td><td>12:30:15</td></tr>
+                <tr><td class="mono">task-20260705-0002</td><td class="mono">evt-20260705-102641...</td><td>***9231</td><td>2</td><td>2</td><td><div class="progress"><span style="width:100%"></span></div></td><td><span class="status ok">completed</span></td><td>12:10:31</td></tr>
+                <tr><td class="mono">task-20260705-0003</td><td class="mono">evt-20260705-101812...</td><td>***5519</td><td>4</td><td>1</td><td><div class="progress"><span style="width:25%"></span></div></td><td><span class="status danger">failed</span></td><td>11:55:00</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><div class="panel-title">文件状态</div></div>
+              <table>
+                <thead>
+                  <tr><th>文件名</th><th>大小</th><th>类型</th><th>OSS Key</th><th>状态</th><th>ETag</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>20260705_103000_103100.bag</td><td>820 MB</td><td>rosbag</td><td class="mono">trigger-data/L4/LSVAU.../events/...</td><td><span class="status ok">completed</span></td><td class="mono">d41d8...</td></tr>
+                  <tr><td>event_snapshot.jpg</td><td>240 KB</td><td>image</td><td class="mono">trigger-data/L4/LSVAU.../events/...</td><td><span class="status info">uploading</span></td><td>-</td></tr>
+                  <tr><td>planning_103000_103100.mcap</td><td>1.1 GB</td><td>mcap</td><td class="mono">trigger-data/L4/LSVAU.../events/...</td><td><span class="status idle">pending</span></td><td>-</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div class="panel-title">STS 授权摘要</div></div>
+              <div class="panel-body">
+                <div class="kv"><div class="k">bucket</div><div>trigger-data</div></div>
+                <div class="kv"><div class="k">prefix</div><div class="mono">L4/LSVAU2180N2123456/events/evt-...</div></div>
+                <div class="kv"><div class="k">权限</div><div>PutObject / ListParts / CompleteMultipartUpload</div></div>
+                <div class="kv"><div class="k">限速</div><div>2048 kbps · max_concurrent 1</div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="lake">
+          <div class="toolbar">
+            <div class="filters">
+              <input class="search" placeholder="event_id / lake path / OSS key">
+              <select class="select"><option>全部状态</option><option>completed</option><option>failed</option></select>
+              <select class="select"><option>全部文件类型</option><option>rosbag</option><option>mcap</option></select>
+            </div>
+            <div class="top-actions"><button class="btn">重试失败</button><button class="btn">导出</button></div>
+          </div>
+          <div class="panel">
+            <table>
+              <thead>
+                <tr><th>event_id</th><th>文件类型</th><th>OSS Key</th><th>Lake Path</th><th>湖表</th><th>校验</th><th>状态</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="mono">evt-20260705-103008...</td><td>rosbag</td><td class="mono">trigger-data/L4/LSVAU...</td><td class="mono">lake/trigger/dt=2026-07-05/...</td><td>trigger_event_file</td><td>etag ok</td><td><span class="status warn">processing</span></td></tr>
+                <tr><td class="mono">evt-20260705-102641...</td><td>mcap</td><td class="mono">trigger-data/L4/LSVAU...</td><td class="mono">lake/trigger/dt=2026-07-05/...</td><td>trigger_event_file</td><td>checksum ok</td><td><span class="status ok">completed</span></td></tr>
+                <tr><td class="mono">evt-20260705-101812...</td><td>rosbag</td><td class="mono">trigger-data/L4/LSVAU...</td><td>-</td><td>-</td><td>size mismatch</td><td><span class="status danger">failed</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="view" id="trace">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title">全链路追踪</div>
+                <div class="panel-subtitle mono">trace_id = evt-20260705-103008-LSVAU2180N2123456</div>
+              </div>
+              <button class="btn">复制 trace_id</button>
+            </div>
+            <div class="panel-body">
+              <div class="trace">
+                <div class="trace-node"><div class="trace-title">车端 Trigger</div><div class="trace-meta">10:30:08 · 命中 hard_brake</div></div>
+                <div class="trace-node"><div class="trace-title">MQTT Broker</div><div class="trace-meta">QoS 1 · 230 ms</div></div>
+                <div class="trace-node"><div class="trace-title">事件入库</div><div class="trace-meta">幂等键 event_id</div></div>
+                <div class="trace-node"><div class="trace-title">PingCode</div><div class="trace-meta">PC-12345 created</div></div>
+                <div class="trace-node"><div class="trace-title">STS 授权</div><div class="trace-meta">prefix 限定 · 2h</div></div>
+                <div class="trace-node"><div class="trace-title">入湖</div><div class="trace-meta">2/3 文件完成</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><div class="panel-title">MQTT Payload 摘要</div></div>
+              <div class="panel-body">
+                <div class="codebox">topic: adc/L4/LSVAU2180N2123456/trigger/event/report
+header.type: trigger.event.report
+header.message_id: msg-event-0001
+body.event_id: evt-20260705-103008-LSVAU2180N2123456
+body.priority: high
+body.files: 3</div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div class="panel-title">处理日志</div></div>
+              <div class="panel-body timeline">
+                <div class="timeline-item"><div class="timeline-time">10:30:10</div><div class="timeline-text">schema validation passed</div></div>
+                <div class="timeline-item"><div class="timeline-time">10:30:11</div><div class="timeline-text">dedupe cache miss, inserted trigger_event</div></div>
+                <div class="timeline-item"><div class="timeline-time">10:30:15</div><div class="timeline-text">upload task authorized</div></div>
+                <div class="timeline-item"><div class="timeline-time">10:31:02</div><div class="timeline-text">single file status completed</div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="monitor">
+          <div class="metrics">
+            <div class="metric"><div class="metric-label">配置下发成功率</div><div class="metric-value">97.8%</div><div class="metric-foot">近 10 分钟</div></div>
+            <div class="metric"><div class="metric-label">MQTT 重复消息</div><div class="metric-value">38</div><div class="metric-foot">已幂等处理</div></div>
+            <div class="metric"><div class="metric-label">Token 刷新失败</div><div class="metric-value">0</div><div class="metric-foot">近 1 小时</div></div>
+            <div class="metric"><div class="metric-label">PingCode 创建失败</div><div class="metric-value">1</div><div class="metric-foot">待重试</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><div class="panel-title">告警规则</div></div>
+              <table>
+                <thead>
+                  <tr><th>规则</th><th>阈值</th><th>状态</th><th>负责人</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>配置 ACK 超时</td><td>单批次超过 5%</td><td><span class="status warn">warning</span></td><td>Data Platform</td><td><button class="btn">静默</button></td></tr>
+                  <tr><td>入湖失败</td><td>high 以上立即告警</td><td><span class="status ok">normal</span></td><td>Data Platform</td><td><button class="btn">编辑</button></td></tr>
+                  <tr><td>PingCode 创建失败</td><td>连续失败 5 次</td><td><span class="status ok">normal</span></td><td>Quality</td><td><button class="btn">编辑</button></td></tr>
+                  <tr><td>上传任务失败</td><td>10 分钟超过 20 个</td><td><span class="status danger">critical</span></td><td>Ops</td><td><button class="btn">处理</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div class="panel-title">巡检任务</div><button class="btn">立即巡检</button></div>
+              <div class="panel-body">
+                <div class="kv"><div class="k">版本一致性</div><div>19 辆离线，3 辆版本不一致待补发</div></div>
+                <div class="kv"><div class="k">全量完成丢失</div><div>2 个任务由巡检触发入湖</div></div>
+                <div class="kv"><div class="k">STS 过期</div><div>0 个高优先级任务受影响</div></div>
+                <div class="kv"><div class="k">对象存储校验</div><div>1 个文件 size mismatch</div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-mask" id="ruleModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ruleModalTitle">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title" id="ruleModalTitle">新建 Trigger 规则</div>
+          <div class="panel-subtitle">填写基础信息、条件和采集要求后即可生成规则草稿</div>
+        </div>
+        <button class="btn icon" data-close-modal="ruleModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field">
+            <label>trigger_id</label>
+            <input class="input" value="hard_brake_002">
+          </div>
+          <div class="field">
+            <label>名称</label>
+            <input class="input" value="急刹车触发 - 新版本">
+          </div>
+          <div class="field">
+            <label>类型</label>
+            <select class="select"><option>event</option><option>continuous</option><option>user_action</option></select>
+          </div>
+          <div class="field">
+            <label>优先级</label>
+            <select class="select"><option>high</option><option>critical</option><option>medium</option><option>low</option></select>
+          </div>
+          <div class="field">
+            <label>负责人</label>
+            <input class="input" value="Control">
+          </div>
+          <div class="field">
+            <label>状态</label>
+            <select class="select"><option>draft</option><option>active</option><option>deprecated</option></select>
+          </div>
+        </div>
+        <div class="field" style="margin-top:12px">
+          <label>触发条件</label>
+          <textarea>accel_x < -7.0
+duration >= 200ms
+speed > 1.0 m/s</textarea>
+        </div>
+        <div class="field" style="margin-top:12px">
+          <label>采集要求</label>
+          <textarea>前 30s / 后 30s
+topic: /vehicle/chassis, /planning/control, /localization/pose
+upload_policy: ask_cloud</textarea>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" data-close-modal="ruleModal">取消</button>
+          <button class="btn primary" data-action="保存规则" data-close-modal="ruleModal">保存规则</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">操作已提交</div>
+
+  <script>
+    const labels = {
+      overview: "总览",
+      rules: "Trigger 规则管理",
+      configs: "配置版本管理",
+      wizard: "发布向导",
+      release: "发布与车辆 ACK",
+      events: "Trigger 事件中心",
+      uploads: "上传任务管理",
+      lake: "数据入湖管理",
+      trace: "全链路追踪",
+      monitor: "可靠性监控"
+    };
+
+    const navButtons = document.querySelectorAll("#nav button");
+    const views = document.querySelectorAll(".view");
+    const title = document.getElementById("pageTitle");
+    const crumb = document.getElementById("pageCrumb");
+    const toast = document.getElementById("toast");
+
+    function showView(view) {
+      navButtons.forEach((item) => item.classList.toggle("active", item.dataset.view === view));
+      views.forEach((item) => item.classList.toggle("active", item.id === view));
+      title.textContent = labels[view];
+      crumb.textContent = "Trigger 云端控制台 / " + labels[view];
+      document.querySelector(".content").scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function showToast(text) {
+      toast.textContent = text;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 1700);
+    }
+
+    navButtons.forEach((button) => {
+      button.addEventListener("click", () => showView(button.dataset.view));
+    });
+
+    document.querySelectorAll("[data-jump]").forEach((button) => {
+      button.addEventListener("click", () => showView(button.dataset.jump));
+    });
+
+    document.querySelectorAll("[data-action]").forEach((button) => {
+      button.addEventListener("click", () => showToast(button.dataset.action + "已提交"));
+    });
+
+    function openModal(id) {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.classList.add("show");
+      modal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.classList.remove("show");
+      modal.setAttribute("aria-hidden", "true");
+    }
+
+    document.querySelectorAll("[data-open-modal]").forEach((button) => {
+      button.addEventListener("click", () => openModal(button.dataset.openModal));
+    });
+
+    document.querySelectorAll("[data-close-modal]").forEach((button) => {
+      button.addEventListener("click", () => closeModal(button.dataset.closeModal));
+    });
+
+    document.querySelectorAll(".modal-mask").forEach((modal) => {
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) closeModal(modal.id);
+      });
+    });
+
+    document.querySelectorAll("[data-tabs]").forEach((tabs) => {
+      tabs.addEventListener("click", (event) => {
+        if (event.target.tagName !== "BUTTON") return;
+        tabs.querySelectorAll("button").forEach((button) => button.classList.remove("active"));
+        event.target.classList.add("active");
+        showToast("已切换到" + event.target.textContent);
+      });
+    });
+  </script>
+</body>
+</html>

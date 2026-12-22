@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.tag.TagCategoryMapper">
+
+    <delete id="deleteByCodeListPhysically">
+        DELETE FROM infra_tag_category
+        WHERE category_code IN
+        <foreach item="tagCategoryCode" collection="tagCategoryCodeList" open="(" separator="," close=")">#{tagCategoryCode}</foreach>
+    </delete>
+
+</mapper>

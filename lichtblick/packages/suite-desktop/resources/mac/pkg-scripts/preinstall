@@ -1,0 +1,10 @@
+#!/bin/bash
+
+set -eu
+
+# Keep upgrades idempotent when an earlier package left the command link in
+# place. The postinstall script will point it at the newly installed app.
+CLI_LINK="/usr/local/bin/lichtblick-ai"
+if [ -L "${CLI_LINK}" ]; then
+  rm -f "${CLI_LINK}"
+fi

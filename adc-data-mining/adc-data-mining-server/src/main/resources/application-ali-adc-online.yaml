@@ -1,0 +1,29 @@
+logging:
+  level:
+    com.deepway.adc.datamini: INFO
+
+#################### 注册中心 + 配置中心相关配置 ####################
+
+spring:
+  boot:
+    admin:
+      # Spring Boot Admin Client 客户端的相关配置
+      client:
+        instance:
+          service-host-type: IP # 注册实例时，优先使用 IP [IP, HOST_NAME, CANONICAL_HOST_NAME]
+  cloud:
+    nacos:
+      server-addr: mse-21ecb6b0-nacos-ans.mse.aliyuncs.com:8848 # 使用 system-server 的配置
+      discovery:
+        namespace: 4d36d83d-335a-4bc3-984f-52dba0cafb1a
+        group: DEFAULT_GROUP
+        metadata:
+          version: 1.0.0
+      config:
+        namespace: 4d36d83d-335a-4bc3-984f-52dba0cafb1a
+        group: DEFAULT_GROUP
+nacos:
+  client:
+    properties:
+      access-key: ${NACOS_ACCESS_KEY:your-access-key}
+      secret-key: ${NACOS_SECRET_KEY:your-secret-key}

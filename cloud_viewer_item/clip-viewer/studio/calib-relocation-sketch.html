@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>标定切换落点 · 视觉草图对比</title>
+<style>
+  /* ── 取自项目 theme.css 的真实 token ── */
+  :root {
+    --background: #f0f3f8;
+    --foreground: #0f172a;
+    --card: #ffffff;
+    --primary: #165dff;
+    --primary-hover: #0e4fd6;
+    --primary-soft: #e8f0ff;
+    --primary-ink: #0b3eb8;
+    --secondary: #f7f9fc;
+    --secondary-foreground: #475569;
+    --muted: #f7f9fc;
+    --muted-foreground: #56688a;
+    --border: #e2e8f0;
+    --border-strong: #cdd6e4;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --font-sans: 'Plus Jakarta Sans', 'PingFang SC', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 8px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-sans);
+    background: #e8ecf3;
+    color: var(--foreground);
+    padding: 40px 24px 80px;
+  }
+
+  .page { max-width: 1180px; margin: 0 auto; }
+
+  .page-head { margin-bottom: 32px; }
+  .page-head h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+  .page-head p { margin-top: 8px; font-size: 13px; color: var(--muted-foreground); line-height: 1.7; }
+  .page-head .key { color: var(--primary-ink); font-weight: 600; }
+
+  /* ── 草图分区 ── */
+  .sketch-group { margin-bottom: 44px; }
+  .sketch-group > h2 {
+    font-size: 15px; font-weight: 700; margin-bottom: 4px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .sketch-group > .sub { font-size: 12px; color: var(--muted-foreground); margin-bottom: 14px; line-height: 1.6; }
+  .tag {
+    display: inline-flex; align-items: center; height: 18px; padding: 0 7px;
+    border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
+  }
+  .tag.now { background: #fdecee; color: #c0392b; }
+  .tag.rec { background: #e6f7f0; color: #0a8a5f; }
+  .tag.alt { background: var(--primary-soft); color: var(--primary-ink); }
+
+  .row { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+
+  .card {
+    background: #fbfcfe;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .card .cap {
+    font-size: 11px; font-weight: 700; color: var(--muted-foreground);
+    letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .cap .state { font-weight: 500; color: #9aa7bd; text-transform: none; letter-spacing: 0; }
+
+  /* ── 应用场景底色（模拟主背景 + 媒体区深色） ── */
+  .scene {
+    background:
+      linear-gradient(90deg, var(--background) 0 320px, #0b1220 320px 100%);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    min-height: 300px;
+    border: 1px solid var(--border);
+  }
+  .scene.scene-toolbar {
+    background: var(--background);
+    display: block;
+    padding: 14px;
+  }
+
+  /* ═══════════ 侧栏（忠实还原 DataSidebar） ═══════════ */
+  .sidebar {
+    width: 300px; flex: none;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-right: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .side-section { padding: 16px 14px 12px; border-bottom: 1px solid var(--border); }
+  .side-section:last-child { border-bottom: none; }
+  .side-label {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
+    font-size: 11px; font-weight: 600; color: var(--muted-foreground);
+    letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .side-select-btn {
+    width: 100%; padding: 9px 12px;
+    border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    background: var(--secondary);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+    color: var(--foreground);
+    font: 500 12px/1.3 var(--font-sans);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    text-align: left; cursor: pointer;
+  }
+  .side-select-btn .val { font-family: var(--font-mono); font-size: 12px; }
+  .chev { color: var(--muted-foreground); font-size: 10px; }
+
+  /* 现状：两个并排按钮（问题复现） */
+  .bad-pair { display: flex; gap: 6px; }
+  .bad-pair .side-select-btn.half { width: auto; flex: 1; justify-content: center; padding: 9px 6px; }
+  .bad-pair .side-select-btn.on {
+    border-color: var(--primary); color: var(--primary); background: var(--card);
+  }
+  .calib-file {
+    margin-top: 6px; font-family: var(--font-mono); font-size: 11px;
+    color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* 统计卡片 */
+  .side-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat {
+    background: var(--secondary); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 8px 10px;
+  }
+  .stat .l { font-size: 10px; color: var(--muted-foreground); }
+  .stat .v { font-size: 16px; font-weight: 700; margin-top: 2px; }
+
+  /* 文件树占位 */
+  .tree { padding: 12px 14px; color: #9aa7bd; font-size: 11px; line-height: 2; }
+  .tree b { color: var(--secondary-foreground); font-weight: 600; }
+
+  /* ═══════════ 方案 A1：轻量分段（附属行） ═══════════ */
+  .calib-row {
+    margin-top: 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .calib-row-label { font-size: 11px; color: var(--muted-foreground); font-weight: 600; }
+  .seg {
+    display: inline-flex; gap: 2px; border-radius: 5px; background: var(--muted);
+    border: 1px solid var(--border); /* 白底侧栏上增强轨道可辨识度（可选微调） */
+  }
+  .seg button {
+    border: none; background: transparent; cursor: pointer;
+    padding: 2px 9px; height: 20px; border-radius: 4px;
+    font-size: 11px; line-height: 1; font-weight: 600; font-family: var(--font-sans);
+    color: var(--muted-foreground);
+  }
+  .seg button.on {
+    background: var(--primary); color: #fff; box-shadow: var(--shadow-sm);
+  }
+  .calib-file-row {
+    margin-top: 6px; display: flex; align-items: center; gap: 5px;
+    font-family: var(--font-mono); font-size: 11px; color: var(--muted-foreground);
+  }
+  .calib-file-row .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-x {
+    flex: none; width: 16px; height: 16px; border-radius: 4px; border: none;
+    background: transparent; color: #9aa7bd; cursor: pointer; font-size: 11px; line-height: 1;
+  }
+  .mini-x:hover { background: var(--primary-soft); color: var(--primary-ink); }
+
+  /* ═══════════ 方案 A2：统一 dropdown ═══════════ */
+  .sub-label {
+    margin: 9px 0 5px; font-size: 10px; font-weight: 600; color: #9aa7bd;
+    letter-spacing: 0.05em; text-transform: uppercase;
+  }
+  .menu {
+    margin-top: 6px; background: #fff; border: 1px solid var(--border);
+    border-radius: var(--radius-md); box-shadow: var(--shadow-lg); overflow: hidden;
+  }
+  .menu-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px; border-bottom: 1px solid var(--border);
+    font-size: 10px; font-weight: 700; color: var(--muted-foreground);
+    letter-spacing: 0.05em; text-transform: uppercase;
+  }
+  .menu-head .n {
+    background: var(--secondary); border-radius: 8px; padding: 1px 7px;
+    font-size: 10px; color: var(--muted-foreground);
+  }
+  .menu-item {
+    width: 100%; display: flex; gap: 8px; align-items: flex-start;
+    padding: 8px 12px; background: #fff; border: none; cursor: pointer; text-align: left;
+    font-family: var(--font-sans);
+  }
+  .menu-item:hover { background: var(--secondary); }
+  .menu-item .ck { flex: none; width: 15px; height: 15px; margin-top: 1px; color: var(--primary); font-size: 12px; }
+  .menu-item .ck.empty { visibility: hidden; }
+  .menu-item .nm { font-size: 12px; font-weight: 600; color: var(--foreground); }
+  .menu-item .mt { font-size: 10px; color: var(--muted-foreground); margin-top: 2px; }
+  .menu-item.active .nm { color: var(--primary-ink); }
+
+  /* ═══════════ 方案 B：FrameToolbar chip ═══════════ */
+  .toolbar {
+    min-height: 50px; padding: 8px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    border: 1px solid var(--border); border-radius: 16px; background: #fff;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+  }
+  .tools { display: flex; align-items: center; gap: 8px; }
+  .btn-s {
+    height: 30px; border-radius: 9px; font-size: 12px; padding: 0 9px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    border: 1px solid var(--border); background: #fff; color: var(--secondary-foreground);
+    cursor: pointer; white-space: nowrap; font-family: var(--font-sans);
+  }
+  .frame-no { display: flex; align-items: baseline; gap: 5px; padding: 0 7px; }
+  .frame-no b { font-size: 15px; }
+  .frame-no span { font-size: 11px; color: var(--muted-foreground); }
+  .vtabs { display: inline-flex; gap: 2px; background: var(--muted); border-radius: 8px; padding: 3px; margin-left: 6px; }
+  .vtabs button {
+    border: none; background: transparent; font-size: 11px; font-weight: 600;
+    color: var(--muted-foreground); padding: 4px 10px; border-radius: 6px; cursor: pointer;
+    font-family: var(--font-sans);
+  }
+  .vtabs button.on { background: #fff; color: var(--foreground); box-shadow: var(--shadow-sm); }
+  .layer-btn.on {
+    background: #edf4ff; border-color: #8fb0ff; color: #1d4ed8; font-weight: 700;
+  }
+  /* 标定 chip */
+  .calib-chip {
+    height: 30px; padding: 0 10px; border-radius: 9px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; font-family: var(--font-sans);
+    border: 1px solid var(--border); background: var(--secondary); color: var(--muted-foreground);
+  }
+  .calib-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: #b6c2d6; }
+  .calib-chip.custom {
+    background: #edf4ff; border-color: #8fb0ff; color: #1d4ed8;
+  }
+  .calib-chip.custom .dot { background: #1d4ed8; }
+  .calib-chip .fname {
+    font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+    max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .calib-chip .x { font-size: 11px; opacity: 0.65; }
+  .chip-wrap { position: relative; display: inline-flex; }
+  .chip-pop {
+    position: absolute; top: calc(100% + 8px); right: 0; width: 240px; z-index: 10;
+    background: #fff; border: 1px solid var(--border); border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg); overflow: hidden;
+  }
+
+  /* ── 标注气泡 ── */
+  .note {
+    display: flex; gap: 6px; align-items: flex-start;
+    font-size: 11px; color: var(--muted-foreground); line-height: 1.6;
+    margin-top: 10px;
+  }
+  .note::before { content: '↳'; color: var(--primary); flex: none; }
+  .note.good::before { content: '✓'; color: #0a8a5f; }
+  .note.bad::before { content: '✕'; color: #c0392b; }
+
+  .vs {
+    flex: none; align-self: center; font-size: 11px; font-weight: 700;
+    color: #9aa7bd; letter-spacing: 0.1em;
+  }
+
+  /* 媒体区占位 */
+  .media {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    color: #3d4a63; font-size: 12px; letter-spacing: 0.2em;
+  }
+
+  .footer-note {
+    margin-top: 8px; padding: 16px 18px; border-radius: 12px;
+    background: #fff; border: 1px solid var(--border);
+    font-size: 12px; color: var(--secondary-foreground); line-height: 1.9;
+  }
+  .footer-note b { color: var(--foreground); }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="page-head">
+    <h1>标定切换（默认 / 自定义）· 落点视觉草图</h1>
+    <p>
+      所有草图均使用项目真实设计 token（theme.css）还原。核心结论：突兀的根源是
+      <span class="key">"附属参数"占了独立 section 的形态越级</span>，
+      因此两个方案都把标定降级为附属控件。方案 A 留在左栏并入 Profile；方案 B 移出左栏进主区工具栏。
+    </p>
+  </div>
+
+  <!-- ════════════════ 0. 现状 ════════════════ -->
+  <div class="sketch-group">
+    <h2><span class="tag now">现状</span> 独立 section + 两个并排重按钮</h2>
+    <div class="sub">版本 / Profile 是单行字段，标定突然变成双按钮，破坏侧栏纵向韵律；两圈强边框并排 = 双倍视觉噪声。</div>
+    <div class="row">
+      <div class="card">
+        <div class="cap">左栏现状 <span class="state">· 自定义生效时下方还要多一行文件名</span></div>
+        <div class="scene">
+          <div class="sidebar">
+            <div class="side-section">
+              <label class="side-label">版本</label>
+              <button class="side-select-btn"><span class="val">v2.1</span><span class="chev">▾</span></button>
+            </div>
+            <div class="side-section">
+              <label class="side-label">Profile</label>
+              <button class="side-select-btn"><span class="val">default_profile</span><span class="chev">▾</span></button>
+            </div>
+            <div class="side-section">
+              <label class="side-label">标定</label>
+              <div class="bad-pair">
+                <button class="side-select-btn half">默认</button>
+                <button class="side-select-btn half on">自定义</button>
+              </div>
+              <div class="calib-file">my_calib_v2.json</div>
+            </div>
+            <div class="side-section">
+              <div class="side-stats">
+                <div class="stat"><div class="l">对齐帧</div><div class="v">300</div></div>
+                <div class="stat"><div class="l">拼接雷达</div><div class="v">3</div></div>
+              </div>
+            </div>
+            <div class="tree"><b>资源文件</b><br>▾ calibration<br>▾ lidar<br>▾ camera</div>
+          </div>
+          <div class="media">主视区</div>
+        </div>
+        <div class="note bad">双按钮与上方单行字段形态断裂，独占 ~80px 高度，文件树被挤压。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════ A. 并入 Profile ════════════════ -->
+  <div class="sketch-group">
+    <h2><span class="tag rec">方案 A · 推荐</span> 并入 Profile section，降为附属行（左栏 section 6 → 5）</h2>
+    <div class="sub">Profile 决定"按什么组装数据"，标定决定"带哪份标定组装"——同一次请求的相邻参数，视觉邻近传达同一组配置。以下两种子形态二选一。</div>
+
+    <div class="row">
+      <!-- A1 轻量分段 -->
+      <div class="card">
+        <div class="cap">A-1 轻量分段控件 <span class="state">· 默认态（左）与自定义态（右）</span></div>
+        <div style="display:flex; gap:14px;">
+          <div class="scene" style="min-height:0;">
+            <div class="sidebar" style="border-right:none;">
+              <div class="side-section">
+                <label class="side-label">Profile</label>
+                <button class="side-select-btn"><span class="val">default_profile</span><span class="chev">▾</span></button>
+                <div class="calib-row">
+                  <span class="calib-row-label">标定</span>
+                  <div class="seg">
+                    <button class="on">默认</button>
+                    <button>自定义</button>
+                  </div>
+                </div>
+              </div>
+              <div class="side-section">
+                <div class="side-stats">
+                  <div class="stat"><div class="l">对齐帧</div><div class="v">300</div></div>
+                  <div class="stat"><div class="l">拼接雷达</div><div class="v">3</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="scene" style="min-height:0;">
+            <div class="sidebar" style="border-right:none;">
+              <div class="side-section">
+                <label class="side-label">Profile</label>
+                <button class="side-select-btn"><span class="val">default_profile</span><span class="chev">▾</span></button>
+                <div class="calib-row">
+                  <span class="calib-row-label">标定</span>
+                  <div class="seg">
+                    <button>默认</button>
+                    <button class="on">自定义</button>
+                  </div>
+                </div>
+                <div class="calib-file-row">
+                  <span class="name" title="my_calib_v2.json">my_calib_v2.json</span>
+                  <button class="mini-x" title="恢复默认标定">✕</button>
+                </div>
+              </div>
+              <div class="side-section">
+                <div class="side-stats">
+                  <div class="stat"><div class="l">对齐帧</div><div class="v">300</div></div>
+                  <div class="stat"><div class="l">拼接雷达</div><div class="v">3</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="note good">复用现有 SegmentedControl light 语言（与文件树"资源文件/Topics"同款）；整行仅 +26px；✕ 提供一键回默认。</div>
+      </div>
+
+      <!-- A2 统一 dropdown -->
+      <div class="card">
+        <div class="cap">A-2 统一 dropdown <span class="state">· 与版本/Profile 完全同构；菜单展开态</span></div>
+        <div class="scene" style="min-height:0;">
+          <div class="sidebar" style="border-right:none;">
+            <div class="side-section">
+              <label class="side-label">Profile</label>
+              <button class="side-select-btn"><span class="val">default_profile</span><span class="chev">▾</span></button>
+              <div class="sub-label">标定</div>
+              <button class="side-select-btn" style="border-color: var(--primary); background: #fff;">
+                <span class="val" style="color: var(--primary-ink);">默认标定</span><span class="chev" style="color: var(--primary);">▴</span>
+              </button>
+              <div class="menu">
+                <div class="menu-head"><span>标定源</span><span class="n">2</span></div>
+                <button class="menu-item active">
+                  <span class="ck">✔</span>
+                  <span><div class="nm">默认标定</div><div class="mt">clip 自带 calibration/calib.json</div></span>
+                </button>
+                <button class="menu-item">
+                  <span class="ck empty">✔</span>
+                  <span><div class="nm">上传自定义标定…</div><div class="mt">本地 .json · ≤ 2MB</div></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="note good">侧栏变成整齐的三行同质字段；文件名直接显示在字段内，不再需要额外一行；"上传"作为菜单项，动作语义诚实。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════ B. 移出左栏 ════════════════ -->
+  <div class="sketch-group">
+    <h2><span class="tag alt">方案 B</span> 移出左栏 → FrameToolbar 右侧状态 chip + popover</h2>
+    <div class="sub">左栏彻底清爽；工具栏右侧本就是"全局开关"聚集地（沉浸 / Lidar 投影）。代价：数据级重操作混入播放工具栏，语义略违和。</div>
+
+    <div class="row" style="flex-direction: column; gap: 16px;">
+      <div class="card" style="width: 100%;">
+        <div class="cap">默认态 <span class="state">· chip 静默不抢眼</span></div>
+        <div class="scene scene-toolbar">
+          <div class="toolbar">
+            <div class="tools">
+              <button class="btn-s">←</button>
+              <div class="frame-no"><b>138</b><span>/ 300</span></div>
+              <button class="btn-s">→</button>
+              <div class="vtabs">
+                <button class="on">九宫格</button><button>主画面</button><button>点云</button>
+              </div>
+            </div>
+            <div class="tools">
+              <span class="calib-chip"><span class="dot"></span>标定 · 默认<span class="chev">▾</span></span>
+              <button class="btn-s">⤢</button>
+              <button class="btn-s layer-btn on">Lidar投影</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="width: 100%;">
+        <div class="cap">自定义态 + 菜单展开 <span class="state">· chip 高亮承载文件名，✕ 一键回默认</span></div>
+        <div class="scene scene-toolbar">
+          <div class="toolbar" style="overflow: visible;">
+            <div class="tools">
+              <button class="btn-s">←</button>
+              <div class="frame-no"><b>138</b><span>/ 300</span></div>
+              <button class="btn-s">→</button>
+              <div class="vtabs">
+                <button class="on">九宫格</button><button>主画面</button><button>点云</button>
+              </div>
+            </div>
+            <div class="tools">
+              <span class="chip-wrap">
+                <span class="calib-chip custom">
+                  <span class="dot"></span>标定 · <span class="fname">my_calib_v2.json</span><span class="x">✕</span><span class="chev">▴</span>
+                </span>
+                <div class="chip-pop">
+                  <div class="menu-head"><span>标定源</span><span class="n">2</span></div>
+                  <button class="menu-item">
+                    <span class="ck empty">✔</span>
+                    <span><div class="nm">默认标定</div><div class="mt">clip 自带 calibration/calib.json</div></span>
+                  </button>
+                  <button class="menu-item active">
+                    <span class="ck">✔</span>
+                    <span><div class="nm">my_calib_v2.json</div><div class="mt">自定义 · 点击重新选择文件</div></span>
+                  </button>
+                </div>
+              </span>
+              <button class="btn-s">⤢</button>
+              <button class="btn-s layer-btn on">Lidar投影</button>
+            </div>
+          </div>
+        </div>
+        <div class="note">沉浸模式下工具栏收进悬浮胶囊，标定入口随之降级——可视为"观看时防误触"，也可视为可达性损失。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════ 结论 ════════════════ -->
+  <div class="footer-note">
+    <b>对比结论：</b>
+    方案 A（A-1 或 A-2）把标定留在数据配置域，与其"数据源级参数 + 全量重载"的性质一致，改动最小、语义最顺，推荐优先；
+    方案 B 适合明确追求"左栏只留数据输入"的极简取向。<br>
+    <b>子形态建议：</b>看重"一键可见可切"选 A-1（轻量分段）；看重"侧栏绝对整齐"选 A-2（统一 dropdown）。
+    两者都会顺手消除现有的内联样式 hack 与 hover/选中态混淆。
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.TaggerMapper">
+
+    <sql id="allColumns">
+        id, tagger_code, tagger_name, status, version_id, version_no, pipeline_id, owner, description,
+        created_by, updated_by, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.deepway.adc.datamini.dal.dataobject.TaggerDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tagger
+            (tagger_code, tagger_name, status, owner, description, created_by, updated_by)
+        VALUES
+            (#{taggerCode}, #{taggerName}, #{status}, #{owner}, #{description}, #{createdBy}, #{updatedBy})
+    </insert>
+
+    <select id="selectById" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByIds" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="selectByCode" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger
+        WHERE tagger_code = #{taggerCode}
+    </select>
+
+    <select id="selectByCodes" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger
+        WHERE tagger_code IN
+        <foreach collection="taggerCodes" item="code" open="(" separator="," close=")">#{code}</foreach>
+    </select>
+
+    <update id="updateBase">
+        UPDATE tagger
+        SET tagger_name = #{taggerName},
+            owner       = #{owner},
+            description = #{description},
+            updated_by  = #{updatedBy},
+            updated_at  = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE tagger
+        SET status       = #{status},
+            updated_by   = #{updatedBy},
+            updated_at   = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateActiveVersion">
+        UPDATE tagger
+        SET version_id  = #{versionId},
+            version_no  = #{versionNo},
+            updated_by  = #{updatedBy},
+            updated_at  = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updatePipeline">
+        UPDATE tagger
+        SET pipeline_id = #{pipelineId},
+            updated_by  = #{updatedBy},
+            updated_at  = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectByStatus" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger
+        WHERE status = #{status}
+        ORDER BY id
+    </select>
+
+    <!-- 列表页过滤条件：selectPage 与 selectPageCount 共用，保证「行」与「总数」口径一致。
+         taggerCodes 为标签反查命中的白名单，null 表示不过滤；空列表由 TaggerRepository 短路，
+         不会走到这里（避免拼出 IN () 语法错误）。 -->
+    <sql id="pageFilterConditions">
+        <if test="keyword != null and keyword != ''">
+            <!-- PG 无法推断 CONCAT 变长 any 中未定型参数的类型，须显式 CAST AS text -->
+            AND (tagger_code ILIKE CONCAT('%', CAST(#{keyword} AS text), '%')
+                 OR tagger_name ILIKE CONCAT('%', CAST(#{keyword} AS text), '%')
+                 OR owner ILIKE CONCAT('%', CAST(#{keyword} AS text), '%'))
+        </if>
+        <if test="statuses != null and statuses.size() > 0">
+            AND status IN
+            <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        </if>
+        <if test="taggerCodes != null">
+            AND tagger_code IN
+            <foreach collection="taggerCodes" item="c" open="(" separator="," close=")">#{c}</foreach>
+        </if>
+    </sql>
+
+    <select id="selectPage" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger
+        WHERE 1 = 1
+        <include refid="pageFilterConditions"/>
+        ORDER BY updated_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectPageCount" resultType="long">
+        SELECT COUNT(*)
+        FROM tagger
+        WHERE 1 = 1
+        <include refid="pageFilterConditions"/>
+    </select>
+
+</mapper>

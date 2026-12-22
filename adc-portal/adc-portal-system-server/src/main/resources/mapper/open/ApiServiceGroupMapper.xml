@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.system.dal.mapper.open.ApiServiceGroupMapper">
+
+    <!-- 复活已移出服务组的 API 关联：绕过 @TableLogic 自动追加的 deleted=0，才能命中已移出的行 -->
+    <!-- 手写 SQL 同时绕过了 DefaultDBFieldHandler，updater 必须由调用方显式传入；
+         取不到登录用户时跳过，与框架 handler 的填充语义保持一致 -->
+    <update id="revive">
+        UPDATE system_open_api_service_group
+        SET deleted     = 0,
+            update_time = CURRENT_TIMESTAMP
+            <if test="updater != null">, updater = #{updater}</if>
+        WHERE api_id = #{apiId}
+          AND group_id = #{groupId}
+    </update>
+
+</mapper>

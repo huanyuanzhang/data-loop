@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.TaggerClipTagStatusMapper">
+
+    <sql id="allColumns">
+        id, clip_no, tagger_id,
+        achieved_version, achieved_at, achieved_history_id,
+        attempt_version, attempt_status, attempt_error_code, attempt_run_id, attempt_history_id,
+        created_at, updated_at, fail_count
+    </sql>
+
+    <!-- 发起时尝试态置 DISPATCHED（§8.1，仅写 B 组，不动 A 组 achieved_*）：
+         无行插入；同版本已 SUCCESS 不降级（收敛保护），其余覆盖为在途 -->
+    <insert id="upsertDispatched">
+        INSERT INTO tagger_clip_tag_status
+            (clip_no, tagger_id, attempt_version, attempt_status, attempt_run_id, fail_count)
+        VALUES
+            (#{clipNo}, #{taggerId}, #{attemptVersion}, 'DISPATCHED', #{attemptRunId}, 0)
+        ON CONFLICT (clip_no, tagger_id) DO UPDATE
+        SET attempt_status = CASE
+                WHEN tagger_clip_tag_status.attempt_status = 'SUCCESS'
+                     AND tagger_clip_tag_status.attempt_version = EXCLUDED.attempt_version
+                THEN tagger_clip_tag_status.attempt_status
+                ELSE EXCLUDED.attempt_status END,
+            attempt_version = EXCLUDED.attempt_version,
+            attempt_run_id  = EXCLUDED.attempt_run_id,
+            updated_at      = NOW()
+    </insert>
+
+    <!-- A 组·达成态推进（§6.2）：版本比较在 service 层 VersionCompare 判定后写入，SQL 只负责写入
+         （PG 字符串比较不等价于 VersionCompare 语义，如 'v1.10' < 'v1.9'）；单调不减，天然幂等抗乱序 -->
+    <update id="advanceAchieved">
+        UPDATE tagger_clip_tag_status
+        SET achieved_version    = #{achievedVersion},
+            achieved_at         = #{achievedAt},
+            achieved_history_id = #{achievedHistoryId},
+            updated_at          = NOW()
+        WHERE clip_no = #{clipNo}
+          AND tagger_id = #{taggerId}
+    </update>
+
+    <insert id="insert" parameterType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagStatusDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tagger_clip_tag_status
+            (clip_no, tagger_id,
+             achieved_version, achieved_at, achieved_history_id,
+             attempt_version, attempt_status, attempt_error_code, attempt_run_id, attempt_history_id,
+             fail_count)
+        VALUES
+            (#{clipNo}, #{taggerId},
+             #{achievedVersion}, #{achievedAt}, #{achievedHistoryId},
+             #{attemptVersion}, #{attemptStatus}, #{attemptErrorCode}, #{attemptRunId}, #{attemptHistoryId},
+             #{failCount})
+    </insert>
+
+    <!-- FOR UPDATE 行级锁：入账收敛比较期间锁住该 (clip, tagger) 行，防乱序回调并发覆盖 -->
+    <select id="selectByClipNoAndTaggerIdForUpdate" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagStatusDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_clip_tag_status
+        WHERE clip_no = #{clipNo}
+          AND tagger_id = #{taggerId}
+        FOR UPDATE
+    </select>
+
+    <select id="selectByClipNoAndTaggerId" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagStatusDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_clip_tag_status
+        WHERE clip_no = #{clipNo}
+          AND tagger_id = #{taggerId}
+    </select>
+
+    <!-- B 组·尝试态收敛更新（service 层已按 §3.3 规则判定"更新"才调用；不触碰 A 组 achieved_*）；
+         成功时 attempt_error_code 置 NULL，显式 updated_at = NOW()（H12 约定） -->
+    <update id="updateConverged" parameterType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagStatusDO">
+        UPDATE tagger_clip_tag_status
+        SET attempt_version     = #{attemptVersion},
+            attempt_status      = #{attemptStatus},
+            attempt_error_code  = #{attemptErrorCode},
+            attempt_run_id      = #{attemptRunId},
+            attempt_history_id  = #{attemptHistoryId},
+            fail_count          = #{failCount},
+            updated_at          = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectByClipNo" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagStatusDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_clip_tag_status
+        WHERE clip_no = #{clipNo}
+        ORDER BY tagger_id
+    </select>
+
+    <!-- 页级批查多 clip 全部 tagger 最新态（条件导入/对账按页复核）：调用方按 clip_no 分组，替代逐 clip N+1 -->
+    <select id="selectByClipNos" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagStatusDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_clip_tag_status
+        WHERE clip_no IN
+        <foreach item="cn" collection="clipNos" open="(" separator="," close=")">#{cn}</foreach>
+        ORDER BY tagger_id, id
+    </select>
+
+    <select id="selectByRunIdAndDispatched" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagStatusDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_clip_tag_status
+        WHERE attempt_run_id = #{pipelineRunId}
+          AND attempt_status = 'DISPATCHED'
+    </select>
+
+    <!-- G3 打标最新态分页（行视图）：status 为主体，join tagger 补编码/名称、join dm_clip 补来源类型 -->
+    <sql id="statusPageWhere">
+        <where>
+            <if test="clipNo != null and clipNo != ''">
+                AND s.clip_no = #{clipNo}
+            </if>
+            <if test="taggerId != null">
+                AND s.tagger_id = #{taggerId}
+            </if>
+            <if test="attemptStatus != null and attemptStatus != ''">
+                AND s.attempt_status = #{attemptStatus}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectStatusPage" resultType="com.deepway.adc.datamini.dal.dataobject.ClipTagStatusRowDO">
+        SELECT s.id, s.clip_no, s.tagger_id,
+               t.tagger_code, t.tagger_name, c.source_type,
+               s.achieved_version, s.achieved_at, s.achieved_history_id,
+               s.attempt_version, s.attempt_status, s.attempt_error_code, s.attempt_run_id, s.attempt_history_id,
+               s.updated_at, s.fail_count
+        FROM tagger_clip_tag_status s
+        LEFT JOIN tagger t ON t.id = s.tagger_id
+        LEFT JOIN dm_clip c ON c.clip_no = s.clip_no AND c.deleted = 0
+        <include refid="statusPageWhere"/>
+        ORDER BY s.updated_at DESC NULLS LAST, s.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countStatusPage" resultType="long">
+        SELECT COUNT(*)
+        FROM tagger_clip_tag_status s
+        <include refid="statusPageWhere"/>
+    </select>
+
+    <!-- 超时兜底：run 名下在途行尝试态置 FAILED，attempt_error_code 记 TIMEOUT（§3.4 超时视同 FAILED，债①②清偿）；
+         fail_count += 1 累计重试计数（统一失败重跑按停止阈值过滤，达上限不再自动重试） -->
+    <update id="updateToFailedByRunId">
+        UPDATE tagger_clip_tag_status
+        SET attempt_status = 'FAILED', attempt_error_code = #{errorCode},
+            fail_count = COALESCE(fail_count, 0) + 1, updated_at = NOW()
+        WHERE attempt_run_id = #{pipelineRunId}
+          AND attempt_status = 'DISPATCHED'
+    </update>
+
+    <!-- 人工重试前置守卫：清零 fail_count（仅非在途行）；0 行 = 同 (clip, tagger) 存在 DISPATCHED 在途，调用方中止 -->
+    <update id="resetFailCountGuarded">
+        UPDATE tagger_clip_tag_status
+        SET fail_count = 0, updated_at = NOW()
+        WHERE clip_no = #{clipNo}
+          AND tagger_id = #{taggerId}
+          AND (attempt_status IS NULL OR attempt_status &lt;&gt; 'DISPATCHED')
+    </update>
+
+</mapper>

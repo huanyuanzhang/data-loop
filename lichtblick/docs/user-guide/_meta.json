@@ -1,0 +1,4 @@
+[
+  { "type": "dir", "name": "business", "label": "业务文档", "order": 1 },
+  { "type": "dir", "name": "releases", "label": "版本发布", "order": 2 }
+]

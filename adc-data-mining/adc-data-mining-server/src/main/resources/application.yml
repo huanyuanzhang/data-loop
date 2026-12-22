@@ -1,0 +1,274 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  profiles:
+    active: local
+  application:
+    name: adc-data-mining
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  http:
+    client:
+      connect-timeout: 5s                # RestClient 连接超时（钉钉群机器人告警发送等）
+      read-timeout: 10s                  # RestClient 读超时
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+  config:
+    import:
+      - optional:classpath:application-${spring.profiles.active}.yaml # 加载【本地】配置
+      - optional:nacos:${spring.application.name}-${spring.profiles.active}.yaml # 加载【Nacos】的配置
+  # Spring Data Redis 配置
+  data:
+    redis:
+      repositories:
+        enabled: false # 项目未使用到 Spring Data Redis 的 Repository，所以直接禁用，保证启动速度
+  main:
+    allow-circular-references: true # 允许循环依赖，因为项目是三层架构，无法避免这个情况。
+    allow-bean-definition-overriding: true # 允许 Bean 覆盖，例如说 Feign 等会存在重复定义的服务
+  autoconfigure:
+    exclude:
+      # 项目已有自研 OpenApiConfiguration（springdoc），与框架 knife4j 风格的 swagger 自动配置
+      # （createApi OpenAPI bean）冲突，排除框架的
+      - com.deepway.adc.framework.swagger.config.AdcSwaggerAutoConfiguration
+      # knife4j 4.5.0 与 springdoc 2.8.17 不兼容（getGroupConfigs() 方法已移除），
+      # 排除其自动配置以避免 NoSuchMethodError；项目使用自研 OpenApiConfig + 原生 springdoc UI
+      - com.github.xiaoymin.knife4j.spring.configuration.Knife4jAutoConfiguration
+      # 以下四条随 adc-spring-boot-starter-mybatis 引入，本项目自建双数据源，全部排除、bean 自己装配：
+      # 1) AdcMybatisAutoConfiguration 的 keyGenerator 靠 spring.datasource.dynamic.primary 推断库类型，
+      #    本项目没有 dynamic 配置 → getDbType() 返回 null → null.ordinal() 启动即 NPE
+      # 2) AdcDataSourceAutoConfiguration 会按 dynamic 数据源口径接管 DataSource
+      # 3) AdcTranslateAutoConfiguration 是 easy-trans 的自动装配，本项目不用翻译能力
+      # 4) MybatisPlusAutoConfiguration 会另建一个默认 SqlSessionFactory，与 pg/selectdb 两个自建工厂冲突
+      - com.deepway.adc.framework.mybatis.config.AdcMybatisAutoConfiguration
+      - com.deepway.adc.framework.datasource.config.AdcDataSourceAutoConfiguration
+      - com.deepway.adc.framework.translate.config.AdcTranslateAutoConfiguration
+      - com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  config: classpath:logback-spring.xml
+
+adc:
+  web:
+    admin-ui:
+      url: http://dashboard.yudao.iocoder.cn # Admin 管理后台 UI 的地址
+    admin-api:
+      prefix: /admin-api/mining
+  tenant:
+    enable: true
+    ignore-urls:
+        - /rpc-api/mining/**
+        - /rpc-api/data/**
+        - /admin-api/mining/captcha/**
+    ignore-visit-urls:
+        - /admin-api/mining/user/profile/**
+        - /admin-api/mining/auth/**
+        - /admin-api/mining/captcha/**
+    ignore-tables:
+    ignore-caches:
+        - user_role_ids
+        - permission_menu_ids
+        - oauth_client
+        - notify_template
+        - mail_account
+        - mail_template
+        - sms_template
+  security:
+    permit-all-urls:
+        - /rpc-api/mining/**
+        - /admin-api/mining/captcha/**
+        - /admin-api/mining/user/profile/**
+        - /admin-api/mining/auth/**
+        - /admin-api/mining/captcha/**
+  access-log: # 访问日志的配置项
+    enable: false
+
+#################### 接口文档配置 ####################
+springdoc:
+  api-docs:
+    enabled: true # 1. 是否开启 Swagger 接文档的元数据
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true # 2.1 是否开启 Swagger 文档的官方 UI 界面
+    path: /swagger-ui
+  default-flat-param-object: true # 参见 https://doc.xiaominfo.com/docs/faq/v4/knife4j-parameterobject-flat-param 文档
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+#################### 业务自定义配置 ####################
+dataclip:
+  clip:
+    pincodeUrlPattern: 'https://pingcode.deepway.com/pjm/items/{id}?#{identifier}'
+  query:
+    engine:
+      max-concurrent-queries: 50
+      slow-query-threshold-ms: 3000
+      slow-query-log-enabled: true
+      # 查询响应返回首批 tag 查询 SQL（tagQuerySql），供使用者验证数据；会暴露库表结构，线上保持关闭
+      sql-trace-enabled: false
+    sources:
+      metadata:
+        enabled: true
+      tagging:
+        enabled: true
+        # 标签检索物理表：COMBINE → v_tag_result_retrieval（单列 tags）；FRAME → v_tag_result_frame（三列）
+        table-mode: COMBINE
+    circuit-breaker:
+      enabled: true
+      default-timeout-ms: 9000
+      default-failure-threshold: 5
+      default-cooldown-ms: 30000
+      default-half-open-max-attempts: 1
+      per-source:
+        metadata:
+          timeout-ms: 5000
+          failure-threshold: 10
+          cooldown-ms: 30000
+          half-open-max-attempts: 1
+        tagging:
+          timeout-ms: 15000
+          failure-threshold: 5
+          cooldown-ms: 30000
+          half-open-max-attempts: 1
+        dist-tag:                     # 分布统计：交集 clipIds 分批下推（batch-size/批），整体耗时随批次数线性增长，独立放大超时
+          timeout-ms: 10000
+          failure-threshold: 5
+          cooldown-ms: 30000
+          half-open-max-attempts: 1
+        dist-time:
+          timeout-ms: 10000
+          failure-threshold: 5
+          cooldown-ms: 30000
+          half-open-max-attempts: 1
+        dist-quality:
+          timeout-ms: 10000
+          failure-threshold: 5
+          cooldown-ms: 30000
+          half-open-max-attempts: 1
+        clip-tag-summary:             # Clip 标签汇总（GET /clips/tagSummary/byNo）：明细点查（PG infra_tag_result，原数仓 dwd_tag_result_di）+ 分组清单（数仓），独立放大超时；失败不做任何查库降级
+          timeout-ms: 10000
+          failure-threshold: 5
+          cooldown-ms: 30000
+          half-open-max-attempts: 1
+        # 其余查询源不单独配置，运行时 getConfig(sourceName) 未命中时自动回退默认配置（default-timeout-ms 等）
+    clip-no-list:                     # Clip 编号全量查询（POST /clips/clipNoList，入参同 /statistics，不分页）
+      max-size: 10000                 # 结果数量上限：引擎累积到达此值立即停止查询并返回
+    distribution:                     # 分布统计（交集 clipIds 分批下推 + 应用侧聚合）
+      batch-size: 5000                # clipIds IN 子句分批大小
+      max-clip-ids: 50000             # 统计样本上限：交集超过此值仅统计前 N 条，其余丢弃（批次数封顶 = 上限 / batch-size）
+    tag-scope:                        # 标签范围配置（统一宽表查询链路 + MiningTask 形态判定）
+      refresh-interval-seconds: 30000   # TagScopeRegistry 范围表缓存 TTL
+      target-id-predicate-enabled: true  # 是否启用 2.4 的 target_id 谓词裁剪（TagFormRouter 形态判定用）
+      cross-domain-or-enabled: false  # 跨行域组间 OR（Phase 2 灰度）：false=拒绝（20007）；true=块级布尔编译器以 UNION 表达
+      identity-tag-codes:             # 身份（目标物类型）标签精确清单：锚叶子开启跨行簇、其后属性叶子顺序跟随；组内同行 AND、所有组间 OR（任一目标物命中即可）；空清单=锚判定不生效
+        - tag_participant_type_vehicle
+        - tag_participant_type_cycling
+        - tag_participant_type_pedestrian_vru
+        - tag_participant_type_static_object
+        - tag_participant_type_animal
+    tag-stat:                         # 标签统计目录配置（GET /clips/tagSummary/byNo 与 POST /distributions/all 的标签统计）
+      excluded-category-codes:        # 目录及全部子孙目录下的叶子标签不参与标签统计；空清单=不排除
+        - cate_clip_metric
+      quality-category-codes:         # 质量标签汇总接口（GET /clips/tagSummary/quality/byNo）的数据范围；空清单=汇总为空
+        - cate_clip_metric
+      exclusion-refresh-interval-seconds: 600  # 目录子树展开结果（排除清单/质量标签清单）缓存 TTL（秒）
+
+# 设计文档九章配置草案；Q8：max-pages / max-concurrent-tasks 默认 null 不启用；Q2：dingtalk 预留
+# ⚠️ 快照结构 / 轮次 / 结果语义详见 mining-task-module-design.md，修改前务必通读
+# ⚠️ 本配置块支持 Nacos 动态刷新覆盖（@ConfigurationProperties）
+  mining-task:
+    page-size: 1000                       # 每页挖掘条数（对齐引擎 PageReqVO 的 @Max(1000) 上限）
+    max-pages: null                      # 单轮页数硬上限，一期不启用（Q8）；启用时默认 10000 页
+    max-concurrent-tasks: null           # 全局同时 RUNNING 任务数上限（派发端限流，C15/D8）；一期不启用（Q8）
+    max-retry: 3                          # 业务层可重试次数
+    stale-timeout: 600000                 # 轮次心跳超时（毫秒，默认 10 分钟），超时被看护回收（C11）
+    increment-preview-size: 1000          # 轮次行 increment_preview 上限条数（C8）
+    strict-count-on-finish: false        # 收尾时是否对结果表 COUNT(*) 校准 total_hit_count（H7）；Q14 已定：默认不严格
+    creator: system                       # 创建人（C12 / Q3：一期服务端写死固定值，可配置，不入参）
+    scheduler:
+      enabled: true                       # 派发调度器开关
+      fixed-delay: 10000                   # 扫描间隔（毫秒，@Scheduled fixedDelay）
+      batch-size: 5                       # 每轮最多派发任务数（实际取 min(batch-size, 剩余并发额度)）
+      max-dispatch-fail: 3                # 派发失败次数上限，超过置 FAILED（C11）
+      lock-key: lock:scheduled:mining-task-dispatch   # 自行 tryLock 的锁 key（切面不覆盖本包，H4）
+    mq:
+      topic: adc-data-mining-task-test
+      tag: task-execute
+      consumer-group: mining-task-executor-group-test
+      consume-thread-num: 4               # 与 max-concurrent-tasks 无关，只需 ≥ 并行任务数（5.3）
+    dingtalk:                             # 任务完成钉钉工作通知（Q2 已接入）；凭据走环境变量/配置中心（H24）
+      enabled: false
+      webhook: ${MINING_DINGTALK_WEBHOOK:}
+      secret: ${MINING_DINGTALK_SECRET:}
+      preview-size: 20                    # 通知内容中「本轮新增预览」的 clipNo 条数上限
+      base-url: https://api.dingtalk.com          # 钉钉新版 API 基地址（获取 access_token）
+      oapi-base-url: https://oapi.dingtalk.com    # 钉钉旧版 API 基地址（发送工作通知）
+      app-key: ${MINING_DINGTALK_APP_KEY:}        # 钉钉应用 AppKey
+      app-secret: ${MINING_DINGTALK_APP_SECRET:}  # 钉钉应用 AppSecret
+      agent-id: ${MINING_DINGTALK_AGENT_ID:}      # 钉钉应用 AgentId（发送工作通知必传）
+
+# Tagger 管理服务
+  tagger-management:
+    default-batch-size: 5                 # 攒批阈值 N 默认值（平台单批上限约 1000，默认取小值）
+    micro-batch-window-sec: 1500             # 攒批等待窗口 T（秒）：最早一条归入超 T 即触发
+    dispatch-timeout-sec: 600              # 发起后等待回调超时阈值（创建实例行时落定）
+    creator: system                        # 审计留痕操作人兜底值
+    accumulation-scheduler:
+      enabled: true
+      fixed-delay: 5000                    # 攒批超时 T 兜底触发扫描间隔
+    patrol-scheduler:
+      enabled: true
+      fixed-delay: 6000                   # run 超时巡检间隔（§5.3 回调丢失兜底）
+      batch-size: 100
+    dispatch-recovery:
+      enabled: false
+    pending-event:
+      enabled: false
+    backfill-scheduler:
+      enabled: false
+    retry-scheduler:
+      enabled: false
+    error-notice:
+      enabled: false
+      fixed-delay: 600000                  # 失败监控告警扫描间隔（默认 10 分钟）
+      window-sec: 660                      # 统计窗口（fixedDelay + 60s 抖动余量）
+      platform-fail-threshold: 10          # 窗口失败总数达该值判平台级故障
+      continuous-rounds: 5                # 连续 N 轮有失败升级持续故障
+      webhook: ''                          # 钉钉群机器人 webhook（含 access_token）；空则降级 ERROR 日志
+      secret: ''                           # 机器人加签密钥（SEC 开头，安全设置选「加签」）；空则降级 ERROR 日志
+      retention-days: 10                   # 到达记录保留天数（0 = 不清理）
+      cleanup-batch-size: 1000             # 单轮清理行数上限
+    mq:
+      clip-created-enabled: false           # 本地无 MQ / topic 未创建时置 false 保证应用可启动
+      clip-created-topic: adc_dm_data_lake_event_test
+      clip-created-tag: clip-standardize-callback
+      clip-created-consumer-group: clip-wait-tagger-group-test
+      callback-enabled: false               # 平台回调消费开关
+      callback-topic: adc_pipeline_test
+      callback-tag: clip-tagger-callback
+      callback-consumer-group: tagger-callBack-settle-group-test
+      consume-thread-num: 4
+    platform:
+       base-url: https://adc-gw-test.deepway-inc.com
+       operator: system        # 平台审计字段：调用人或系统标识
+       source: adc-data-mining # 平台审计字段：调用来源标识
+       known-pipelines:        # 平台侧已知流水线元信息（绑定管理选择 pipeline_id/task_key）
+         - pipeline-id: "1"
+           pipeline-name: 示例打标流水线

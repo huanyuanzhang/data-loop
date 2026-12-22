@@ -1,0 +1,20 @@
+#!/bin/bash
+
+set -eu
+
+# PKG scripts receive the target volume as $2. The default electron-builder
+# install location is /Applications, so the path remains stable across root
+# and non-root package installation domains.
+TARGET_VOLUME="${2:-/}"
+APP_PATH="${TARGET_VOLUME%/}/Applications/Dviz.app"
+CLI_PATH="${APP_PATH}/Contents/Resources/lichtblick-ai.js"
+CLI_LINK="/usr/local/bin/lichtblick-ai"
+
+if [ ! -f "${CLI_PATH}" ]; then
+  echo "lichtblick-ai: installed app not found at ${CLI_PATH}; skipping command link" >&2
+  exit 0
+fi
+
+chmod 0755 "${CLI_PATH}"
+mkdir -p "$(dirname "${CLI_LINK}")"
+ln -sfn "${CLI_PATH}" "${CLI_LINK}"

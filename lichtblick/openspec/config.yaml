@@ -1,0 +1,33 @@
+schema: lichtblick-docs
+
+context: |
+  Language: Chinese
+  All artifacts must be written in Chinese.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  `docs/features/<feature>/` is the long-term documentation source of truth.
+  `openspec/changes/` contains reviewable, temporary change artifacts; it never replaces
+  the feature documentation. Before planning or implementing a change, read docs/INDEX.md
+  and the affected feature README frontmatter to find the documentation scope.
+
+rules:
+  proposal:
+    - Identify the target docs/features/<feature>/ directory and whether it is created or updated.
+    - State the acceptance criteria that must be represented in the long-term feature documentation.
+  specs:
+    - Describe observable behavior and acceptance scenarios, not implementation details.
+    - Use the same feature slug as the target docs/features/<feature>/ directory when introducing a capability.
+  design:
+    - Record decisions, alternatives, constraints, and known limitations that must be preserved in docs/features/<feature>/design.md.
+  tasks:
+    - Include a final checked task to update docs/features/<feature>/{README,design,impl}.md and docs/INDEX.md when applicable.
+    - Include `bash scripts/check-feature-docs.sh <feature>` as the documentation synchronization verification for each new or materially changed feature.
+
+operations:
+  apply:
+    guidance:
+      - "Keep the applicable docs/features/<feature>/ documents current as implementation decisions become final; do not defer all documentation to the end when it would lose context."
+  archive:
+    guidance:
+      - "Before archiving, synchronize the completed change into docs/features/<feature>/: README.md holds scope, behavior, acceptance criteria, source_paths, and last_updated; design.md holds product decisions and limitations; impl.md holds implementation, validation, and maintenance notes."
+      - "For every new or materially changed feature, add or update its row in docs/INDEX.md and run `bash scripts/check-feature-docs.sh <feature>` successfully before archive."
+      - "Do not archive if the long-term feature documentation is absent, stale, or fails the documentation check; resolve it first."

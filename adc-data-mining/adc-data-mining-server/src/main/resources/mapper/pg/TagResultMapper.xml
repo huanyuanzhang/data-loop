@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.tag.TagResultMapper">
+
+    <delete id="deleteByIdentity">
+        DELETE FROM infra_tag_result
+        WHERE entity_type = #{entityType}
+        AND entity_id = #{entityId}
+        AND tag_code = #{tagCode}
+        AND source = #{source}
+        AND source_id = #{sourceId}
+        <!-- 目标物 ID 只在非空时参与判重，与 TagResultServiceImpl 的身份键同一口径：
+             一帧内同一标签同一取值可以命中多个目标物（自动打标的车型/姿态/位置就是这种形态），
+             缺这一条件会把同帧其它目标物的结果一起删掉；为空表示实体级结果，不限定 target_id，
+             与既有调用方的判重行为一致。 -->
+        <if test="targetId != null and targetId.trim().length() > 0">
+            AND target_id = #{targetId}
+        </if>
+        AND tag_value = #{tagValue}
+        AND start_time IS NOT DISTINCT FROM #{startTime}
+        AND end_time IS NOT DISTINCT FROM #{endTime}
+        <!-- 结果表按 create_time 分区（2026-11 起为月度，之前为季度）；限定当前季度以触发 PostgreSQL 分区裁剪，
+             季度范围在月分区下会裁到该季全部月分区，仍远小于全表。不收窄成当月：判重删除针对刚写入的行，
+             跨月零点重投的消息落在上月，当月窗口会漏删。 -->
+        AND create_time &gt;= date_trunc('quarter', CURRENT_TIMESTAMP)
+        AND create_time &lt; date_trunc('quarter', CURRENT_TIMESTAMP) + INTERVAL '3 months'
+    </delete>
+
+    <!-- 批量匹配只能写成 OR 分组的列等值比较，不能改成 DELETE ... USING (VALUES ...)：
+         MyBatis-Plus 的 TenantLineInnerInterceptor 执行前会用 JSqlParser 解析 SQL，
+         JSqlParser 5.2 的 USING 只接受表名、不接受内联 VALUES 表，会抛 MybatisPlusException。
+         季度范围裁剪放最外层 WHERE，PostgreSQL 才能按分区键 create_time 裁掉无关分区；
+         月分区下该范围裁到当季各月分区，理由同 deleteByIdentity 的注释。 -->
+    <delete id="deleteByIdentityBatch">
+        DELETE FROM infra_tag_result
+        WHERE create_time &gt;= date_trunc('quarter', CURRENT_TIMESTAMP)
+        AND create_time &lt; date_trunc('quarter', CURRENT_TIMESTAMP) + INTERVAL '3 months'
+        AND (
+        <foreach item="tagResult" collection="tagResultList" separator=" OR ">
+            (entity_type = #{tagResult.entityType}
+            AND entity_id = #{tagResult.entityId}
+            AND tag_code = #{tagResult.tagCode}
+            AND source = #{tagResult.source}
+            AND source_id = #{tagResult.sourceId}
+            <!-- 目标物 ID 非空才参与判重，口径同 deleteByIdentity。 -->
+            <if test="tagResult.targetId != null and tagResult.targetId.trim().length() > 0">
+                AND target_id = #{tagResult.targetId}
+            </if>
+            AND tag_value = #{tagResult.tagValue}
+            AND start_time IS NOT DISTINCT FROM #{tagResult.startTime}
+            AND end_time IS NOT DISTINCT FROM #{tagResult.endTime})
+        </foreach>
+        )
+    </delete>
+
+    <!-- CLIP 重匹配先清空该 CLIP 旧 DC_MANUAL 结果：按 entity_type + entity_id + source 物理删除，含软删行。
+         结果表按 create_time 分区（季度与月度混挂），此处不加 create_time 裁剪——重匹配低频，且裁剪边界无法保证覆盖该 CLIP
+         全部历史写入，按「优先正确删除而非漏删」口径全分区删除。 -->
+    <delete id="deleteByEntity">
+        DELETE FROM infra_tag_result
+        WHERE entity_type = #{entityType}
+        AND entity_id = #{entityId}
+        AND source = #{source}
+    </delete>
+
+    <!-- 确认写回删旧：用快照行的 (create_time, id) 精确物理删除。
+         create_time 是分区键，逐 OR 分支等值约束直接触发分区裁剪，不限季度——
+         deleteByIdentity 限当前季度会漏删历史旧行，deleteById 是逻辑删，均不可用。
+         只能写成 OR 分组的列等值比较，不能改成 DELETE ... USING (VALUES ...)：
+         JSqlParser 5.2 的 USING 只接受表名、不接受内联 VALUES 表（同 deleteByIdentityBatch 注释）。 -->
+    <delete id="deleteByPrimaryKeys">
+        DELETE FROM infra_tag_result WHERE
+        <foreach item="row" collection="rows" separator=" OR ">
+            (create_time = #{row.createTime} AND id = #{row.id})
+        </foreach>
+    </delete>
+
+    <!-- 确认写回定位原行：业务键 + 分区窗口内查有效行（显式 status=1 AND deleted=0，
+         自定义 XML 不走 MyBatis-Plus 逻辑删自动拼接）。区间全等由调用方 Java 侧纳秒归一后筛选。
+         分区窗口逐 OR 分支裸写左闭右开区间，不在 SQL 内做日期运算，分区裁剪逐分支生效。 -->
+    <select id="selectOriginalRowsForConfirm" resultType="com.deepway.adc.datamini.dal.dataobject.tag.TagResultDO">
+        SELECT * FROM infra_tag_result
+        WHERE entity_id = #{clipNo}
+        AND tag_code = #{tagCode}
+        AND status = 1
+        AND deleted = 0
+        <!-- 旧值空白（valueless 类型 NUMBER/BOOL/JSON 删除）时不带值条件，仅键 + target + 区间定位。 -->
+        <if test="tagValue != null and tagValue.trim().length() > 0">
+            AND tag_value = #{tagValue}
+        </if>
+        <choose>
+            <when test="targetId != null">
+                AND target_id = #{targetId}
+            </when>
+            <otherwise>
+                AND (target_id IS NULL OR target_id = '')
+            </otherwise>
+        </choose>
+        AND
+        <foreach collection="timeWindows" item="w" open="(" separator=" OR " close=")">
+            (create_time &gt;= #{w.startInclusive} AND create_time &lt; #{w.endExclusive})
+        </foreach>
+    </select>
+
+</mapper>

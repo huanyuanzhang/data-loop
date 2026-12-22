@@ -1,0 +1,24 @@
+spring:
+  cloud:
+    nacos:
+      server-addr: mse-21ecb6b0-nacos-ans.mse.aliyuncs.com:8848 # 使用 system-server 的配置
+      discovery:
+        namespace: cd8d3aee-f0b1-4017-b854-8787a7a5ef98
+        group: DEFAULT_GROUP
+        metadata:
+          version: 1.0.0
+      config:
+        namespace: cd8d3aee-f0b1-4017-b854-8787a7a5ef98
+        group: DEFAULT_GROUP
+nacos:
+  client:
+    properties:
+      access-key: ${NACOS_ACCESS_KEY:your-access-key}
+      secret-key: ${NACOS_SECRET_KEY:your-secret-key}
+
+
+logging:
+  level:
+    com.deepway.adc.datamini: DEBUG
+    com.alibaba.druid.pool.DruidDataSource: "OFF"
+

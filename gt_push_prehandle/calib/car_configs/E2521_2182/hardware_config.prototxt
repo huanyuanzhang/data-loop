@@ -1,0 +1,618 @@
+sensor_config {
+  car_id: "E2521_2182"
+  car_plate: "0"
+  vehicle_param {
+    wheelbase: 4.775
+    wheeltrackF: 2.09
+    wheeltrackR: 1.97
+    overhangF: 1.55
+    overhangR: 1.45
+    wheeldiameter: 1.054
+    wheelwidth: 0.3
+    overalllength: 7.775
+    overallwidth: 2.55
+    overallhigh: 3.60
+    minturningradius: 9.7
+    maxgradeability: 20
+    max_steering_angle: 900
+    steer_transmission_ratio: 24.85
+    vehicle_left_top_high_x: 3.628
+    vehicle_left_top_high_y: 0.544
+    vehicle_left_top_low_x: 3.228
+    vehicle_left_top_low_y: 0.9235
+    vehicle_left_bottom_high_x: -0.59
+    vehicle_left_bottom_high_y: 0.9235
+    vehicle_left_bottom_low_x: -0.948
+    vehicle_left_bottom_low_y: 0.744
+    rearview_mirror_length: 0.22
+    rearview_mirror_width: 0.09
+    rearview_mirror_upper_height: 0
+    rearview_mirror_lower_height: 0
+    rearview_mirror_to_rear: 2.1
+    wheel_pulse_counter_num_F: 0
+    wheel_pulse_counter_num_R: 0
+    is_wheel_pulse_counter_signed_F: false
+    is_wheel_pulse_counter_signed_R: false
+    wheel_pulse_counter_min_F: 0
+    wheel_pulse_counter_min_R: 0
+    wheel_pulse_counter_max_F: 0
+    wheel_pulse_counter_max_R: 0
+    tyre_model_F: "0"
+    tyre_model_R: "0"
+    overall_mass: 11446
+    canbus_delay_time: 0.4
+    max_acceleration: 2
+    max_deceleration: -5
+    max_steerangle_rate: 400
+    cornering_stiffnessF: 155494
+    cornering_stiffnessR: 155494
+    massF: 5723
+    massR: 5723
+    frontwheel2COM: 1.72
+    rearwheel2COM: 2.78
+    max_abs_speed_when_stopped: 0.2
+    front_edge_to_center: 4.459
+    back_edge_to_center: 4.459
+    left_edge_to_center: 1.25
+    right_edge_to_center: 1.25
+    steering_bias: 0
+    heading_error_bias: 0
+  }
+  cam_param {
+    name: front_wide_camera
+    xi: 0
+    fx: 1907.577281
+    fy: 1907.577281
+    cx: 1917.965499
+    cy: 1080.640998
+    distortion: 0.910877
+    distortion: 0.138337
+    distortion: 4.94248e-05
+    distortion: 1.67686e-05
+    distortion: 0.000765765
+    distortion: 1.275297
+    distortion: 0.375018
+    distortion: 0.0147576
+    image_width: 3840
+    image_height: 2160
+    image_format: UYUV
+    rotation {
+        yaw:-1.56186
+        pitch:-0.0240755
+        roll:-1.58449
+    }
+    translation {
+      x: 6.013
+      y: -0.0175
+      z: 2.8755
+    }
+    camera_model: PINHOLE
+    port: 4
+    orientation: FRONT
+    board: "slave"
+  }
+  cam_param {
+    name: front_long_camera
+    xi: 0
+    fx: 7300.592433
+    fy: 7300.592433
+    cx: 1918.102358
+    cy: 1080.416361
+    distortion: -21.7936
+    distortion: 199.3392
+    distortion: -0.000601413
+    distortion: -0.000225862
+    distortion: -441.032
+    distortion: -21.6028
+    distortion: 195.988
+    distortion: -415.965
+    image_width: 3840
+    image_height: 2160
+    image_format: UYUV
+    rotation {
+        yaw:-1.57768
+        pitch:-0.0224747
+        roll:-1.58973
+    }
+    translation {
+      x: 6.013
+      y: 0.0175
+      z: 2.8755
+    }
+    camera_model: PINHOLE
+    port: 5
+    orientation: FRONT
+    board: "slave"
+  }
+  cam_param {
+    name: leftfront_wide_camera
+    xi: 0
+    fx: 1156.858994
+    fy: 1156.858994
+    cx: 955.733139
+    cy: 768.58504
+    distortion: 20.157468
+    distortion: 12.927728
+    distortion: 0.000243881
+    distortion: -9.87681e-05
+    distortion: 0.718919
+    distortion: 20.530753
+    distortion: 20.466708
+    distortion: 3.591469
+    image_width: 1920
+    image_height: 1536
+    image_format: UYUV
+    rotation {
+        yaw:-0.584535
+        pitch:-0.0104729
+        roll:-1.66008
+    }
+    translation {
+      x: 6.096
+      y: 1.164
+      z: 2.0345
+    }
+    camera_model: PINHOLE
+    port: 3
+    orientation: LEFT_BACKWARD
+    board: "slave"
+  }
+  cam_param {
+    name: rightfront_wide_camera
+    xi: 0
+    fx: 1157.881889
+    fy: 1157.881889
+    cx: 959.246068
+    cy: 767.281961
+    distortion: 0.304246
+    distortion: -0.242663
+    distortion: 0.000119591
+    distortion: 9.57679e-05
+    distortion: -0.0182961
+    distortion: 0.68233
+    distortion: -0.231183
+    distortion: -0.0851068
+    image_width: 1920
+    image_height: 1536
+    image_format: UYUV
+    rotation {
+        yaw:-2.58233
+        pitch:-0.0377169
+        roll:-1.64798
+    }
+    translation {
+      x: 6.098
+      y: -1.164
+      z: 2.0345
+    }
+    camera_model: PINHOLE
+    port: 2
+    orientation: RIGHT_FORWARD
+    board: "slave"
+  }
+  cam_param {
+    name: leftrear_wide_camera
+    xi: 0
+    fx: 1158.630868
+    fy: 1158.630868
+    cx: 958.206058
+    cy: 767.306856
+    distortion: 8.354114
+    distortion: 5.174401
+    distortion: 9.59509e-05
+    distortion: 3.57167e-05
+    distortion: 0.293543
+    distortion: 8.730686
+    distortion: 8.232011
+    distortion: 1.445507
+    image_width: 1920
+    image_height: 1536
+    image_format: UYUV
+    rotation {
+        yaw:0.774208
+        pitch:-0.0139893
+        roll:-1.74266
+    }
+    translation {
+      x: 5.442
+      y: 1.405
+      z: 3.1095
+    }
+    camera_model: PINHOLE
+    port: 3
+    orientation: LEFT_BACKWARD
+    board: "slave"
+  }
+  cam_param {
+    name: rightrear_wide_camera
+    xi: 0
+    fx: 1158.605514
+    fy: 1158.605514
+    cx: 958.705325
+    cy: 766.577052
+    distortion: 0.294189
+    distortion: -0.265639
+    distortion: 0.000125311
+    distortion: 2.48534e-05
+    distortion: -0.0198342
+    distortion: 0.67322
+    distortion: -0.2596
+    distortion: -0.0926091
+    image_width: 1920
+    image_height: 1536
+    image_format: UYUV
+    rotation {
+        yaw:2.3637
+        pitch:-0.00860216
+        roll:-1.73918
+    }
+    translation {
+      x: 5.442
+      y: -1.405
+      z: 3.1095
+    }
+    camera_model: PINHOLE
+    port: 1
+    orientation: RIGHT_BACKWARD
+    board: "slave"
+  }
+  cam_param {
+    name: front_short_camera
+    xi: 0
+    fx: 441.09024048
+    fy: 441.40963745
+    cx: 960.1831665
+    cy: 768.69970703
+    distortion: 0.21516913
+    distortion: -0.05229982
+    distortion: 0.00441693
+    distortion: -0.00015391
+    image_width: 1920
+    image_height: 1536
+    image_format: UYUV
+    rotation {
+        yaw:-1.56351
+        pitch:-0.00817654
+        roll:-1.95269
+    }
+    translation {
+      x: 6.315
+      y: 0
+      z: 1.1645
+    }
+    camera_model: EQUIDISTANT
+    port: 1
+    orientation: FRONT
+    board: "master"
+  }
+  cam_param {
+    name: left_short_camera
+    xi: 0
+    fx: 439.81719971
+    fy: 440.08145142
+    cx: 956.68511963
+    cy: 764.69403076
+    distortion: 0.21676148
+    distortion: -0.05275019
+    distortion: 0.00503049
+    distortion: -0.00031656
+    image_width: 1920
+    image_height: 1536
+    image_format: UYUV
+    rotation {
+        yaw:0.0218138
+        pitch:-0.025409
+        roll:-2.13676
+    }
+    translation {
+      x: 6.06
+      y: 1.192
+      z: 2.0325
+    }
+    camera_model: EQUIDISTANT
+    port: 0
+    orientation: LEFT
+    board: "master"
+  }
+  cam_param {
+    name: right_short_camera
+    xi: 0
+    fx: 440.80337524
+    fy: 440.52258301
+    cx: 958.05395508
+    cy: 766.89831543
+    distortion: 0.21560542
+    distortion: -0.05285953
+    distortion: 0.00524234
+    distortion: -0.00036669
+    image_width: 1920
+    image_height: 1536
+    image_format: UYUV
+    rotation {
+        yaw:3.09868
+        pitch:8.05221e-06
+        roll:-2.12515
+    }
+    translation {
+      x: 6.06
+      y: -1.192
+      z: 2.0325
+    }
+    camera_model: EQUIDISTANT
+    port: 2
+    orientation: RIGHT
+    board: "master"
+  }
+  cam_param {
+    name: rear_short_camera
+    xi: 1.20772
+    fx: 625.608
+    fy: 625.692
+    cx: 639.995
+    cy: 360.175
+    distortion: 0.42643
+    distortion: -0.337266
+    distortion: 0.000185346
+    distortion: 0.00152188
+    image_width: 1280
+    image_height: 720
+    image_format: RGBA
+    rotation {
+      yaw: 1.57079625
+      pitch: 0
+      roll: -2.00712872
+    }
+    translation {
+      x: -0.911
+      y: 0.0506
+      z: 0.9558
+    }
+    camera_model: MEI
+    orientation: REAR
+  }
+  lidar_param {
+    name: front_long_lidar
+    rotation {
+  yaw: -0.00252159
+  pitch: 0.0182692055
+  roll: -0.00571014173
+    }
+    translation {
+      x: 6.043
+      y: 0
+      z: 3.1975
+    }
+  }
+  lidar_param {
+    name: left_lidar
+    rotation {
+  yaw: 2.13780093
+  pitch: 0.0950573757
+  roll: 0.0054260008
+    }
+    translation {
+      x: 5.46
+      y: 1.372
+      z: 3.1775
+    }
+  }
+  lidar_param {
+    name: right_lidar
+    rotation {
+  yaw: -2.1423
+  pitch: 0.105349742
+  roll: -0.0166734178
+    }
+    translation {
+      x: 5.46
+      y: -1.372
+      z: 3.1775
+    }
+  }
+  radar_param {
+    name: front_radar
+    rotation {
+      yaw: 0
+      pitch: 0
+      roll: 0
+    }
+    translation {
+      x: 6.13115
+      y: 0
+      z: 0.61967
+    }
+    radar_type: LONG_RANGE_RADAR
+    orientation: FRONT
+  }
+  radar_param {
+    name: leftfront_radar
+    rotation {
+      yaw: 0
+      pitch: 0
+      roll: 0
+    }
+    translation {
+      x: 6.13115
+      y: 0
+      z: 0.61967
+    }
+    radar_type: SHORT_RANGE_RADAR
+    orientation: LEFT_FORWARD
+  }
+  radar_param {
+    name: leftrear_radar
+    rotation {
+      yaw: 0
+      pitch: 0
+      roll: 0
+    }
+    translation {
+      x: 6.13115
+      y: 0
+      z: 0.61967
+    }
+    radar_type: SHORT_RANGE_RADAR
+    orientation: LEFT_BACKWARD
+  }
+  radar_param {
+    name: rightrear_radar
+    rotation {
+      yaw: 0
+      pitch: 0
+      roll: 0
+    }
+    translation {
+      x: 6.13115
+      y: 0
+      z: 0.61967
+    }
+    radar_type: SHORT_RANGE_RADAR
+    orientation: RIGHT_BACKWARD
+  }
+  radar_param {
+    name: rightfront_radar
+    rotation {
+      yaw: 0
+      pitch: 0
+      roll: 0
+    }
+    translation {
+      x: 6.13115
+      y: 0
+      z: 0.61967
+    }
+    radar_type: SHORT_RANGE_RADAR
+    orientation: RIGHT_FORWARD
+  }
+  imu_param {
+    model: "hi219"
+    frequency: 100
+    status: 0
+    gyro_offset {
+      x: 0
+      y: 0
+      z: 0
+    }
+    accel_offset {
+      x: 0
+      y: 0
+      z: 0
+    }
+    euler_offset {
+      yaw: 0
+      pitch: 0
+      roll: 0
+    }
+    accel_misalignment {
+      m00: 1
+      m01: 0
+      m02: 0
+      m10: 0
+      m11: 1
+      m12: 0
+      m20: 0
+      m21: 0
+      m22: 1
+    }
+    gyro_misalignment {
+      m00: 1
+      m01: 0
+      m02: 0
+      m10: 0
+      m11: 1
+      m12: 0
+      m20: 0
+      m21: 0
+      m22: 1
+    }
+    accel_scale {
+      m00: 1
+      m01: 0
+      m02: 0
+      m10: 0
+      m11: 1
+      m12: 0
+      m20: 0
+      m21: 0
+      m22: 1
+    }
+    gyro_scale {
+      m00: 1
+      m01: 0
+      m02: 0
+      m10: 0
+      m11: 1
+      m12: 0
+      m20: 0
+      m21: 0
+      m22: 1
+    }
+    rotation_imu2vehicle {
+      yaw: 0
+      pitch: -0.0122173047
+      roll: 0.00610865233
+    }
+    translation_imu2vehicle {
+      x: 0
+      y: 0
+      z: 0
+    }
+    rotation_lidar_imu {
+      yaw: 0
+      pitch: 1.57079625
+      roll: 0
+    }
+    translation_lidar_imu {
+      x: 1.578
+      y: -0.969
+      z: 1.487
+    }
+    euler_rot_vehicle_2_imu {
+      yaw: 0
+      pitch: 0
+      roll: 0
+    }
+    trans_imu_in_vehicle {
+      x: 4.465
+      y: -0.969
+      z: 1.7105
+    }
+    trans_imu_in_odom {
+      x: 0.969
+      y: 4.465
+      z: 1.168
+    }
+    antenna_in_imu {
+      x: 0.651
+      y: 0.969
+      z: 1.915
+    }
+    heading_diff: 0
+  }
+  gnss_leverarm_param {
+    primary {
+      offset {
+        x: -2.293
+        y: 0.88
+        z: 2.573728
+      }
+      uncertainty {
+        x: 0.01
+        y: 0.01
+        z: 0.01
+      }
+    }
+    secondary {
+      offset {
+        x: -2.293
+        y: -0.88
+        z: 2.573728
+      }
+      uncertainty {
+        x: 0.01
+        y: 0.01
+        z: 0.01
+      }
+    }
+  }
+}

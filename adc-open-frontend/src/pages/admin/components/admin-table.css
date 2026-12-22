@@ -1,0 +1,48 @@
+/* 后台管理页面通用表格样式，与 open-admin-v1.html 原型保持一致 */
+
+/* 表格基础样式 */
+.admin-table .ant-table {
+  background: #ffffff;
+  border: 1px solid #e5e6eb;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.admin-table .ant-table-thead > tr > th {
+  background: #fafbfc !important;
+  color: #646a73 !important;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 11px 14px !important;
+  border-bottom: 1px solid #e5e6eb !important;
+}
+
+.admin-table .ant-table-tbody > tr > td {
+  padding: 11px 14px !important;
+  border-bottom: 1px solid #e5e6eb;
+  color: #1f2329;
+  font-size: 14px;
+}
+
+.admin-table .ant-table-tbody > tr:hover > td {
+  background: #fafbfc !important;
+}
+
+.admin-table .ant-table-tbody > tr:last-child > td {
+  border-bottom: none;
+}
+
+/* 分页样式 */
+.admin-table .ant-pagination {
+  padding: 12px 14px;
+  border-top: 1px solid #e5e6eb;
+  margin: 0;
+}
+
+/* 搜索表单样式 */
+.admin-table .ant-pro-table-search {
+  background: #ffffff;
+  border: 1px solid #e5e6eb;
+  border-radius: 8px;
+  margin-bottom: 14px;
+}

@@ -1,0 +1,242 @@
+// 主题语义映射到现有 Element Plus 变量，业务组件沿用同一套主题入口。
+html:root {
+  color-scheme: light;
+  --el-font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC',
+    'Microsoft YaHei', sans-serif;
+  --el-font-size-base: 14px;
+  --el-font-size-small: 12px;
+  --el-font-size-large: 16px;
+  --el-font-line-height-primary: 22px;
+  --el-component-size: 32px;
+  --el-component-size-small: 24px;
+  --el-component-size-large: 40px;
+  --el-border-radius-base: 4px;
+  --el-border-radius-small: 4px;
+  --el-text-color-primary: #1d2129;
+  --el-text-color-regular: #4e5969;
+  --el-text-color-secondary: #86909c;
+  --el-text-color-placeholder: #c9cdd4;
+  --el-text-color-disabled: #c9cdd4;
+  --el-border-color: #e5e6eb;
+  --el-border-color-light: #f2f3f5;
+  --el-border-color-lighter: #f2f3f5;
+  --el-border-color-extra-light: #f7f8fa;
+  --el-border-color-darker: #cdd0d6;
+  --el-bg-color: #ffffff;
+  --el-bg-color-overlay: #ffffff;
+  --el-bg-color-page: #f5f7fa;
+  --el-fill-color: #f2f3f5;
+  --el-fill-color-light: rgba(0, 0, 0, 0.04);
+  --el-fill-color-lighter: #f7f8fa;
+  --el-fill-color-extra-light: rgba(0, 0, 0, 0.02);
+  --el-fill-color-blank: #ffffff;
+  --app-menu-selected-bg: #e8f3ff;
+  --app-menu-hover-bg: #f2f3f5;
+  --app-link-color: #1677ff;
+  --app-logo-filter: brightness(0);
+}
+
+html.dark {
+  color-scheme: dark;
+  --el-text-color-primary: rgba(255, 255, 255, 0.85);
+  --el-text-color-regular: rgba(255, 255, 255, 0.65);
+  --el-text-color-secondary: rgba(255, 255, 255, 0.45);
+  --el-text-color-placeholder: rgba(255, 255, 255, 0.45);
+  --el-text-color-disabled: rgba(255, 255, 255, 0.25);
+  --el-border-color: #424242;
+  --el-border-color-light: #303030;
+  --el-border-color-lighter: #303030;
+  --el-border-color-extra-light: rgba(255, 255, 255, 0.04);
+  --el-border-color-darker: #4a4a4a;
+  --el-bg-color: #141414;
+  --el-bg-color-overlay: #1f1f1f;
+  --el-bg-color-page: #000000;
+  --el-fill-color: #303030;
+  --el-fill-color-light: rgba(255, 255, 255, 0.08);
+  --el-fill-color-lighter: rgba(255, 255, 255, 0.04);
+  --el-fill-color-extra-light: rgba(255, 255, 255, 0.04);
+  --el-fill-color-blank: #141414;
+  --app-menu-selected-bg: var(--el-color-primary-light-9);
+  --app-menu-hover-bg: var(--el-fill-color-light);
+  --app-link-color: #1668dc;
+  --app-logo-filter: none;
+}
+
+body {
+  font-family: var(--el-font-family);
+  font-size: var(--app-font-size);
+  line-height: var(--app-line-height);
+  color: var(--el-text-color-primary);
+  background: var(--el-bg-color-page);
+}
+
+// Element 组件主题只在此适配；包含传送到 body 的弹窗和抽屉。
+:is(.v-app-view, .app-dialog, .com-dialog, .el-drawer) {
+  .el-table {
+    --el-table-header-bg-color: var(--app-color-fill-alter);
+    --el-table-header-text-color: var(--app-color-text-secondary);
+    --el-table-text-color: var(--app-color-text);
+    --el-table-border-color: var(--app-color-border-secondary);
+    --el-table-row-hover-bg-color: var(--app-color-fill-alter);
+    font-size: var(--app-font-size);
+  }
+
+  // 暗色 fill 色含透明度，固定列必须先铺实色，避免悬停/斑马纹时透出被遮挡列。
+  .el-table th:is(.el-table-fixed-column--left, .el-table-fixed-column--right) {
+    background:
+      linear-gradient(var(--app-color-fill-alter), var(--app-color-fill-alter)),
+      var(--app-color-bg-container);
+  }
+
+  .el-table__body
+    tr:hover
+    > td.el-table__cell:is(.el-table-fixed-column--left, .el-table-fixed-column--right),
+  .el-table__body
+    tr.hover-row
+    > td.el-table__cell:is(.el-table-fixed-column--left, .el-table-fixed-column--right) {
+    background:
+      linear-gradient(var(--el-table-row-hover-bg-color), var(--el-table-row-hover-bg-color)),
+      var(--el-table-tr-bg-color);
+  }
+
+  .el-table--striped
+    .el-table__body
+    tr.el-table__row--striped
+    > td.el-table__cell:is(.el-table-fixed-column--left, .el-table-fixed-column--right) {
+    background:
+      linear-gradient(var(--app-color-fill-alter), var(--app-color-fill-alter)),
+      var(--el-table-tr-bg-color);
+  }
+
+  .el-table--striped
+    .el-table__body
+    tr.el-table__row--striped.current-row
+    > td.el-table__cell:is(.el-table-fixed-column--left, .el-table-fixed-column--right) {
+    background:
+      linear-gradient(var(--el-table-current-row-bg-color), var(--el-table-current-row-bg-color)),
+      var(--el-table-tr-bg-color);
+  }
+
+  .el-table--striped
+    .el-table__body
+    tr.el-table__row--striped:hover
+    > td.el-table__cell:is(.el-table-fixed-column--left, .el-table-fixed-column--right),
+  .el-table--striped
+    .el-table__body
+    tr.el-table__row--striped.hover-row
+    > td.el-table__cell:is(.el-table-fixed-column--left, .el-table-fixed-column--right) {
+    background:
+      linear-gradient(var(--el-table-row-hover-bg-color), var(--el-table-row-hover-bg-color)),
+      var(--el-table-tr-bg-color);
+  }
+
+  .el-table .cell {
+    padding-inline: var(--app-space-8);
+    line-height: var(--app-line-height-body);
+  }
+
+  .el-table th.el-table__cell {
+    font-weight: var(--app-font-weight-strong);
+  }
+
+  .el-table .el-table__cell {
+    padding-block: var(--app-space-8);
+  }
+
+  .el-form-item__label {
+    color: var(--app-color-text);
+  }
+
+  .el-form-item__label,
+  .el-input,
+  .el-select,
+  .el-button {
+    font-family: var(--app-font-family);
+  }
+
+  // Element 默认 info 标签在输入框内过淡；已选项改用中性实底与正文次级色。
+  .el-select__selection .el-tag {
+    --el-tag-bg-color: var(--app-color-fill-secondary);
+    --el-tag-border-color: transparent;
+    --el-tag-text-color: var(--app-color-text-secondary);
+    --el-tag-hover-color: var(--app-color-text);
+  }
+
+  .el-button {
+    font-weight: var(--app-font-weight-medium);
+  }
+
+  .el-button--primary.is-link,
+  .el-link--primary {
+    --el-link-text-color: var(--app-color-link);
+    --el-button-text-color: var(--app-color-link);
+  }
+}
+
+// 表头保留原生边界供拖动列宽；表体仅保留横向分隔线。
+.data-panel__body .el-table,
+.page-surface .el-table {
+  border-radius: var(--app-radius) var(--app-radius) 0 0;
+
+  th.el-table__cell:not(:last-child) {
+    border-right: var(--app-border-width) solid var(--app-color-border);
+  }
+
+  // 固定列表头会被 Element 的滚动态选择器覆盖成 --el-table-border，这里按同等权重拉回统一边界色
+  &.el-table--border th.el-table-fixed-column--left.is-last-column.el-table__cell,
+  &.el-table--border th.el-table-fixed-column--right.is-first-column.el-table__cell {
+    border-right: var(--app-border-width) solid var(--app-color-border);
+  }
+
+  &.el-table--border td.el-table__cell {
+    border-right: 0;
+  }
+  &.el-table--border::before,
+  &.el-table--border::after,
+  .el-table__inner-wrapper::before,
+  .el-table__border-left-patch {
+    display: none;
+  }
+}
+
+// 业务可视化状态的补充语义色；浅底根据当前容器颜色派生。
+html:root {
+  --app-color-purple: #722ed1;
+  --app-color-cyan: #13a8a8;
+  --app-color-magenta: #c41d7f;
+  --app-color-purple-bg: color-mix(in srgb, var(--app-color-purple) 10%, var(--el-bg-color));
+  --app-color-cyan-bg: color-mix(in srgb, var(--app-color-cyan) 10%, var(--el-bg-color));
+  --app-color-magenta-bg: color-mix(in srgb, var(--app-color-magenta) 10%, var(--el-bg-color));
+  --app-color-purple-border: color-mix(in srgb, var(--app-color-purple) 30%, var(--el-bg-color));
+  --app-color-cyan-border: color-mix(in srgb, var(--app-color-cyan) 30%, var(--el-bg-color));
+  --app-color-magenta-border: color-mix(in srgb, var(--app-color-magenta) 30%, var(--el-bg-color));
+  --app-code-bg: #1e1e1e;
+  --app-code-text: #d4d4d4;
+  // JSON 对比沿用代码阅读色板，与门户状态实色区分。
+  --app-code-border: #303238;
+  --app-code-header-bg: #252526;
+  --app-code-header-border: #3c3c3c;
+  --app-code-removed-bg: #4b252b;
+  --app-code-added-bg: #193c2a;
+  --app-code-empty-bg: #191919;
+  --app-code-removed-marker: #fdaeb7;
+  --app-code-added-marker: #85e0a3;
+  --app-code-line-number: #858585;
+  --app-code-line-number-bg: rgba(0, 0, 0, 0.12);
+}
+
+html.dark {
+  --app-color-purple: #b37feb;
+  --app-color-cyan: #5cdbd3;
+  --app-color-magenta: #ff85c0;
+}
+
+.el-tag.portal-status-chip {
+  height: 22px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 0;
+  border-radius: 999px;
+}

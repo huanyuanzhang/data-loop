@@ -1,0 +1,115 @@
+*.log
+*.tsbuildinfo
+.DS_Store
+.eslintcache
+.webpack/
+ci/apt/packages
+dist/
+node_modules/
+storybook-screenshots/
+storybook-static/
+# for jest --coverage
+coverage/
+.env
+
+# E2E tests
+e2e/reports
+e2e/tests/reports/desktop/*
+e2e/tests/reports/web/*
+e2e/tmp/*
+test-results/*
+tmp/*
+.claude
+.codex
+.claude/*
+.codex/*
+
+
+# Yarn
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/sdks
+.pnp.*
+
+# SonarQube files
+.sonar_lock
+.scannerwork
+eslint-report.json
+.omx/
+proto/
+
+.yarn
+.github
+.vscode
+
+.yarn/*
+.github/*
+.vscode/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/sdks
+
+test/*
+
+./test/*
+./proto-decoded/*
+
+proto-decoded
+
+dump
+
+proto-desc
+proto-desc/*
+
+extra_layouts
+foxglove-extensions
+
+
+rviz_data_bridge-develop
+
+protoo/*
+# Prebuilt Chrome H.265 runtime bundles are generated per Ubuntu target.
+runtime/ubuntu-*
+
+# Local Chromium/Electron source and build cache.
+.cache/electron-h265/
+
+# Keep the small custom Electron provenance files; the large runtime archive
+# remains local and must be transferred from the build host when packaging.
+!electron-private/dist/
+!electron-private/dist/manifest.txt
+!electron-private/dist/SHA256SUMS
+electron-private/dist/*.zip
+electron-private/dist/previous/*.zip
+
+# Downloaded private mpv runtime. Its signed/checksummed artifact is restored by mpv:fetch.
+electron-private/mpv/
+
+.taf
+.tar.gz
+*.tar.gz
+
+.opencode/*
+graphify-out/*
+# Android / Capacitor
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/res/xml/config.xml
+android/capacitor-cordova-android-plugins/
+
+tmp
+
+.agents/skills/archify
+.zcode
+# 本地工具安装包，禁止入库
+dviz-1.24.20-linux-amd64.deb
+
+ebag-reader
+
+.playwright-cli

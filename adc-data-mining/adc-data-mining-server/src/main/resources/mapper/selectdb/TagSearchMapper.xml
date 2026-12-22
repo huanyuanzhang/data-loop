@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.selectdb.TagSearchMapper">
+
+    <!-- ================================================================== -->
+    <!-- 双向游标条件片段（可复用，列名由 include 的 col 属性注入）：            -->
+    <!--   direction=PREV → 反向取数（< / <=，DESC），NEXT/null → 正向（> / >=，ASC） -->
+    <!--   cursorInclusive=true → 内部循环游标含等号（与上一批边界行重复由引擎去重）； -->
+    <!--   false/null → 外部翻页锚点严格比较（避免锚点行重复）                  -->
+    <!-- ================================================================== -->
+    <sql id="cursorCondition">
+        <if test="query.cursor != null and query.cursor != ''">
+            <choose>
+                <when test="query.direction != null and query.direction.name() == 'PREV'">
+                    <choose>
+                        <when test="query.cursorInclusive != null and query.cursorInclusive">
+                            AND ${col} &lt;= #{query.cursor}
+                        </when>
+                        <otherwise>
+                            AND ${col} &lt; #{query.cursor}
+                        </otherwise>
+                    </choose>
+                </when>
+                <otherwise>
+                    <choose>
+                        <when test="query.cursorInclusive != null and query.cursorInclusive">
+                            AND ${col} &gt;= #{query.cursor}
+                        </when>
+                        <otherwise>
+                            AND ${col} &gt; #{query.cursor}
+                        </otherwise>
+                    </choose>
+                </otherwise>
+            </choose>
+        </if>
+    </sql>
+
+    <!-- ================================================================== -->
+    <!-- tagSearchClipUnified: 统一宽表查询（v_tag_result_frame 三列并存）     -->
+    <!-- 宽表按 target_id 拆行（自车行 / 各参与者行），行域判定与跨行求交由     -->
+    <!-- Java 侧渲染进 tagWhereClause，支持完整 SELECT 或块级谓词片段；       -->
+    <!-- XML 承载完整 SELECT，或为谓词片段补齐 FRAME 查询骨架与游标。         -->
+    <!-- total 由独立 tagSearchCountUnified 查询提供（COUNT(*) OVER() 与       -->
+    <!-- DISTINCT 子查询组合在 SelectDB 上恒为 1，不可用作总数）。             -->
+    <!-- tagWhereClause 为空时返回空集（安全失败）。                          -->
+    <!-- ================================================================== -->
+    <!-- 统一宽表分页与计数共用筛选条件；缺少标签条件时安全返回空集。          -->
+    <!-- clipNo 过滤（metadataFilter.clipNo 下推）：长度=60 精确等值，否则 LIKE '%…%'。 -->
+    <!-- ⚠️ dt 分区列当前环境不可用，暂以 1==1 占位（与存量 DWD 路径一致）；   -->
+    <!--    宽表 dt 就绪后恢复下方注释的分区条件（R1：缺 dt 即全表扫）。        -->
+    <sql id="unifiedFilter">
+        <choose>
+            <when test="query.tagWhereClause != null and query.tagWhereClause != ''">
+<!--                <if test="query.dtStart != null and query.dtEnd != null">-->
+<!--                    AND dt BETWEEN #{query.dtStart} AND #{query.dtEnd}-->
+<!--                </if>-->
+                AND 1==1
+                <if test="query.datasetId != null">
+                    AND clip_id IN (SELECT item_no FROM ${dbs.dws}.`ads_dm_dataset_item` WHERE dataset_id = #{query.datasetId}
+                    <if test="query.versionId != null">
+                        AND version_id = #{query.versionId}
+                    </if>
+                    AND item_type = 'CLIP'
+                    <if test="query.onlyVersionIncrement != null and query.onlyVersionIncrement
+                              and query.versionReleaseTime != null and query.versionReleaseTime != ''">
+                        AND create_time &gt; CAST(#{query.versionReleaseTime} AS DATETIME)
+                    </if>
+                    <if test="query.clipPreheatStatusList != null and query.clipPreheatStatusList.size() > 0">
+                        AND preheat_status IN
+                        <foreach item="ps" collection="query.clipPreheatStatusList" open="(" separator="," close=")">#{ps}</foreach>
+                    </if>
+                    <if test="query.gtPreheatStatusList != null and query.gtPreheatStatusList.size() > 0">
+                        AND (
+                        <foreach item="gtCond" collection="query.gtPreheatStatusList" separator=" OR ">
+                            get_json_string(gt_preheat_status, CONCAT('$.', #{gtCond.labelType}, '.status')) IN
+                            <foreach item="st" collection="gtCond.statuses" open="(" separator="," close=")">#{st}</foreach>
+                        </foreach>
+                        )
+                    </if>
+                    )
+                </if>
+                <if test="query.clipNoFilter != null and query.clipNoFilter != ''">
+                    <choose>
+                        <when test="query.clipNoExact != null and query.clipNoExact">
+                            AND clip_id = #{query.clipNoFilter}
+                        </when>
+                        <otherwise>
+                            AND clip_id LIKE CONCAT('%', #{query.clipNoFilter}, '%')
+                        </otherwise>
+                    </choose>
+                </if>
+                <if test="query.clipNos != null and query.clipNos.size() > 0">
+                    AND clip_id IN
+                    <foreach item="cn" collection="query.clipNos" open="(" separator="," close=")">#{cn}</foreach>
+                </if>
+                AND (${query.tagWhereClause})
+            </when>
+            <otherwise>
+                AND 1=0
+            </otherwise>
+        </choose>
+    </sql>
+
+    <select id="tagSearchClipUnified"
+            resultType="com.deepway.adc.datamini.dal.mapper.selectdb.dto.TagClipRow">
+        SELECT clip_id
+        FROM (
+            <choose>
+                <!-- FRAME 完整 SELECT（内置 dataset/游标），直接作为子查询 -->
+                <when test="query.tagWhereClause != null and query.tagWhereClause.trim().startsWith('SELECT')">
+                    ${query.tagWhereClause}
+                </when>
+                <!-- FRAME 块级谓词片段由 unifiedFilter + 游标外套 v_tag_result_frame 骨架承载 -->
+                <when test="query.tagWhereClause != null and query.tagWhereClause != ''">
+                    SELECT DISTINCT clip_id
+                    FROM ${dbs.dws}.v_tag_result_frame
+                    <where>
+                        <include refid="unifiedFilter"/>
+                        <include refid="cursorCondition">
+                            <property name="col" value="clip_id"/>
+                        </include>
+                    </where>
+                </when>
+                <otherwise>
+                    SELECT DISTINCT clip_id FROM ${dbs.dws}.v_tag_result_frame WHERE 1=0
+                </otherwise>
+            </choose>
+        ) t
+        <!-- PREV 反向取数（clip_id DESC，adapter 侧反转为 ASC）；NEXT/null 正向 ASC -->
+        <choose>
+            <when test="query.direction != null and query.direction.name() == 'PREV'">
+                ORDER BY clip_id DESC
+            </when>
+            <otherwise>
+                ORDER BY clip_id ASC
+            </otherwise>
+        </choose>
+        LIMIT #{query.limit}
+<!--        OFFSET #{query.offset}-->
+    </select>
+
+    <!-- ================================================================== -->
+    <!-- tagSearchCountUnified: 统一宽表计数（v_tag_result_frame）            -->
+    <!-- 与 tagSearchClipUnified 共享相同 WHERE 条件，但不含游标/分页，        -->
+    <!-- 仅返回满足条件的去重 clip 总数。                                    -->
+    <!-- ================================================================== -->
+    <select id="tagSearchCountUnified" resultType="long">
+        <choose>
+            <!-- 完整单扫描 SELECT（count 走无游标 query，天然不含 cursor）：
+                 内层已 SELECT DISTINCT clip_id，外层 COUNT(*) 即为去重 clip 总数 -->
+            <when test="query.tagWhereClause != null and query.tagWhereClause.trim().startsWith('SELECT')">
+                SELECT COUNT(*) FROM ( ${query.tagWhereClause} ) t
+            </when>
+            <!-- 块级布尔编译谓词片段：保留 COUNT(DISTINCT clip_id) + unifiedFilter 骨架 -->
+            <otherwise>
+                SELECT COUNT(DISTINCT clip_id)
+                FROM ${dbs.dws}.v_tag_result_frame
+                <where>
+                    <include refid="unifiedFilter"/>
+                </where>
+            </otherwise>
+        </choose>
+    </select>
+
+    <sql id="combineSelection">
+        <choose>
+            <when test="query.tagWhereClause != null and query.tagWhereClause.trim() != ''">
+                ${query.tagWhereClause}
+            </when>
+            <otherwise>
+                SELECT clip_id FROM ${dbs.dws}.v_tag_result_retrieval WHERE 1=0
+            </otherwise>
+        </choose>
+    </sql>
+
+    <select id="tagSearchClipCombine"
+            resultType="com.deepway.adc.datamini.dal.mapper.selectdb.dto.TagClipRow">
+        SELECT clip_id
+        FROM (
+            <include refid="combineSelection"/>
+        ) t
+        <choose>
+            <when test="query.direction != null and query.direction.name() == 'PREV'">
+                ORDER BY clip_id DESC
+            </when>
+            <otherwise>
+                ORDER BY clip_id ASC
+            </otherwise>
+        </choose>
+        LIMIT #{query.limit}
+    </select>
+
+    <select id="tagSearchCountCombine" resultType="long">
+        SELECT COUNT(*)
+        FROM (
+            <include refid="combineSelection"/>
+        ) t
+    </select>
+
+    <!-- ================================================================== -->
+    <!-- tagFrameRangeCombine: 命中首尾帧聚合（v_tag_result_retrieval，仅 COMBINE 模式） -->
+    <!-- selectColumns / preFilter 由 AbstractTagTableQueryBuilder 渲染（仅后端生成片段， -->
+    <!-- 条件值经 #{query.tagValues[i]} 绑定，请求值绝不拼入）；一次扫描按            -->
+    <!-- clip_id + target_id + result_source 聚合，EGO 单元在服务层跨行合并，TARGET    -->
+    <!-- 单元按 target_id 分行返回，命中帧按 result_source 拆分以区分标签来源。        -->
+    <!-- clipNos 为空时安全返回空集（1=0）。                                          -->
+    <!-- ================================================================== -->
+    <select id="tagFrameRangeCombine" resultType="java.util.LinkedHashMap">
+        <choose>
+            <when test="query.clipNos != null and query.clipNos.size() > 0">
+                SELECT ${query.selectColumns}
+                FROM ${dbs.dws}.v_tag_result_retrieval
+                WHERE clip_start_date BETWEEN #{query.dtStart} AND #{query.dtEnd}
+                AND clip_id IN
+                <foreach collection="query.clipNos" item="clipNo" open="(" separator="," close=")">#{clipNo}</foreach>
+                <if test="query.preFilter != null and query.preFilter != ''">
+                    AND (${query.preFilter})
+                </if>
+                GROUP BY clip_id, target_id, result_source
+            </when>
+            <otherwise>
+                SELECT clip_id, target_id, result_source FROM ${dbs.dws}.v_tag_result_retrieval WHERE 1=0
+            </otherwise>
+        </choose>
+    </select>
+
+</mapper>

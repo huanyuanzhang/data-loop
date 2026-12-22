@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.selectdb.ClipSelectdbMapper">
+
+    <resultMap id="ClipDO" type="com.deepway.adc.datamini.dal.dataobject.ClipDO">
+        <id property="id" column="id"/>
+        <id property="clipId" column="id"/>
+        <result property="clipNo" column="clip_no"/>
+        <result property="sourceRefId" column="source_ref_id"/>
+        <result property="cutSourceType" column="cut_source_type"/>
+        <result property="cutSourceId" column="cut_source_id"/>
+        <result property="runId" column="run_id"/>
+        <result property="vehicleId" column="vehicle_id"/>
+        <result property="startTime" column="start_time"/>
+        <result property="endTime" column="end_time"/>
+        <result property="startTimeNs" column="start_time_ns"/>
+        <result property="endTimeNs" column="end_time_ns"/>
+        <result property="durationSec" column="duration_sec"/>
+        <result property="sourceType" column="source_type"/>
+        <result property="processStatus" column="process_status"/>
+        <result property="qualityStatus" column="quality_status"/>
+        <result property="lifecycleStatus" column="lifecycle_status"/>
+        <result property="createTime" column="create_time"/>
+        <!-- 产物 (type, name) 不聚合，多行返回，由 collection 按 clip 主键自动合并，DISTINCT 保证 (type, name) 去重 -->
+        <collection property="clipArtifactList"
+                    ofType="com.deepway.adc.datamini.dal.dataobject.ClipDO$ClipArtifactItem">
+            <result property="artifactType" column="clipArtifactType"/>
+            <result property="artifactName" column="clipArtifactName"/>
+        </collection>
+    </resultMap>
+
+    <!-- ==================== 公共条件片段 ==================== -->
+
+    <!-- metadata 条件集合：collectTime + metadata 可下推字段。
+         selectTimeDistribution / selectQualityDistribution 与 selectClipIdsByConditions /
+         selectCountByConditions 共用同一份定义，新增 metadata 条件字段时只需修改这一处。
+         （PG 侧 ClipMapper.xml 的 metadataConditions 为同清单的方言镜像，字段变更需同步。）
+         createTimeStart/End：ads_dm_clip_artifact.create_time 为数仓侧确认存在的列（datetime(6)），
+         仅 Tagger 缺口条件导入链路填充，在线检索路径不传该 key 即不渲染。 -->
+    <sql id="metadataConditions">
+        <if test="conditions.collectTimeStart != null">
+            AND start_time &gt;= CAST(#{conditions.collectTimeStart} AS timestamptz)
+        </if>
+        <if test="conditions.collectTimeEnd != null">
+            AND start_time &lt;= CAST(#{conditions.collectTimeEnd} AS timestamptz)
+        </if>
+        <!-- 与 PG 侧同位镜像：dm_clip 入库时间范围（数仓列类型 datetime(6)） -->
+        <if test="conditions.createTimeStart != null">
+            AND create_time &gt;= CAST(#{conditions.createTimeStart} AS timestamptz)
+        </if>
+        <if test="conditions.createTimeEnd != null">
+            AND create_time &lt;= CAST(#{conditions.createTimeEnd} AS timestamptz)
+        </if>
+        <if test="conditions.vehicleIds != null">
+            AND vehicle_id IN
+            <foreach item="v" collection="conditions.vehicleIds" open="(" separator="," close=")">#{v}</foreach>
+        </if>
+        <if test="conditions.sourceTypes != null">
+            AND source_type IN
+            <foreach item="st" collection="conditions.sourceTypes"
+                     open="(" separator="," close=")">#{st}</foreach>
+        </if>
+        <if test="conditions.qualityStatus != null">
+            AND quality_status = #{conditions.qualityStatus}
+        </if>
+        <if test="conditions.standardizationStatus != null">
+            AND process_status = #{conditions.standardizationStatus}
+        </if>
+        <if test="conditions.lifecycleStatus != null">
+            AND lifecycle_status = #{conditions.lifecycleStatus}
+        </if>
+        <if test="conditions.sourceRefIds != null">
+            AND source_ref_id IN
+            <foreach item="sri" collection="conditions.sourceRefIds" open="(" separator="," close=")">#{sri}</foreach>
+        </if>
+        <if test="conditions.cutSourceType != null">
+            AND cut_source_type = #{conditions.cutSourceType}
+        </if>
+        <if test="conditions.cutSourceIds != null">
+            AND cut_source_id IN
+            <foreach item="csi" collection="conditions.cutSourceIds" open="(" separator="," close=")">#{csi}</foreach>
+        </if>
+    </sql>
+
+    <!-- 预过滤 clipIds 下推：clip_no IN 候选集合（交集路径分批下推；空列表跳过）。四语句共用。 -->
+    <sql id="clipNoInClipIds">
+        <if test="clipIds != null and clipIds.size() > 0">
+            AND clip_no IN
+            <foreach item="cid" collection="clipIds" open="(" separator="," close=")">#{cid}</foreach>
+        </if>
+    </sql>
+
+    <!-- clipNo 过滤（metadataFilter.clipNo 下推）：trim 后长度=60（完整 clip_id）→ 精确等值，否则 LIKE '%…%'（与 tag 查询下推语义一致）。四语句共用。 -->
+    <sql id="clipNoFilterCondition">
+        <if test="conditions.clipNoFilter != null and conditions.clipNoFilter != ''">
+            <choose>
+                <when test="conditions.clipNoExact != null and conditions.clipNoExact">
+                    AND clip_no = #{conditions.clipNoFilter}
+                </when>
+                <otherwise>
+                    AND clip_no LIKE CONCAT('%', #{conditions.clipNoFilter}, '%')
+                </otherwise>
+            </choose>
+        </if>
+    </sql>
+
+    <!-- clipNos 批量过滤（metadataFilter.clipNos 下推，精确 IN；服务端已 trim/去空/去重）。四语句共用。 -->
+    <sql id="clipNoListCondition">
+        <if test="conditions.clipNos != null and conditions.clipNos.size() > 0">
+            AND clip_no IN
+            <foreach item="cn" collection="conditions.clipNos" open="(" separator="," close=")">#{cn}</foreach>
+        </if>
+    </sql>
+
+    <!-- dataset 引用过滤（datasetStatus=true 时生效）：clip_no 落在数据集 item 集合。
+         item_type 恒按 CLIP 过滤（SLICE 不参与标签分布链路取数）；
+         预热状态过滤（preheat_status IN / gt_preheat_status json 按 labelType 取值 IN，项间 OR）
+         与 dataset_id 同级 AND，仅在 dataset 子查询生效时渲染。
+         仅版本增量（onlyVersionIncrement=true）时追加 create_time > 版本发布时间。
+         分布统计 SQL（selectTimeDistribution / selectQualityDistribution）不渲染本片段（datasetStatus 属分布 SQL 不可表达字段）。 -->
+    <sql id="datasetFilterCondition">
+        <if test="conditions.datasetId != null">
+            AND clip_no IN (SELECT item_no FROM ${dbs.ads}.`ads_dm_dataset_item` WHERE dataset_id = #{conditions.datasetId}
+            <if test="conditions.versionId != null">
+                AND version_id = #{conditions.versionId}
+            </if>
+            AND item_type = 'CLIP'
+            <if test="conditions.versionReleaseTime != null and conditions.versionReleaseTime != ''">
+                AND create_time &gt; CAST(#{conditions.versionReleaseTime} AS DATETIME)
+            </if>
+            <if test="conditions.clipPreheatStatusList != null and conditions.clipPreheatStatusList.size() > 0">
+                AND preheat_status IN
+                <foreach item="ps" collection="conditions.clipPreheatStatusList" open="(" separator="," close=")">#{ps}</foreach>
+            </if>
+            <if test="conditions.gtPreheatStatusList != null and conditions.gtPreheatStatusList.size() > 0">
+                AND (
+                <foreach item="gtCond" collection="conditions.gtPreheatStatusList" separator=" OR ">
+                    get_json_string(gt_preheat_status, CONCAT('$.', #{gtCond.labelType}, '.status')) IN
+                    <foreach item="st" collection="gtCond.statuses" open="(" separator="," close=")">#{st}</foreach>
+                </foreach>
+                )
+            </if>
+            )
+        </if>
+    </sql>
+
+    <!-- taskTypeList/taskType → label_status（JSON）：no_label=空对象；其他值=含该 key（已送标，多选间 OR，taskTypeList 优先）。四语句共用。 -->
+    <sql id="labelStatusConditions">
+        <if test="conditions.labelStatusNoLabel != null or conditions.labelStatusPaths != null">
+            AND (
+            <if test="conditions.labelStatusNoLabel != null">
+                json_length(label_status) = 0
+            </if>
+            <if test="conditions.labelStatusNoLabel != null and conditions.labelStatusPaths != null">
+                OR
+            </if>
+            <if test="conditions.labelStatusPaths != null">
+                <foreach item="path" collection="conditions.labelStatusPaths" separator=" OR ">
+                    json_exists_path(label_status, #{path})
+                </foreach>
+            </if>
+            )
+        </if>
+    </sql>
+
+    <!-- ==================== 分布统计 ==================== -->
+
+    <!-- 时间分布：按 interval 分组 collect_time。
+         deleted = 0 与预过滤口径对齐：直查快路径（无 clipIds 下推）必须排除已删除 clip。 -->
+    <select id="selectTimeDistribution"
+            resultType="com.deepway.adc.datamini.dal.mapper.selectdb.ClipSelectdbMapper$TimeBucketDO">
+        SELECT
+        TO_CHAR(start_time, #{dateFormat})         AS timeLabel,
+        MIN(start_time)                        AS start,
+        MAX(start_time)                        AS end,
+        COUNT(DISTINCT id)                  AS count
+        FROM ${dbs.ads}.ads_dm_clip_artifact
+        <where>
+            deleted = 0
+            <include refid="clipNoInClipIds"/>
+            <include refid="clipNoFilterCondition"/>
+            <include refid="clipNoListCondition"/>
+            <include refid="metadataConditions"/>
+            <include refid="labelStatusConditions"/>
+        </where>
+        GROUP BY timeLabel
+        ORDER BY timeLabel
+    </select>
+
+    <!-- 质量分布：按 quality_status 分组。deleted = 0 与预过滤口径对齐
+         （直查快路径无 clipIds 下推，必须排除已删除 clip）。 -->
+    <select id="selectQualityDistribution"
+            resultType="com.deepway.adc.datamini.dal.mapper.selectdb.ClipSelectdbMapper$QualityBucketDO">
+        SELECT
+        quality_status                          AS qualityStatus,
+        COUNT(DISTINCT id)                 AS count
+        FROM ${dbs.ads}.ads_dm_clip_artifact
+        <where>
+            deleted = 0
+            <include refid="clipNoInClipIds"/>
+            <include refid="clipNoFilterCondition"/>
+            <include refid="clipNoListCondition"/>
+            <include refid="metadataConditions"/>
+            <include refid="labelStatusConditions"/>
+        </where>
+        GROUP BY quality_status
+    </select>
+
+    <select id="selectClipIdsByConditions" resultType="java.lang.String">
+        SELECT DISTINCT clip_no FROM ${dbs.ads}.ads_dm_clip_artifact
+        <where>
+            deleted = 0
+            <include refid="clipNoInClipIds"/>
+            <include refid="clipNoFilterCondition"/>
+            <include refid="clipNoListCondition"/>
+            <if test="conditions.clipNo != null and conditions.clipNo != ''">
+                AND clip_no
+                <choose>
+                    <when test="conditions.direction == 'PREV'">&lt;</when>
+                    <otherwise>&gt;</otherwise>
+                </choose>
+                #{conditions.clipNo}
+            </if>
+            <include refid="metadataConditions"/>
+            <include refid="datasetFilterCondition"/>
+            <include refid="labelStatusConditions"/>
+        </where>
+        <!-- 分批遍历：limit 非空时按 clip_id 升降序 keyset 分页（配合方向游标 NEXT/PREV） -->
+        <if test="conditions.limit != null">
+            ORDER BY clip_no
+            <choose>
+                <when test="conditions.direction == 'PREV'">DESC</when>
+                <otherwise>ASC</otherwise>
+            </choose>
+            LIMIT #{conditions.limit}
+        </if>
+    </select>
+
+    <!-- 按条件查询满足条件的数据总量（不含游标/分页） -->
+    <select id="selectCountByConditions" resultType="long">
+        SELECT COUNT(DISTINCT id) FROM ${dbs.ads}.ads_dm_clip_artifact
+        <where>
+            deleted = 0
+            <include refid="clipNoInClipIds"/>
+            <include refid="clipNoFilterCondition"/>
+            <include refid="clipNoListCondition"/>
+            <include refid="metadataConditions"/>
+            <include refid="datasetFilterCondition"/>
+            <include refid="labelStatusConditions"/>
+        </where>
+    </select>
+
+    <!-- 数据集条目预热状态回填：按 (dataset_id[, version_id]) + item_no 取 CLIP 条目的
+         preheat_status / gt_preheat_status（gt 为 jsonb 原文 string，由后端解析） -->
+    <select id="selectPreheatStatusByItemNos"
+            resultType="com.deepway.adc.datamini.dal.dataobject.DatasetPreheatStatusDO">
+        SELECT
+        item_no          AS itemNo,
+        preheat_status   AS preheatStatus,
+        gt_preheat_status AS gtPreheatStatus
+        FROM ${dbs.ads}.`ads_dm_dataset_item`
+        WHERE dataset_id = #{datasetId}
+        <if test="versionId != null">
+            AND version_id = #{versionId}
+        </if>
+        AND item_type = 'CLIP'
+        AND item_no IN
+        <foreach item="no" collection="itemNos" open="(" separator="," close=")">#{no}</foreach>
+    </select>
+
+    <select id="selectByClipNos" resultMap="ClipDO">
+        SELECT * FROM ${dbs.ads}.ads_dm_clip_artifact
+        WHERE clip_no IN
+        <foreach item="clipNo" collection="clipNos" open="(" separator="," close=")">
+            #{clipNo}
+        </foreach>
+        AND deleted = 0
+    </select>
+
+</mapper>

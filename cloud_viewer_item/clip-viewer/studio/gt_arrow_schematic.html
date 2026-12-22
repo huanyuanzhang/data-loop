@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GT 框顶面朝向箭头 · 需求示意图</title>
+<style>
+  :root { --ink:#1f2937; --sub:#6b7280; --bad:#dc2626; --good:#16a34a; --edge:#334155; --side:#2563eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:32px; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:#f8fafc; color:var(--ink); }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .lead { color:var(--sub); font-size:14px; margin:0 0 24px; }
+  .panels { display:flex; gap:28px; flex-wrap:wrap; }
+  .card { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:18px 18px 10px;
+          box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .card h2 { font-size:16px; margin:0 0 2px; }
+  .card .tag { font-size:12px; font-weight:600; padding:2px 8px; border-radius:6px; }
+  .tag.bad { background:#fee2e2; color:var(--bad); }
+  .tag.good { background:#dcfce7; color:var(--good); }
+  .card p.desc { font-size:13px; color:var(--sub); margin:6px 0 8px; max-width:300px; }
+  svg { display:block; }
+  .legend { margin-top:26px; background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:18px 22px; max-width:760px; }
+  .legend h3 { font-size:15px; margin:0 0 12px; }
+  .legend ul { margin:0; padding-left:18px; font-size:13.5px; line-height:1.9; }
+  .legend code { background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12.5px; }
+  .note { margin-top:16px; font-size:13px; color:#92400e; background:#fffbeb; border:1px solid #fde68a;
+          border-radius:10px; padding:12px 16px; max-width:760px; }
+  .swatch { display:inline-block; width:22px; height:0; border-top:3px solid; vertical-align:middle; margin-right:6px; }
+</style>
+</head>
+<body>
+  <h1>GT 框顶面朝向箭头 · 需求示意图</h1>
+  <p class="lead">俯视框顶面（长 l 沿朝向 +x，图中向上；宽 w 水平）。对比「当前错误」与「目标正确」。</p>
+
+  <div class="panels">
+    <!-- 当前错误 -->
+    <div class="card">
+      <h2>当前实现 <span class="tag bad">错误</span></h2>
+      <p class="desc">纯 V，无杆；V 两尾落在后缘（底边）的两个端点（后角）。</p>
+      <svg width="300" height="430" viewBox="0 0 300 430">
+        <!-- 顶面矩形 -->
+        <rect x="70" y="60" width="160" height="300" fill="#f1f5f9" stroke="#334155" stroke-width="2"/>
+        <!-- 侧边高亮 -->
+        <line x1="70" y1="60" x2="70" y2="360" stroke="#2563eb" stroke-width="3"/>
+        <line x1="230" y1="60" x2="230" y2="360" stroke="#2563eb" stroke-width="3"/>
+        <!-- 错误 V：尖端前缘中点 → 后角 -->
+        <line x1="150" y1="60" x2="70" y2="360" stroke="#dc2626" stroke-width="3" stroke-dasharray="7 5"/>
+        <line x1="150" y1="60" x2="230" y2="360" stroke="#dc2626" stroke-width="3" stroke-dasharray="7 5"/>
+        <!-- 尖端 -->
+        <circle cx="150" cy="60" r="5" fill="#dc2626"/>
+        <!-- 尾部端点（后角） -->
+        <circle cx="70" cy="360" r="6" fill="#dc2626"/>
+        <circle cx="230" cy="360" r="6" fill="#dc2626"/>
+        <!-- 标注 -->
+        <text x="150" y="48" text-anchor="middle" font-size="13" fill="#334155">前缘（朝向 +x）</text>
+        <text x="150" y="382" text-anchor="middle" font-size="13" fill="#334155">后缘（底边）</text>
+        <text x="58" y="210" text-anchor="end" font-size="12" fill="#2563eb">左侧边</text>
+        <text x="242" y="210" text-anchor="start" font-size="12" fill="#2563eb">右侧边</text>
+        <text x="150" y="200" text-anchor="middle" font-size="12" fill="#dc2626">无杆 ✗</text>
+        <text x="70" y="404" text-anchor="middle" font-size="11.5" fill="#dc2626">V尾=底边端点 ✗</text>
+        <text x="230" y="404" text-anchor="middle" font-size="11.5" fill="#dc2626">V尾=底边端点 ✗</text>
+      </svg>
+    </div>
+
+    <!-- 目标正确 -->
+    <div class="card">
+      <h2>目标形状 <span class="tag good">正确</span></h2>
+      <p class="desc">保留杆（中心轴线，抵住前/后两边）；V 尖端仍在前缘中点，两尾沿侧边前移、张开更大。</p>
+      <svg width="300" height="430" viewBox="0 0 300 430">
+        <rect x="70" y="60" width="160" height="300" fill="#f1f5f9" stroke="#334155" stroke-width="2"/>
+        <!-- 侧边高亮 -->
+        <line x1="70" y1="60" x2="70" y2="360" stroke="#2563eb" stroke-width="3"/>
+        <line x1="230" y1="60" x2="230" y2="360" stroke="#2563eb" stroke-width="3"/>
+        <!-- 旧 V 残影（对比） -->
+        <line x1="150" y1="60" x2="70" y2="360" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 5" opacity="0.4"/>
+        <line x1="150" y1="60" x2="230" y2="360" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 5" opacity="0.4"/>
+        <!-- 杆：后缘中点 → 前缘中点（全长） -->
+        <line x1="150" y1="360" x2="150" y2="60" stroke="#16a34a" stroke-width="3.5"/>
+        <!-- 正确 V：尖端前缘中点 → 侧边上的尾部（图中暂取侧边中点） -->
+        <line x1="150" y1="60" x2="70" y2="210" stroke="#16a34a" stroke-width="3.5"/>
+        <line x1="150" y1="60" x2="230" y2="210" stroke="#16a34a" stroke-width="3.5"/>
+        <!-- 尖端 -->
+        <circle cx="150" cy="60" r="5" fill="#16a34a"/>
+        <!-- 杆尾（后缘中点） -->
+        <circle cx="150" cy="360" r="5" fill="#16a34a"/>
+        <!-- V 尾部（侧边上） -->
+        <circle cx="70" cy="210" r="6" fill="#16a34a"/>
+        <circle cx="230" cy="210" r="6" fill="#16a34a"/>
+        <!-- 张开方向箭头 -->
+        <path d="M 70 300 L 70 235" stroke="#16a34a" stroke-width="1.5" fill="none" marker-end="url(#ah)"/>
+        <path d="M 230 300 L 230 235" stroke="#16a34a" stroke-width="1.5" fill="none" marker-end="url(#ah)"/>
+        <defs>
+          <marker id="ah" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#16a34a"/>
+          </marker>
+        </defs>
+        <!-- 标注 -->
+        <text x="150" y="48" text-anchor="middle" font-size="13" fill="#334155">前缘（朝向 +x）</text>
+        <text x="150" y="382" text-anchor="middle" font-size="13" fill="#334155">后缘（底边）</text>
+        <text x="58" y="150" text-anchor="end" font-size="12" fill="#2563eb">左侧边</text>
+        <text x="242" y="150" text-anchor="start" font-size="12" fill="#2563eb">右侧边</text>
+        <text x="162" y="320" text-anchor="start" font-size="12" fill="#16a34a">杆（全长抵两边）✓</text>
+        <text x="62" y="205" text-anchor="end" font-size="11.5" fill="#16a34a">V尾在侧边 ✓</text>
+        <text x="238" y="205" text-anchor="start" font-size="11.5" fill="#16a34a">V尾在侧边 ✓</text>
+        <text x="150" y="120" text-anchor="middle" font-size="11.5" fill="#16a34a">V 张开更大 ✓</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="legend">
+    <h3>图例与几何定义（顶面局部坐标：x=长/朝向，y=宽）</h3>
+    <ul>
+      <li><span class="swatch" style="border-color:#334155"></span>顶面矩形：前缘 <code>x=+l/2</code>、后缘（底边）<code>x=-l/2</code>、左/右侧边 <code>y=±w/2</code>。</li>
+      <li><span class="swatch" style="border-color:#16a34a"></span><b>杆</b>：中心轴线 <code>y=0</code>，从后缘中点 <code>(-l/2,0)</code> 到前缘中点 <code>(+l/2,0)</code>，长度 = l，抵住前/后两边。</li>
+      <li><span class="swatch" style="border-color:#16a34a"></span><b>V 尖端</b>：前缘中点 <code>(+l/2,0)</code>（保持不变）。</li>
+      <li><span class="swatch" style="border-color:#16a34a"></span><b>V 两尾</b>：落在侧边 <code>y=±w/2</code> 上、且在前缘与后缘之间（<code>x=x_t</code>，<code>-l/2 &lt; x_t &lt; +l/2</code>）。比后角更靠前 → 张开更大。</li>
+      <li><span class="swatch" style="border-color:#dc2626"></span>红色虚线：当前错误形状（无杆、V 尾停在后角）。</li>
+    </ul>
+  </div>
+
+  <div class="note">
+    <b>待你确认的唯一参数：</b>V 两尾在侧边上的具体位置 <code>x_t</code>（图中暂取侧边中点 <code>x_t=0</code> 作示意）。
+    越靠前缘 → V 越宽越扁；越靠后缘 → 越接近当前窄 V。请指定张开程度（例如侧边中点 / 距后缘 1/3 长 / 其它比例）。
+  </div>
+</body>
+</html>

@@ -1,0 +1,39 @@
+package com.deepway.adc.system.api.open.dto;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import java.util.List;
+
+/**
+ * 开放平台公开目录 API Response DTO。
+ *
+ * <p>不含 invokeType / serviceName / serviceUrl，与 adc-open 现有 PublicApiRespVO 的对外脱敏约定一致：
+ * 后端地址与服务发现方式属平台内部实现，不得透出到公开门户。</p>
+ */
+@Schema(name = "RPC 服务 - 开放平台公开目录 API Response DTO")
+@Data
+public class OpenCatalogApiRespDTO {
+
+    @Schema(description = "API 业务标识", requiredMode = Schema.RequiredMode.REQUIRED, example = "vehicle.position.query")
+    private String apiCode;
+
+    @Schema(description = "API 名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "车辆位置查询")
+    private String name;
+
+    @Schema(description = "对外路径，不含 /open 前缀", requiredMode = Schema.RequiredMode.REQUIRED, example = "/vehicle/position")
+    private String path;
+
+    @Schema(description = "HTTP 方法", requiredMode = Schema.RequiredMode.REQUIRED, example = "POST")
+    private String method;
+
+    @Schema(description = "租户校验，参见 TenantCheckEnum 枚举：1=需要租户，2=无需租户", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    private Integer tenantCheck;
+
+    @Schema(description = "所属服务组编号集合", example = "[1, 2]")
+    private List<Long> groupIds;
+
+    @Schema(description = "API 描述", example = "按车架号查询最新上报位置")
+    private String description;
+
+}

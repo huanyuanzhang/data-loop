@@ -1,0 +1,81 @@
+{
+  "vars": {
+    "filePath": "./demo.mcap",
+    "topic": "/pnc/control.speed",
+    "panelType": "",
+    "panelConfig": {},
+    "sidebarSide": "left",
+    "sidebarItem": "layouts"
+  },
+  "steps": [
+    {
+      "id": "health",
+      "label": "health",
+      "command": "doctor"
+    },
+    {
+      "id": "openFiles",
+      "label": "open-files",
+      "command": "open",
+      "args": ["$vars[filePath]"]
+    },
+    {
+      "id": "sourceStatus",
+      "label": "source-status",
+      "command": "source status",
+      "retryCount": 5,
+      "delayMs": 500,
+      "expect": {
+        "path": "ok",
+        "equals": true
+      },
+      "continueOnError": true
+    },
+    {
+      "id": "topics",
+      "label": "topics",
+      "command": "topics",
+      "continueOnError": true
+    },
+    {
+      "id": "topicInfo",
+      "label": "describe-topic",
+      "command": "topic describe",
+      "args": ["$vars[topic]"],
+      "continueOnError": true
+    },
+    {
+      "id": "createPanel",
+      "label": "create-panel",
+      "command": "panel create-for-topic",
+      "args": ["$vars[topic]", "$vars[panelType]", "$vars[panelConfig]"],
+      "continueOnError": true
+    },
+    {
+      "id": "selectPanel",
+      "label": "select-panel",
+      "command": "panel select",
+      "args": ["$steps[createPanel].result.data.panelId"],
+      "continueOnError": true
+    },
+    {
+      "id": "openPanelSettings",
+      "label": "open-panel-settings",
+      "command": "workspace open-panel-settings",
+      "continueOnError": true
+    },
+    {
+      "id": "openLayoutSidebar",
+      "label": "open-layout-sidebar",
+      "command": "workspace sidebar",
+      "args": ["$vars[sidebarSide]", { "open": true, "item": "$vars[sidebarItem]" }],
+      "continueOnError": true
+    },
+    {
+      "id": "finalStatus",
+      "label": "final-status",
+      "command": "status",
+      "continueOnError": true
+    }
+  ]
+}

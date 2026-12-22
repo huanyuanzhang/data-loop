@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.SystemSocialUserBindMapper">
+
+    <!-- 按用户 ID + 用户类型 + 社交类型查绑定的社交用户 ID（deleted=0）；
+         同类型理论上仅一条绑定，ORDER BY id ASC 取最早绑定 + LIMIT 1 兜底防脏多行 -->
+    <select id="selectSocialUserIdByUserId" resultType="long">
+        SELECT social_user_id
+        FROM system_social_user_bind
+        WHERE user_id = #{userId}
+          AND user_type = #{userType}
+          AND social_type = #{socialType}
+          AND deleted = 0
+        ORDER BY id ASC
+        LIMIT 1
+    </select>
+
+</mapper>

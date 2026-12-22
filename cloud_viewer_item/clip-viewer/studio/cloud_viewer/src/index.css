@@ -1,0 +1,12 @@
+/**
+ * 全局样式入口
+ * 顺序：Tailwind 基础 → 动画工具类 → 主题变量 → 全局 reset
+ *
+ * 说明：Tailwind v4 的 @import "tailwindcss" 会注入 preflight（reset），
+ * 但我们的 theme.css 和 global.css 在其后加载，可以覆盖默认值。
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import './styles/theme.css';
+@import './styles/global.css';
+@import './styles/annotation.css';

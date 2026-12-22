@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.selectdb.ClipTagDateMapper">
+
+    <!-- ================================================================== -->
+    <!-- selectTagDateByClipNo: Clip 标签生成日期汇总点查                     -->
+    <!-- （标签汇总链路单 clip 的分区窗口来源）                              -->
+    <!--                                                                      -->
+    <!-- v_dwd_clip_tag_date 每 clip 一行，tag_date 为去重逗号分隔的          -->
+    <!-- yyyy-MM-dd 日期串（乱序）；clip_id 列装 clip_no。                    -->
+    <!-- LIMIT 1 防御历史覆盖写入留下的多行（selectOne 多行会抛异常）。       -->
+    <!-- 日期 → 月份窗口的收敛在 Java 侧完成，SQL 不做日期运算。              -->
+    <!-- ================================================================== -->
+    <select id="selectTagDateByClipNo" resultType="java.lang.String">
+        SELECT tag_date
+        FROM ${dbs.dwd}.v_dwd_clip_tag_date
+        WHERE clip_id = #{clipNo}
+        LIMIT 1
+    </select>
+
+    <!-- ================================================================== -->
+    <!-- selectTagDateByClipNos: 批量版（批量汇总链路一次 IN 取回多 clip，    -->
+    <!-- 避免逐 clip 查库 N+1），月份并集收敛在 Java 侧完成。                 -->
+    <!-- 不加 LIMIT：每 clip 一行，历史多行只是重复贡献相同月份（去重无害）。 -->
+    <!-- ================================================================== -->
+    <select id="selectTagDateByClipNos"
+            resultType="com.deepway.adc.datamini.dal.mapper.selectdb.dto.ClipTagDateDO">
+        SELECT clip_id AS clipId, tag_date AS tagDate
+        FROM ${dbs.dwd}.v_dwd_clip_tag_date
+        WHERE clip_id IN
+        <foreach item="clipNo" collection="clipNos" open="(" separator="," close=")">#{clipNo}</foreach>
+    </select>
+
+</mapper>

@@ -1,0 +1,3 @@
+[submodule "thirdparty/foxglove-sdk"]
+	path = thirdparty/foxglove-sdk
+	url = https://github.com/foxglove/foxglove-sdk.git

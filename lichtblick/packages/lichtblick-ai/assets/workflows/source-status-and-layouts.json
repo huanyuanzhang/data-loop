@@ -1,0 +1,32 @@
+{
+  "vars": {
+    "sidebarSide": "left",
+    "sidebarItem": "layouts"
+  },
+  "steps": [
+    {
+      "label": "health",
+      "command": "doctor"
+    },
+    {
+      "label": "status",
+      "command": "status"
+    },
+    {
+      "label": "source-status",
+      "command": "source status",
+      "continueOnError": true
+    },
+    {
+      "label": "open-layout-browser",
+      "command": "workspace open-layout-browser",
+      "continueOnError": true
+    },
+    {
+      "label": "open-layout-sidebar",
+      "command": "workspace sidebar",
+      "args": ["$vars[sidebarSide]", { "open": true, "item": "$vars[sidebarItem]" }],
+      "continueOnError": true
+    }
+  ]
+}

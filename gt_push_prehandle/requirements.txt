@@ -1,0 +1,7 @@
+bce-python-sdk>=0.9.0
+numpy
+opencv-python
+protobuf>=3.20.0
+pypcd4
+scipy
+rosbags

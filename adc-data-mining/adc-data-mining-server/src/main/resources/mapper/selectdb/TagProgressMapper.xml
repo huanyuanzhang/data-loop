@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.selectdb.TagProgressMapper">
+    <select id="selectLatestTagProgress"
+            resultType="com.deepway.adc.datamini.dal.mapper.selectdb.dto.TagProgressRow">
+        SELECT tag_code AS tagCode,
+               tag_value AS tagValue,
+               MAX(is_tagged) AS isTagged,
+               SUM(COALESCE(tagged_clip_cnt, 0)) AS taggedClipCnt,
+               SUM(COALESCE(tagged_valued_clip_cnt, 0)) AS taggedValuedClipCnt,
+               SUM(COALESCE(tagged_frame_cnt, 0)) AS taggedFrameCnt
+        FROM ${dbs.ads}.ads_tag_progress_da
+        WHERE dt = (SELECT MAX(dt) FROM ${dbs.ads}.ads_tag_progress_da)
+        GROUP BY tag_code, tag_value
+    </select>
+</mapper>

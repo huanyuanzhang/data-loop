@@ -1,0 +1,56 @@
+/* 数据集状态变更弹窗内容样式
+ * 弹窗由公共 Dialog 渲染并传送到 body，脱离 .ds-detail / .ds-page 作用域，
+ * 因此这里按弹窗根类名定义，不能继续嵌套在页面范围里。
+ */
+.ds-status-dialog {
+  .ds-status-dialog__sub {
+    margin: 0 0 var(--app-space-12);
+    color: var(--app-color-text-tertiary);
+    font-size: var(--app-font-size-sm);
+    line-height: var(--app-line-height);
+  }
+
+  .ds-radio-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-8);
+  }
+
+  .ds-radio-chip {
+    padding: var(--app-space-4) var(--app-space-12);
+    border: 1px solid var(--app-color-border);
+    border-radius: var(--app-radius);
+    font-size: var(--app-font-size-sm);
+    color: var(--app-color-text-secondary);
+    background: var(--app-color-bg-container);
+    cursor: pointer;
+    user-select: none;
+
+    &:hover {
+      border-color: var(--app-color-primary-active);
+      color: var(--app-color-primary);
+    }
+    &.on {
+      border-color: var(--app-color-primary);
+      color: var(--app-color-primary);
+      background: var(--app-color-primary-bg);
+    }
+  }
+
+  .ds-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--app-space-8);
+    margin-top: var(--app-space-12);
+    padding: var(--app-space-8) var(--app-space-12);
+    border-radius: var(--app-radius);
+    font-size: var(--app-font-size-sm);
+    line-height: var(--app-line-height);
+
+    &.info {
+      background: var(--app-color-primary-bg);
+      color: var(--app-color-primary);
+      border: 1px solid var(--app-color-primary-border);
+    }
+  }
+}

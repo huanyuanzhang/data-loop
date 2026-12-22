@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+
+# Link the binary into global /usr/bin
+ln -sf '/opt/${sanitizedProductName}/${executable}' '/usr/bin/${executable}'
+
+# Link the AI CLI tool
+chmod +x '/opt/${sanitizedProductName}/resources/lichtblick-ai.js'
+ln -sf '/opt/${sanitizedProductName}/resources/lichtblick-ai.js' '/usr/bin/lichtblick-ai'
+
+# SUID chrome-sandbox for Electron 5+
+chmod 4755 '/opt/${sanitizedProductName}/chrome-sandbox' || true
+
+# Install the target Ubuntu version's private Intel VA-API runtime. The
+# runtime installer is embedded in the package and never uses Nexus. Network
+# failures must not make the application package uninstallable; the launcher
+# will fall back to the system VA-API stack and report the failure on startup.
+RUNTIME_INSTALLER='/opt/${sanitizedProductName}/resources/install-electron-vaapi-runtime.sh'
+if [ -f "${RUNTIME_INSTALLER}" ] && [ "$(uname -m)" = "x86_64" ]; then
+  chmod 0755 "${RUNTIME_INSTALLER}" || true
+  LICHTBLICK_H265_RUNTIME_INSTALL_DIR='/opt/${sanitizedProductName}/resources/vaapi' \
+    bash "${RUNTIME_INSTALLER}" --runtime-only || \
+    echo "${0##*/}: warning: unable to install the matching private VA-API runtime; using system fallback." >&2
+fi
+
+# Install MPV into the invoking desktop user's data directory when the
+# package was installed through sudo or pkexec. A maintainer script normally
+# runs as root and may not know which user will later launch Dviz, so the
+# launcher keeps a first-run fallback for installs without a user identity.
+MPV_INSTALLER='/opt/${sanitizedProductName}/resources/install-user-mpv.sh'
+if [ -f "${MPV_INSTALLER}" ] && [ "$(uname -m)" = "x86_64" ]; then
+  MPV_USER="${SUDO_USER:-}"
+  if [ -z "${MPV_USER}" ] && [ -n "${PKEXEC_UID:-}" ]; then
+    MPV_USER="$(getent passwd "${PKEXEC_UID}" | cut -d: -f1)"
+  fi
+  if [ -n "${MPV_USER}" ] && [ "${MPV_USER}" != "root" ] && id "${MPV_USER}" >/dev/null 2>&1; then
+    MPV_HOME="$(getent passwd "${MPV_USER}" | cut -d: -f6)"
+    if [ -n "${MPV_HOME}" ] && command -v runuser >/dev/null 2>&1; then
+      runuser -u "${MPV_USER}" -- env \
+        HOME="${MPV_HOME}" \
+        USER="${MPV_USER}" \
+        LOGNAME="${MPV_USER}" \
+        LICHTBLICK_MPV_INSTALL_DIR="${MPV_HOME}/.local/share/Dviz/mpv" \
+        bash "${MPV_INSTALLER}" || \
+        echo "${0##*/}: warning: unable to install user-local MPV for ${MPV_USER}; launcher will retry." >&2
+    fi
+  else
+    echo "${0##*/}: no desktop user identity during package install; MPV download will run on first launch." >&2
+  fi
+fi
+
+update-mime-database /usr/share/mime || true
+update-desktop-database /usr/share/applications || true

@@ -1,0 +1,11 @@
+packages:
+  - 'micro-apps/*'
+allowBuilds:
+  '@fission-ai/openspec': true
+  '@parcel/watcher': true
+  '@swc/core': true
+  core-js: true
+  core-js-pure: true
+  es5-ext: true
+  esbuild: true
+  tldjs: false

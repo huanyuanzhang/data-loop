@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lane Studio</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-block">
+          <p class="eyebrow">Lane Studio</p>
+          <div class="brand-title-row">
+            <h1>Clip 车道线标注台</h1>
+            <div class="mode-switch" role="tablist" aria-label="页面模式">
+              <button id="annotateModeBtn" type="button" class="mode-switch-btn active" role="tab" aria-selected="true">标注模式</button>
+              <button id="viewerModeBtn" type="button" class="mode-switch-btn" role="tab" aria-selected="false">可视化回放</button>
+            </div>
+          </div>
+          <div class="meta-strip">
+            <span class="kpi-pill">Enterprise Annotation Console</span>
+            <span class="kpi-pill">Clip-based BEV Workflow</span>
+            <span id="presenceBadge" class="kpi-pill presence-badge">当前包：—</span>
+          </div>
+        </div>
+        <div class="dataset-bar">
+          <label for="datasetRootInput">数据路径</label>
+          <div class="dataset-row">
+            <input id="datasetRootInput" type="text" spellcheck="false" placeholder="/mnt/seaweedfs/wangjingbo/offline_map">
+            <button id="openDatasetBtn" type="button" class="primary">扫描并加载</button>
+          </div>
+          <div id="datasetSubRow" class="dataset-row dataset-sub-row" hidden>
+            <label for="datasetSelect">子数据集</label>
+            <button id="prevDatasetBtn" type="button">上一子路径</button>
+            <div class="dataset-combobox">
+              <input id="datasetSelect" type="text" autocomplete="off" spellcheck="false" readonly
+                     role="combobox" aria-expanded="false"
+                     aria-controls="datasetSelectList" aria-autocomplete="list"
+                     placeholder="选择 / 搜索子数据集">
+              <ul id="datasetSelectList" class="dataset-combobox-list" role="listbox" hidden></ul>
+            </div>
+            <button id="nextDatasetBtn" type="button">下一子路径</button>
+          </div>
+          <p class="dataset-help">支持输入父级路径，自动扫描其下一层数据集目录；实际加载的是每个数据集目录下固定的 clips_200x100。</p>
+        </div>
+      </header>
+
+      <section class="panel top-nav-panel">
+        <div class="top-nav-grid">
+          <div class="field compact nav-field">
+            <label for="clipSelect">当前 clip</label>
+            <div class="inline-row nav-row">
+              <button id="prevClipBtn" type="button">上一段</button>
+              <select id="clipSelect"></select>
+              <button id="nextClipBtn" type="button">下一段</button>
+            </div>
+          </div>
+          <div class="field compact nav-field nav-layer-field">
+            <label for="layerSelect">底图图层</label>
+            <select id="layerSelect">
+              <option value="ins_data_bev">ins_data</option>
+              <option value="localization_bev">localization</option>
+            </select>
+          </div>
+          <div class="field compact nav-field nav-opacity-field">
+            <label for="overlayOpacityInput">底图透明度</label>
+            <div class="slider-row">
+              <input id="overlayOpacityInput" type="range" min="0.1" max="1" step="0.05" value="1">
+              <span id="overlayOpacityValue">100%</span>
+            </div>
+          </div>
+          <div class="inline-row wrap nav-actions">
+            <button id="uploadConfigBtn" type="button" class="primary" title="按当前底图图层生成 upload_config.json，供 Upload Manager 上传使用">送标</button>
+            <button id="fitViewBtn" type="button">适配视图</button>
+            <button id="reloadBtn" type="button">重载本段</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="viewerPanel" class="panel viewer-panel" hidden>
+        <div class="section-head">
+          <div>
+            <p class="panel-kicker">Sequence Player</p>
+            <h2>合并车道线回放</h2>
+          </div>
+          <div class="viewer-head-actions">
+            <button id="viewerSubModeBtn" type="button" class="mode-switch-btn" aria-pressed="false" title="切换到单帧标注回放">单帧标注</button>
+            <span id="viewerStatsBadge" class="badge">未就绪</span>
+          </div>
+        </div>
+        <div class="viewer-stage">
+          <canvas id="viewerCanvas" aria-label="front_wide_camera 帧回放"></canvas>
+          <div id="viewerStageOverlay" class="viewer-stage-overlay" hidden>
+            <div class="viewer-progress-card">
+              <p id="viewerProgressTitle" class="viewer-progress-title">准备回放数据…</p>
+              <div class="viewer-progress-track"><div id="viewerProgressBar" class="viewer-progress-bar"></div></div>
+              <p id="viewerProgressText" class="muted small">—</p>
+            </div>
+          </div>
+        </div>
+        <div class="viewer-controls">
+          <button id="viewerPlayBtn" type="button" class="primary">播放</button>
+          <button id="viewerPrevFrameBtn" type="button" title="上一帧（←）">上一帧</button>
+          <button id="viewerNextFrameBtn" type="button" title="下一帧（→）">下一帧</button>
+          <input id="viewerProgressInput" type="range" min="0" max="0" step="1" value="0" aria-label="帧进度">
+          <span id="viewerFrameLabel" class="viewer-frame-label">0 / 0</span>
+          <select id="viewerSpeedSelect" aria-label="倍速">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1x</option>
+            <option value="2">2x</option>
+            <option value="4">4x</option>
+          </select>
+          <button id="viewerRegenerateBtn" type="button" title="标注更新后重新合并并渲染全部帧">重新生成</button>
+        </div>
+        <div class="viewer-legend">
+          <span class="legend-item"><span class="legend-swatch" style="background:#3b7dff"></span>实线 lane</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#35d06a"></span>虚线 lane</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#ffd23b"></span>导流线</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#ff5050"></span>路沿 curb</span>
+          <span class="legend-item legend-muted">无标注帧仅显示原图</span>
+        </div>
+        <p id="viewerSummary" class="muted small">合并当前数据集全部 clip 的车道线后，逐帧投影到 front_wide_camera 播放；帧序列缓存在 clips_200x100/viewer_frames/。</p>
+      </section>
+
+      <div class="workspace-grid">
+        <aside class="sidebar left-sidebar">
+          <section id="projectionPanel" class="panel projection-panel projection-panel-top">
+            <div class="section-head">
+              <div>
+                <p class="panel-kicker">Projection Preview</p>
+                <h2>首帧相机投影</h2>
+              </div>
+            </div>
+            <div class="inline-row wrap compact-actions">
+              <button id="refreshProjectionBtn" type="button">刷新投影</button>
+              <button id="openProjectionBtn" type="button">打开大图预览</button>
+            </div>
+            <p id="projectionStatus" class="muted small">将当前 clip 的 lane 从 BEV 像素反算后，以 z=0 投影到首帧 front_wide_camera，用于核对位置。</p>
+            <div class="projection-preview-shell">
+              <img id="projectionPreview" alt="首帧 front_wide 相机投影预览">
+            </div>
+          </section>
+
+            <section class="panel">
+              <div class="section-head">
+                <div>
+                  <p class="panel-kicker">Visibility</p>
+                  <h2>显示与锁定</h2>
+                </div>
+                <span id="filterBadge" class="badge">显示全部</span>
+              </div>
+              <div class="inline-row wrap compact-actions">
+                <button id="showAllBtn" type="button">显示全部</button>
+                <button id="showSelectedOnlyBtn" type="button">只显示选中</button>
+                <button id="hideSelectedBtn" type="button">隐藏选中</button>
+              </div>
+              <div class="inline-row wrap compact-actions">
+                <button id="lockUnselectedBtn" type="button">锁定未选中</button>
+                <button id="unlockAllBtn" type="button">全部解锁</button>
+              </div>
+              <p id="visibilitySummary" class="muted small">当前未隐藏任何 lane，也没有锁定 lane。</p>
+            </section>
+
+            <section class="panel minimap-panel">
+              <div class="section-head">
+                <div>
+                  <p class="panel-kicker">Navigator Map</p>
+                  <h2>缩略导航</h2>
+                </div>
+              </div>
+              <canvas id="miniMapCanvas"></canvas>
+              <p class="muted small">点击缩略图可将主画布视野中心移动到对应区域，亮框表示当前主视口。</p>
+            </section>
+
+          <section class="panel hero-panel">
+            <p class="panel-kicker">Dataset</p>
+            <h2>Clip 导航</h2>
+            <p id="datasetSummary" class="muted summary-text">尚未加载数据集</p>
+            <p id="statusText" class="status-pill">等待数据路径</p>
+          </section>
+
+          <section class="panel grow-panel">
+            <div class="section-head">
+              <div>
+                <p class="panel-kicker">Selection</p>
+                <h2>对象列表</h2>
+              </div>
+              <span id="selectionBadge" class="badge">0 条选中</span>
+            </div>
+            <p class="muted small">支持多选：在列表里使用 Ctrl/Cmd 或 Shift 组合选择；在画布中使用 Ctrl/Cmd + 单击切换选中。对象类型由右侧属性面板切换。</p>
+            <select id="laneList" size="18" multiple></select>
+          </section>
+        </aside>
+
+        <div class="grid-resizer" data-resizer="left" aria-hidden="true"></div>
+
+        <main class="canvas-column">
+          <section class="canvas-panel">
+            <div class="canvas-toolbar">
+              <div class="toolbar-group">
+                <span id="modeLabel" class="toolbar-chip">模式: 浏览</span>
+                <span id="pointerLabel" class="toolbar-chip">像素: -, -</span>
+                <span id="selectionModeHint" class="toolbar-chip quiet">空白区拖拽框选，中键拖拽平移</span>
+              </div>
+              <div class="toolbar-group toolbar-actions">
+                <button id="undoBtn" type="button">撤销</button>
+                <button id="redoBtn" type="button">重做</button>
+                <span id="dirtyLabel" class="toolbar-chip">未修改</span>
+              </div>
+            </div>
+            <canvas id="editorCanvas"></canvas>
+            <div class="canvas-footer">
+              <div class="canvas-caption">
+                <strong>Canvas Ops</strong>
+                <span>单击选 lane/点可拖拽；空白框选；右侧「连接路口」后拖拽框选；中键/右键平移。</span>
+              </div>
+              <div class="canvas-caption emphasis">
+                <strong>Undo Stack</strong>
+                <span id="historyMeta">0 / 0</span>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <div class="grid-resizer" data-resizer="right" aria-hidden="true"></div>
+
+        <aside class="sidebar right-sidebar">
+          <section class="panel panel-properties">
+            <div class="section-head">
+              <div>
+                <p class="panel-kicker">Properties</p>
+                <h2>属性编辑</h2>
+              </div>
+            </div>
+            <p id="selectionSummary" class="summary-strong">未选中对象</p>
+            <p id="activeLaneSummary" class="muted small">活动对象: -</p>
+            <p id="saveMeta" class="muted small">最近保存: -</p>
+            <div class="field compact">
+              <label for="instanceIdInput">Instance ID</label>
+              <input id="instanceIdInput" type="number" min="1" step="1">
+            </div>
+            <div style="display:none" aria-hidden="true">
+              <div class="field compact">
+                <label for="laneTypeInput">Type</label>
+                <input id="laneTypeInput" type="number" step="1">
+              </div>
+              <div class="type-quick-row" role="group" aria-label="快速设置 type">
+                <button id="setLaneType1Btn" type="button" class="type-quick-btn" title="设置 type=1">1</button>
+                <button id="setLaneType2Btn" type="button" class="type-quick-btn" title="设置 type=2">2</button>
+                <button id="setLaneType10Btn" type="button" class="type-quick-btn" title="设置 type=10">10</button>
+                <button id="setLaneTypeCustomBtn" type="button" class="type-quick-btn type-quick-custom" title="在输入框自定义 type">自定义</button>
+              </div>
+              <label class="checkbox-row">
+                <input id="roadBoundaryInput" type="checkbox">
+                <span>is_road_boundary</span>
+              </label>
+            </div>
+            <div class="field compact">
+              <label for="annotationKindInput">标注对象</label>
+              <select id="annotationKindInput">
+                <option value="lane">lane（车道线）</option>
+                <option value="curb">curb（路沿）</option>
+              </select>
+            </div>
+            <div class="field compact">
+              <label for="laneClassInput">Class</label>
+              <select id="laneClassInput">
+                <option value="solid">solid（实线）</option>
+                <option value="dash">dash（虚线）</option>
+              </select>
+            </div>
+            <div class="field compact">
+              <label for="laneSubclassInput">Subclass</label>
+              <select id="laneSubclassInput">
+                <option value="other">other（其他）</option>
+                <option value="deceleration">deceleration（减速线）</option>
+                <option value="diversion">diversion（导流线）</option>
+              </select>
+            </div>
+            <div class="field compact">
+              <label for="laneColorInput">Color</label>
+              <select id="laneColorInput">
+                <option value="white">white（白色）</option>
+                <option value="yellow">yellow（黄色）</option>
+                <option value="other">other（其他）</option>
+              </select>
+            </div>
+            <div class="field compact">
+              <label for="laneOrientationInput">Orientation</label>
+              <select id="laneOrientationInput">
+                <option value="forward">forward（正向）</option>
+                <option value="reverse">reverse（逆向）</option>
+              </select>
+            </div>
+            <p class="muted small">先选择标注对象（lane/curb），再对该类型中的选中对象批量修改 class/subclass/color/orientation。</p>
+          </section>
+
+          <section class="panel panel-groups">
+            <div class="section-head">
+              <div>
+                <p class="panel-kicker">Groups</p>
+                <h2>关系标注</h2>
+              </div>
+            </div>
+            <div class="field compact">
+              <label for="groupTypeInput">Group Type</label>
+              <select id="groupTypeInput">
+                <option value="double-line">double-line（双线）</option>
+                <option value="split">split（分叉）</option>
+                <option value="merge">merge（合流）</option>
+              </select>
+            </div>
+            <div class="inline-row wrap compact-actions">
+              <button id="createGroupBtn" type="button" class="primary">用选中对象创建</button>
+              <button id="deleteGroupBtn" type="button" class="danger">删除选中 Group</button>
+            </div>
+            <p class="muted small">当前对象类型下，选中至少一个对象即可创建 Group；同一对象可加入多个 Group，成员数量不设上限。</p>
+            <div id="groupList" class="group-list" aria-label="当前 clip 的 Group"></div>
+          </section>
+
+          <section class="panel panel-editing">
+            <div class="section-head">
+              <div>
+                <p class="panel-kicker">Editing</p>
+                <h2>对象编辑</h2>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button id="addLaneBtn" type="button" class="primary action-hero">新建对象</button>
+              <button id="saveBtn" type="button" class="action-hero action-save">保存 JSON</button>
+              <button id="deleteLaneBtn" type="button" class="danger action-hero">删除选中对象</button>
+            </div>
+            <div class="inline-row wrap top-gap">
+              <button id="appendHeadBtn" type="button">前端加点</button>
+              <button id="appendTailBtn" type="button">尾端加点</button>
+              <button id="finishModeBtn" type="button">结束打点</button>
+            </div>
+            <div class="inline-row wrap">
+              <button id="deletePointBtn" type="button">删除选中点</button>
+              <button id="splitLaneBtn" type="button">按点切分</button>
+            </div>
+            <div class="inline-row wrap">
+              <button id="trimHeadBtn" type="button">缩短前端</button>
+              <button id="trimTailBtn" type="button">缩短尾端</button>
+            </div>
+            <div class="inline-row wrap top-gap">
+              <button id="connectJunctionBtn" type="button" aria-pressed="false">连接路口</button>
+            </div>
+            <p class="muted small">连接路口：点按钮后在空白处框选端点（合并后自动退出）。</p>
+          </section>
+
+          <section class="panel panel-transform">
+            <div class="section-head">
+              <div>
+                <p class="panel-kicker">Transform</p>
+                <h2>精细位姿调整</h2>
+              </div>
+            </div>
+            <p id="transformSummary" class="muted small">平移/旋转步长来自下方设置；若选中点，则以该点为旋转轴。</p>
+            <div class="nudge-grid">
+              <div></div>
+              <button id="moveUpBtn" type="button" title="上移 (W)">↑ W</button>
+              <button id="rotateLeftBtn" type="button" title="逆时针旋转 (Q)">↺ Q</button>
+              <button id="moveLeftBtn" type="button" title="左移 (A)">← A</button>
+              <button id="moveDownBtn" type="button" title="下移 (S)">↓ S</button>
+              <button id="moveRightBtn" type="button" title="右移 (D)">D →</button>
+              <div></div>
+              <button id="rotateRightBtn" type="button" title="顺时针旋转 (E)">E ↻</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="section-head">
+              <div>
+                <p class="panel-kicker">Settings</p>
+                <h2>快捷键与步长</h2>
+              </div>
+            </div>
+            <div class="settings-grid">
+              <label class="field compact">
+                <span>默认平移步长</span>
+                <input id="moveStepInput" type="number" min="0.01" step="0.01" value="0.5">
+              </label>
+              <label class="field compact">
+                <span>Shift 平移步长</span>
+                <input id="moveStepFastInput" type="number" min="0.01" step="0.01" value="2">
+              </label>
+              <label class="field compact">
+                <span>默认旋转步长</span>
+                <input id="rotateStepInput" type="number" min="0.01" step="0.01" value="0.1">
+              </label>
+              <label class="field compact">
+                <span>Shift 旋转步长</span>
+                <input id="rotateStepFastInput" type="number" min="0.01" step="0.01" value="1">
+              </label>
+            </div>
+            <div class="settings-grid">
+              <label class="field compact">
+                <span>打点步长（米）</span>
+                <input id="densifyStepMetersInput" type="number" min="0.1" step="0.1" value="10">
+              </label>
+              <label class="field compact">
+                <span>最小末尾段（米）</span>
+                <input id="densifyMinTailMetersInput" type="number" min="0" step="0.1" value="6">
+              </label>
+            </div>
+            <p id="densifySummary" class="settings-hint">绘制完成后自动加点说明。</p>
+            <details class="shortcut-config-details">
+              <summary>快捷键与底图切换</summary>
+              <div class="shortcut-config-list">
+                <div class="shortcut-config-row"><span>上移</span><button type="button" data-shortcut-action="moveUp" class="shortcut-bind-btn">W</button></div>
+                <div class="shortcut-config-row"><span>下移</span><button type="button" data-shortcut-action="moveDown" class="shortcut-bind-btn">S</button></div>
+                <div class="shortcut-config-row"><span>左移</span><button type="button" data-shortcut-action="moveLeft" class="shortcut-bind-btn">A</button></div>
+                <div class="shortcut-config-row"><span>右移</span><button type="button" data-shortcut-action="moveRight" class="shortcut-bind-btn">D</button></div>
+                <div class="shortcut-config-row"><span>逆时针旋转</span><button type="button" data-shortcut-action="rotateLeft" class="shortcut-bind-btn">Q</button></div>
+                <div class="shortcut-config-row"><span>顺时针旋转</span><button type="button" data-shortcut-action="rotateRight" class="shortcut-bind-btn">E</button></div>
+                <div class="shortcut-config-row"><span>新建 lane</span><button type="button" data-shortcut-action="createLane" class="shortcut-bind-btn">N</button></div>
+                <div class="shortcut-config-row"><span>隐藏选中</span><button type="button" data-shortcut-action="hideSelected" class="shortcut-bind-btn">H</button></div>
+                <div class="shortcut-config-row"><span>锁定未选中</span><button type="button" data-shortcut-action="lockUnselected" class="shortcut-bind-btn">L</button></div>
+                <div class="shortcut-config-row"><span>恢复显示</span><button type="button" data-shortcut-action="showAll" class="shortcut-bind-btn">V</button></div>
+                <div class="shortcut-config-row"><span>切换 RGB</span><button type="button" data-shortcut-action="layerRgb" class="shortcut-bind-btn">1</button></div>
+                <div class="shortcut-config-row"><span>切换 Mapillary</span><button type="button" data-shortcut-action="layerMapillary" class="shortcut-bind-btn">2</button></div>
+              </div>
+            </details>
+            <p id="shortcutCaptureHint" class="muted small">点击右侧按钮可改绑单键；Ctrl/Cmd + S / Z / Y / A 等组合键固定。</p>
+            <button id="resetSettingsBtn" type="button">恢复默认设置</button>
+          </section>
+
+          <div class="right-sidebar-footer">
+            <section class="panel help-panel">
+              <p class="panel-kicker">Help</p>
+              <h2>操作说明</h2>
+              <ul class="shortcut-list help-list">
+                <li><span>单击线段</span><strong>选中 lane</strong></li>
+                <li><span>单击点</span><strong>选中并拖拽改位置</strong></li>
+                <li><span>空白拖拽</span><strong>框选 lane（替换当前选择）</strong></li>
+                <li><span>Ctrl/Cmd + 空白拖拽</span><strong>追加框选（保留已选）</strong></li>
+                <li><span>右侧「连接路口」</span><strong>点按钮后框选端点并自动合并</strong></li>
+                <li><span>双击空白</span><strong>新建 lane（首点在双击处）</strong></li>
+                <li><span>双击线段</span><strong>插入点</strong></li>
+                <li><span>Delete / Backspace</span><strong>删点或删 lane</strong></li>
+                <li><span>自动保存</span><strong>约 1.5 秒写回；切换 clip 前也会保存</strong></li>
+                <li><span>1 / 2</span><strong>切换第 1 / 2 个底图图层（ins_data / localization）</strong></li>
+              </ul>
+            </section>
+
+            <section class="panel">
+              <div class="section-head">
+                <div>
+                  <p class="panel-kicker">Session</p>
+                  <h2>自动保存与审计</h2>
+                </div>
+                <label class="autosave-toggle">
+                  <input id="autosaveToggle" type="checkbox" checked>
+                  <span>自动保存</span>
+                </label>
+              </div>
+              <p class="muted small">修改后自动写回 lanes.json；下方记录加载、编辑、保存等事件。</p>
+              <div class="preload-block preload-card">
+                <p id="preloadSummary" class="muted small">预加载：切换 clip 后缓存邻近段</p>
+                <div class="preload-progress-track">
+                  <div id="preloadProgressBar" class="preload-progress-bar"></div>
+                </div>
+                <p id="preloadMeta" class="muted small"></p>
+                <ul id="preloadList" class="preload-list"></ul>
+              </div>
+              <ul id="auditLog" class="audit-list"></ul>
+            </section>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <div id="projectionModal" class="projection-modal" hidden>
+      <div class="projection-modal-backdrop"></div>
+      <div class="projection-modal-panel">
+        <div class="projection-modal-header">
+          <div>
+            <p class="panel-kicker">Projection Viewer</p>
+            <h2>首帧 front_wide_camera 投影大图</h2>
+          </div>
+          <div class="inline-row wrap compact-actions">
+            <button id="resetProjectionViewBtn" type="button">重置视图</button>
+            <button id="closeProjectionModalBtn" type="button">关闭</button>
+          </div>
+        </div>
+        <p class="muted small">滚轮缩放，按住鼠标拖拽平移。投影来自 clip 局部像素点反算，z 固定为 0。</p>
+        <div id="projectionModalViewport" class="projection-modal-viewport">
+          <img id="projectionModalImage" alt="首帧 front_wide 相机投影大图">
+        </div>
+      </div>
+    </div>
+    <script src="/viewer.js?v=20260825"></script>
+    <script src="/app.js?v=20260824"></script>
+  </body>
+</html>

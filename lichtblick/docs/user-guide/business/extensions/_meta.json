@@ -1,0 +1,8 @@
+[
+  {
+    "type": "dir",
+    "name": "extension-api",
+    "label": "扩展 API",
+    "order": 5
+  }
+]

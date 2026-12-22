@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.tag.TagUsageMapper">
+
+    <!-- 幂等登记：命中唯一键 uk_infra_tag_usage_code_value 就什么都不做，重复打标不会改 first_used_time。
+         id 直接取序列——MyBatis-Plus 的主键回填只对它自己生成的 insert 生效，手写 SQL 必须自己 nextval。
+         审计五列全部走建表默认值：登记跑在异步线程里没有登录上下文，取不到 creator/updater。 -->
+    <insert id="upsertBatch">
+        INSERT INTO infra_tag_usage (id, tag_code, tag_value, first_used_time)
+        VALUES
+        <foreach item="tagUsage" collection="tagUsageList" separator=",">
+            (nextval('infra_tag_usage_seq'), #{tagUsage.tagCode}, #{tagUsage.tagValue}, CURRENT_TIMESTAMP)
+        </foreach>
+        ON CONFLICT (tag_code, tag_value) DO NOTHING
+    </insert>
+
+    <!-- 标签级和目录级共用：故意不限定 tag_value，哨兵行和值行都算「用过」。
+         这样即使某条路径只写了值行没写哨兵行，标签级判断也不会误放行。
+         DISTINCT 只在 IN 命中的少量索引行上去重，走 uk_infra_tag_usage_code_value 的 tag_code 前缀。 -->
+    <select id="selectUsedTagCodeList" resultType="java.lang.String">
+        SELECT DISTINCT tag_code
+        FROM infra_tag_usage
+        WHERE deleted = 0
+        AND tag_code IN
+        <foreach item="tagCode" collection="tagCodeList" open="(" separator="," close=")">#{tagCode}</foreach>
+    </select>
+
+    <!-- 值级：Repository 已把空串和空白值剔掉，所以这里不会命中哨兵行。 -->
+    <select id="selectUsedTagValueList" resultType="java.lang.String">
+        SELECT tag_value
+        FROM infra_tag_usage
+        WHERE deleted = 0
+        AND tag_code = #{tagCode}
+        AND tag_value IN
+        <foreach item="tagValue" collection="tagValueList" open="(" separator="," close=")">#{tagValue}</foreach>
+    </select>
+
+    <!-- 只取名单重建需要的四列；DO 无 typeHandler 字段，沿用本仓库 resultType 的写法即可。 -->
+    <select id="selectAllUsage" resultType="com.deepway.adc.datamini.dal.dataobject.tag.TagUsageDO">
+        SELECT id, tag_code, tag_value, first_used_time
+        FROM infra_tag_usage
+        WHERE deleted = 0
+    </select>
+
+</mapper>

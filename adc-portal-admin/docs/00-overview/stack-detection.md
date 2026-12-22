@@ -1,0 +1,23 @@
+# Stack Detection
+
+- Stack: nextjs
+- Framework: nextjs
+- Language: javascript
+- Build tool: npm
+- Project type: frontend-app
+- Primary domain: frontend
+- Selected asset domains: common,frontend
+- Has API surface: yes
+- Has database access: yes
+- Has migrations: no
+- Has async workflows: yes
+- Has file storage: yes
+- Has tests: no
+- Source paths: src,src/hooks/web,src/hooks/event,src/locales,src/assets/audio/im,src/assets/audio,src/directives/permission
+- API paths: src/router/modules,src/router,micro-apps/data-management/src/router,src/api/system/tenantPackage,src/api/system/operatelog,src/api/system/tenant,src/api/system/notice
+- Service paths: none
+- Data paths: none
+- Migration paths: none
+- Test paths: none
+- Suggested test command: none
+- Suggested verify command: npm run build

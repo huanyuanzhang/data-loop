@@ -1,0 +1,13 @@
+numpy>=1.24
+opencv-python>=4.8
+rosbags>=0.11
+tqdm>=4.60
+apsw>=3.40
+lz4>=4.0
+ruamel.yaml>=0.18
+bce-python-sdk>=0.9
+scipy>=1.10
+pyproj>=3.4
+pyyaml>=6.0
+protobuf>=4.0
+matplotlib>=3.5

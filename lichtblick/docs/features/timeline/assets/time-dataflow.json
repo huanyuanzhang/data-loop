@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Lichtblick 时间数据流",
+    "locale": "zh-CN",
+    "output": "docs/features/timeline/assets/time-dataflow.html",
+    "viewBox": [1080, 900],
+    "quality_profile": "showcase"
+  },
+  "stages": [
+    { "label": "数据源" },
+    { "label": "播放时间赋值" },
+    { "label": "解码与归一化" },
+    { "label": "播放器时间轴" },
+    { "label": "3D 消费" }
+  ],
+  "nodes": [
+    { "id": "file-sources", "type": "external", "label": "MCAP / ebag", "sublabel": "文件记录", "stage": 0, "row": 0, "tag": "logTime / Index Record" },
+    { "id": "bridge", "type": "external", "label": "Foxglove Bridge", "sublabel": "实时消息", "stage": 0, "row": 2, "tag": "定位、传感器、V2V" },
+    { "id": "file-events", "type": "messagebus", "label": "文件 MessageEvent", "sublabel": "receiveTime = 文件播放时间", "stage": 1, "row": 0, "tag": "MCAP logTime；ebag sec/nsec", "width": 160 },
+    { "id": "canonical-clock", "type": "backend", "label": "canonical clock", "sublabel": "仅本车定位推进", "stage": 1, "row": 2, "tag": "server / wall-clock fallback" },
+    { "id": "bridge-events", "type": "messagebus", "label": "Bridge MessageEvent", "sublabel": "receiveTime 取当前时钟", "stage": 1, "row": 4, "tag": "V2V 不推进全局时钟", "width": 136 },
+    { "id": "normalize", "type": "backend", "label": "时间归一化", "sublabel": "timestamp_sec 字段适配", "stage": 2, "row": 2, "tag": "写入 header.stamp", "width": 136 },
+    { "id": "event-stream", "type": "messagebus", "label": "MessageEvent", "sublabel": "receiveTime + header.stamp", "stage": 3, "row": 2, "tag": "两种时间语义", "width": 136 },
+    { "id": "player", "type": "backend", "label": "播放器", "sublabel": "推进、seek、排序与诊断", "stage": 3, "row": 0, "tag": "播放时间轴", "width": 136 },
+    { "id": "allframes", "type": "database", "label": "3D allFrames", "sublabel": "历史事件日志", "stage": 4, "row": 0, "tag": "receiveTime ≤ currentTime", "width": 136 },
+    { "id": "render", "type": "frontend", "label": "3D Renderables", "sublabel": "显示、缓存与过期", "stage": 4, "row": 2, "tag": "超过 1 秒则隐藏", "width": 136 },
+    { "id": "tf", "type": "backend", "label": "TF 查询", "sublabel": "非 frame-lock 时", "stage": 4, "row": 4, "tag": "使用 header.stamp", "width": 136 }
+  ],
+  "flows": [
+    { "from": "file-sources", "to": "file-events", "label": "记录时间", "classification": "播放时间", "variant": "emphasis", "route": "straight" },
+    { "from": "bridge", "to": "canonical-clock", "label": "本车定位时间", "classification": "推进条件", "variant": "emphasis", "route": "straight", "labelDy": -36 },
+    { "from": "bridge", "to": "bridge-events", "label": "实时消息", "classification": "事件", "variant": "default", "route": "vertical-channel", "labelDx": -50 },
+    { "from": "canonical-clock", "to": "bridge-events", "label": "receiveTime", "classification": "全局播放时钟", "variant": "emphasis", "route": "vertical-channel", "labelDx": 50 },
+    { "from": "file-events", "to": "normalize", "label": "解码消息", "classification": "文件回放", "variant": "default", "route": "vertical-channel" },
+    { "from": "bridge-events", "to": "normalize", "label": "解码消息", "classification": "实时分发", "variant": "default", "route": "vertical-channel" },
+    { "from": "normalize", "to": "event-stream", "label": "补写 header.stamp", "classification": "业务时间", "variant": "emphasis", "route": "straight", "labelDy": 54 },
+    { "from": "event-stream", "to": "player", "label": "receiveTime", "classification": "播放、seek、排序", "variant": "emphasis", "route": "vertical-channel" },
+    { "from": "player", "to": "allframes", "label": "currentTime", "classification": "播放时间轴", "variant": "emphasis", "route": "straight", "labelDy": 34 },
+    { "from": "event-stream", "to": "tf", "label": "header.stamp", "classification": "业务时间", "variant": "default", "route": "vertical-channel" },
+    { "from": "allframes", "to": "render", "label": "到时事件", "classification": "receiveTime ≤ currentTime", "variant": "emphasis", "route": "vertical-channel", "labelDx": -66 },
+    { "from": "tf", "to": "render", "label": "坐标变换", "classification": "非 frame-lock", "variant": "default", "route": "vertical-channel", "labelDx": 64 }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "播放时间轴", "items": ["receiveTime 与 currentTime 必须比较在同一条时间轴上", "文件来源使用记录时间；Bridge 由 canonical clock 统一", "allFrames 是按 receiveTime 回放的历史事件日志"] },
+    { "dot": "violet", "title": "业务时间", "items": ["归一化只将 timestamp_sec 适配为 header.stamp", "业务时间用于非 frame-lock 的 TF 查询", "它不能直接决定播放顺序或通用过期"] },
+    { "dot": "amber", "title": "关键边界", "items": ["V2V 定位不可推进本车 canonical clock", "普通 3D topic 以 receiveTime 超过 1 秒判定过期", "业务时间的有效性治理仍是待实现规则"] }
+  ]
+}

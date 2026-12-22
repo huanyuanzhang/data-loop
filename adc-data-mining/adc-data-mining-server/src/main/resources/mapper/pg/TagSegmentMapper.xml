@@ -1,0 +1,531 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.tag.TagSegmentMapper">
+
+    <!-- ================================================================== -->
+    <!-- selectTagSegments: 单 clip 一次扫描产出「帧级 U-段 + clip 级区间 + U 全集」 -->
+    <!--                                                                      -->
+    <!-- 帧级段用「U 中的排名」而非组内排名做 gaps-and-islands：同一 U-段内部相邻两个   -->
+    <!-- 命中帧之间不可能夹着任何 U 中的帧（夹了 U-排名就不连续，SQL 已切开），所以     -->
+    <!-- U-段内缺的帧一定全是空洞（A \ U）。空洞是 clip 级属性、所有分组共用，Java 拿    -->
+    <!-- 到 UNIVERSE 行就能对所有分组精确切段，无需按分组回查。                        -->
+    <!--                                                                      -->
+    <!-- 只消费 entity_type IN ('CLIP', 'FRAME')：infra_tag_result 是实体标签结果表，  -->
+    <!-- 标签汇总链路只消费 clip 级与帧级两类行。                                    -->
+    <!-- 本语句经 @InterceptorIgnore(tenantLine) 跳过租户改写：CTE 引用（d/uf/seg）    -->
+    <!-- 会被 TenantLineInnerInterceptor 追加 tenant_id 跑挂；调用前已在租户内校验     -->
+    <!-- clip 存在（见 TagSegmentMapper javadoc）。                                  -->
+    <!-- PG 方言两点：列别名双引号保形；空列 CAST(NULL AS  -->
+    <!-- TEXT)，PG 无 STRING 类型，运行期报 type "string" does not exist。            -->
+    <!-- ================================================================== -->
+    <select id="selectTagSegments"
+            resultType="com.deepway.adc.datamini.dal.mapper.tag.dto.TagSegmentRow">
+        WITH d AS (
+            SELECT entity_type, tag_code, result_source, start_time, end_time,
+            <!-- 值抹除以分组清单（v_tag_code_stat_clip_di）的 value_type 为准：
+                 NUMBER / BOOL / JSON 不展示值，分组退化为 (tag_code, result_source)。
+                 valuelessTagCodes 为空时整个 CASE 退化为直接取 tag_value。
+                 一律 #{} 参数绑定，绝不拼接。 -->
+            <choose>
+                <when test="valuelessTagCodes != null and valuelessTagCodes.size() > 0">
+                    CASE WHEN tag_code IN
+                    <foreach collection="valuelessTagCodes" item="valuelessCode"
+                             open="(" separator="," close=")">#{valuelessCode}</foreach>
+                    THEN NULL ELSE tag_value END AS g_value
+                </when>
+                <otherwise>
+                    tag_value AS g_value
+                </otherwise>
+            </choose>
+            FROM infra_tag_result
+            WHERE entity_type IN ('CLIP', 'FRAME')
+              AND entity_id = #{clipNo}
+              AND deleted = 0
+              <!-- 时间分区窗口：月份（或相邻合并后的月份段）展开成裸左闭右开区间，
+                   分支之间 OR 连接；create_time 直接参与比较，分区裁剪逐分支生效 -->
+              AND
+              <foreach collection="timeWindows" item="w" open="(" separator=" OR " close=")">
+                  (create_time &gt;= #{w.startInclusive} AND create_time &lt; #{w.endExclusive})
+              </foreach>
+        ),
+        <!-- U 全集：该 clip 在标签明细中出现过的帧（entity_type='FRAME' 的 start_time 去重），U ⊆ A。
+             ⚠️ 刻意不随 includedTagCodes 过滤：U 是「任一标签命中过的帧」这一 clip 级事实，与展示过滤无关。
+             过滤 uf 最终段其实不变（SQL 岛切与 Java 空洞切的切点并集恒为「非本组命中帧」），
+             但「U-段内缺帧必为空洞」的局部不变量会失效，空洞语义随过滤清单漂移，故保持全量 -->
+        uf AS (
+            SELECT DISTINCT start_time AS frame_ts
+            FROM d
+            WHERE entity_type = 'FRAME'
+        ),
+        un AS (
+            SELECT frame_ts, ROW_NUMBER() OVER (ORDER BY frame_ts) AS u_no
+            FROM uf
+        ),
+        <!-- ⚠️ DISTINCT 必须有：同一帧同一标签会在多个 target_id 行上重复出现，
+             不去重会让下面的 ROW_NUMBER 整体偏移、段被切碎 -->
+        gf AS (
+            SELECT DISTINCT tag_code, g_value, result_source, start_time AS frame_ts
+            FROM d
+            WHERE entity_type = 'FRAME'
+            <!-- includedTagCodes（质量标签清单）非空时只保留这些标签的帧级段，减少无效返回；
+                 空集合不过滤。一律 #{} 参数绑定，绝不拼接 -->
+            <if test="includedTagCodes != null and includedTagCodes.size() > 0">
+                AND tag_code IN
+                <foreach collection="includedTagCodes" item="includedTagCode"
+                         open="(" separator="," close=")">#{includedTagCode}</foreach>
+            </if>
+        ),
+        <!-- island 公式依赖「U 中排名」与「组内排名」的差值在连续段内恒定，
+             两个 ROW_NUMBER 的 ORDER BY 必须都是 frame_ts 升序 -->
+        seg AS (
+            SELECT gf.tag_code, gf.g_value, gf.result_source, gf.frame_ts,
+                   un.u_no - ROW_NUMBER() OVER (PARTITION BY gf.tag_code, gf.g_value, gf.result_source
+                                                ORDER BY gf.frame_ts) AS island
+            FROM gf JOIN un ON un.frame_ts = gf.frame_ts
+        )
+        SELECT 'FRAME' AS lvl,
+               tag_code AS "tagCode",
+               g_value AS "gValue",
+               result_source AS "resultSource",
+               MIN(frame_ts) AS "firstTs",
+               MAX(frame_ts) AS "lastTs",
+               COUNT(*) AS "hitFrames"
+        FROM seg
+        <!-- g_value 为 NULL 时，窗口 PARTITION BY 与 GROUP BY 都把 NULL 归为同一组，符合预期 -->
+        GROUP BY tag_code, g_value, result_source, island
+
+        UNION ALL
+        <!-- clip 级原样回传（DISTINCT 去 target 重复），区间合并在 Java 做；
+             start_time / end_time 可为 null，Java 侧按整段 clip（帧 1..N）处理。
+             ⚠️ start_time / end_time 单位由写入方决定（毫秒或纳秒），勿在本 SQL 乘系数放大，
+             Java 侧（ClipTagSummaryServiceImpl）按量级统一归一化为纳秒 -->
+        SELECT DISTINCT 'CLIP' AS lvl,
+               tag_code AS "tagCode",
+               g_value AS "gValue",
+               result_source AS "resultSource",
+               start_time AS "firstTs",
+               end_time AS "lastTs",
+               CAST(NULL AS BIGINT) AS "hitFrames"
+        FROM d
+        WHERE entity_type = 'CLIP'
+        <!-- includedTagCodes 过滤口径与 gf 一致（uf 除外，见上） -->
+        <if test="includedTagCodes != null and includedTagCodes.size() > 0">
+            AND tag_code IN
+            <foreach collection="includedTagCodes" item="includedTagCode"
+                     open="(" separator="," close=")">#{includedTagCode}</foreach>
+        </if>
+
+        UNION ALL
+        <!-- U 全集搭车回传，省掉一次独立查询和一次重复扫描 -->
+        SELECT 'UNIVERSE' AS lvl,
+               CAST(NULL AS TEXT) AS "tagCode",
+               CAST(NULL AS TEXT) AS "gValue",
+               CAST(NULL AS TEXT) AS "resultSource",
+               frame_ts AS "firstTs",
+               frame_ts AS "lastTs",
+               CAST(NULL AS BIGINT) AS "hitFrames"
+        FROM uf
+    </select>
+
+    <!-- ================================================================== -->
+    <!-- selectTagSegmentsByFullGroupKey: 完整分组键（含 target_id）单 clip 扫描 -->
+    <!-- （GET /clips/tagSummary/byFullGroupKey）                              -->
+    <!--                                                                      -->
+    <!-- 与 selectTagSegments 的差异：                                          -->
+    <!-- 1. 分组清单直接来自 infra_tag_result（不再依赖数仓统计表）；            -->
+    <!--    FRAME 岛与 CLIP 区间都按 (tag_code, g_value, result_source,         -->
+    <!--    target_id) 完整分组键切分；                                          -->
+    <!-- 2. valueless（NUMBER/BOOL/JSON）折叠 g_value：下推 valuelessTagCodes  -->
+    <!--    非空时清单内的 tag_code 一并抹除，行自身 value_type 检查保留兜底；   -->
+    <!-- 3. 必须携带 create_time 时间分区条件做分区裁剪：服务层把数仓            -->
+    <!--    tag_date 日期串收敛的月份集合 + 当月在 Java 侧展开为左闭右开窗口，   -->
+    <!--    本 SQL 只渲染裸区间并用 OR 连接，每个分支都直接约束分区键，日期运算绝不下沉。 -->
+    <!-- U 全集仍基于全部 FRAME 行、不随 target 过滤——空洞是 clip 级属性。       -->
+    <!-- gm 单独聚合组展示元数据（tag_name/value_type），不参与 gf 的 DISTINCT，  -->
+    <!-- 避免同帧同键的元数据差异把 FRAME 行拆重、打乱 island 计算。             -->
+    <!-- 本语句经 @InterceptorIgnore(tenantLine) 跳过租户改写：infra_tag_result -->
+    <!-- 无 tenant_id 列；调用前已在租户内校验 clip 存在。                      -->
+    <!-- ================================================================== -->
+    <select id="selectTagSegmentsByFullGroupKey"
+            resultType="com.deepway.adc.datamini.dal.mapper.tag.dto.TagSegmentFullGroupRow">
+        WITH d AS (
+            SELECT entity_type, tag_code, result_source, target_id, tag_name, value_type,
+                   start_time, end_time,
+                   <!-- valueless 折叠与 selectTagSegments 同口径：下推清单非空时把清单内
+                        tag_code 的分组值一并抹除；行自身 value_type 为 NUMBER/BOOL/JSON
+                        时同样抹除（空清单下即纯行级折叠，与不传清单行为一致） -->
+                   CASE WHEN UPPER(value_type) IN ('NUMBER', 'BOOL', 'JSON')
+                   <if test="valuelessTagCodes != null and valuelessTagCodes.size() > 0">
+                        OR tag_code IN
+                        <foreach collection="valuelessTagCodes" item="valuelessCode"
+                                 open="(" separator="," close=")">#{valuelessCode}</foreach>
+                   </if>
+                        THEN NULL ELSE tag_value END AS g_value
+            FROM infra_tag_result
+            WHERE entity_type IN ('CLIP', 'FRAME')
+              AND entity_id = #{clipNo}
+              AND deleted = 0
+              <!-- 时间分区窗口：每个月份（或相邻合并后的月份段）展开成裸左闭右开区间，
+                   分支之间 OR 连接；create_time 直接参与比较，分区裁剪逐分支生效 -->
+              AND
+              <foreach collection="timeWindows" item="w" open="(" separator=" OR " close=")">
+                  (create_time &gt;= #{w.startInclusive} AND create_time &lt; #{w.endExclusive})
+              </foreach>
+        ),
+        gm AS (
+            SELECT tag_code, g_value, result_source, target_id,
+                   MAX(tag_name) AS tag_name, MAX(value_type) AS value_type
+            FROM d
+            GROUP BY tag_code, g_value, result_source, target_id
+        ),
+        uf AS (
+            SELECT DISTINCT start_time AS frame_ts
+            FROM d
+            WHERE entity_type = 'FRAME'
+        ),
+        un AS (
+            SELECT frame_ts, ROW_NUMBER() OVER (ORDER BY frame_ts) AS u_no
+            FROM uf
+        ),
+        <!-- DISTINCT 必须有：同一帧同一标签会在多个 target_id 行上重复出现，
+             不去重会让 ROW_NUMBER 整体偏移、段被切碎；target_id 已是分组维度，
+             同一 (tag_code, g_value, result_source, target_id) 的重复帧仍会折叠 -->
+        gf AS (
+            SELECT DISTINCT tag_code, g_value, result_source, target_id, start_time AS frame_ts
+            FROM d
+            WHERE entity_type = 'FRAME'
+        ),
+        seg AS (
+            SELECT gf.tag_code, gf.g_value, gf.result_source, gf.target_id, gf.frame_ts,
+                   un.u_no - ROW_NUMBER() OVER (PARTITION BY gf.tag_code, gf.g_value, gf.result_source, gf.target_id
+                                                ORDER BY gf.frame_ts) AS island
+            FROM gf JOIN un ON un.frame_ts = gf.frame_ts
+        )
+        SELECT 'FRAME' AS lvl,
+               seg.tag_code AS "tagCode",
+               seg.g_value AS "gValue",
+               seg.result_source AS "resultSource",
+               seg.target_id AS "targetId",
+               gm.tag_name AS "tagName",
+               gm.value_type AS "valueType",
+               MIN(seg.frame_ts) AS "firstTs",
+               MAX(seg.frame_ts) AS "lastTs",
+               COUNT(*) AS "hitFrames"
+        FROM seg
+        JOIN gm ON gm.tag_code = seg.tag_code
+               AND gm.g_value IS NOT DISTINCT FROM seg.g_value
+               AND gm.result_source = seg.result_source
+               AND gm.target_id IS NOT DISTINCT FROM seg.target_id
+        GROUP BY seg.tag_code, seg.g_value, seg.result_source, seg.target_id, seg.island,
+                 gm.tag_name, gm.value_type
+
+        UNION ALL
+        <!-- CLIP 级区间按完整分组键 + 原始区间聚合，元数据取组内 MAX，避免同名区间的元数据差异拆行 -->
+        SELECT 'CLIP' AS lvl,
+               d.tag_code AS "tagCode",
+               d.g_value AS "gValue",
+               d.result_source AS "resultSource",
+               d.target_id AS "targetId",
+               gm.tag_name AS "tagName",
+               gm.value_type AS "valueType",
+               d.start_time AS "firstTs",
+               d.end_time AS "lastTs",
+               CAST(NULL AS BIGINT) AS "hitFrames"
+        FROM d
+        JOIN gm ON gm.tag_code = d.tag_code
+               AND gm.g_value IS NOT DISTINCT FROM d.g_value
+               AND gm.result_source = d.result_source
+               AND gm.target_id IS NOT DISTINCT FROM d.target_id
+        WHERE d.entity_type = 'CLIP'
+        GROUP BY d.tag_code, d.g_value, d.result_source, d.target_id,
+                 d.start_time, d.end_time, gm.tag_name, gm.value_type
+
+        UNION ALL
+        <!-- U 全集搭车回传，省掉一次独立查询和一次重复扫描 -->
+        SELECT 'UNIVERSE' AS lvl,
+               CAST(NULL AS TEXT) AS "tagCode",
+               CAST(NULL AS TEXT) AS "gValue",
+               CAST(NULL AS TEXT) AS "resultSource",
+               CAST(NULL AS TEXT) AS "targetId",
+               CAST(NULL AS TEXT) AS "tagName",
+               CAST(NULL AS TEXT) AS "valueType",
+               frame_ts AS "firstTs",
+               frame_ts AS "lastTs",
+               CAST(NULL AS BIGINT) AS "hitFrames"
+        FROM uf
+    </select>
+
+    <!-- ================================================================== -->
+    <!-- selectTagSegmentsByClipNos: selectTagSegments 的批量版             -->
+    <!-- （GET /clips/tagSummary/batchByNo，多个 clip 一次 IN 扫描）             -->
+    <!-- 口径与单 clip 版完全一致，唯一差异：U 全集（u_no）与 gaps-and-islands     -->
+    <!-- （island）全部按 entity_id 分区，u_no / island 绝不能跨 clip 混算；       -->
+    <!-- 各分支多带出 entity_id 作为 clipNo 列，供 Java 侧按 clip 分桶后复用单 clip 组装。 -->
+    <!-- 跳过租户改写与单位约定同单 clip 版（见上方注释）。                        -->
+    <!-- ================================================================== -->
+    <select id="selectTagSegmentsByClipNos"
+            resultType="com.deepway.adc.datamini.dal.mapper.tag.dto.TagSegmentRow">
+        WITH d AS (
+            SELECT entity_id, entity_type, tag_code, result_source, start_time, end_time,
+            <choose>
+                <when test="valuelessTagCodes != null and valuelessTagCodes.size() > 0">
+                    CASE WHEN tag_code IN
+                    <foreach collection="valuelessTagCodes" item="valuelessCode"
+                             open="(" separator="," close=")">#{valuelessCode}</foreach>
+                    THEN NULL ELSE tag_value END AS g_value
+                </when>
+                <otherwise>
+                    tag_value AS g_value
+                </otherwise>
+            </choose>
+            FROM infra_tag_result
+            WHERE entity_type IN ('CLIP', 'FRAME')
+              AND entity_id IN
+              <foreach item="clipNo" collection="clipNos" open="(" separator="," close=")">#{clipNo}</foreach>
+              AND deleted = 0
+              <!-- 时间分区窗口：全批次月份并集（含当月）展开成裸左闭右开区间，
+                   分支之间 OR 连接；create_time 直接参与比较，分区裁剪逐分支生效 -->
+              AND
+              <foreach collection="timeWindows" item="w" open="(" separator=" OR " close=")">
+                  (create_time &gt;= #{w.startInclusive} AND create_time &lt; #{w.endExclusive})
+              </foreach>
+        ),
+        uf AS (
+            SELECT DISTINCT entity_id, start_time AS frame_ts
+            FROM d
+            WHERE entity_type = 'FRAME'
+        ),
+        un AS (
+            SELECT entity_id, frame_ts,
+                   ROW_NUMBER() OVER (PARTITION BY entity_id ORDER BY frame_ts) AS u_no
+            FROM uf
+        ),
+        gf AS (
+            SELECT DISTINCT entity_id, tag_code, g_value, result_source, start_time AS frame_ts
+            FROM d
+            WHERE entity_type = 'FRAME'
+        ),
+        seg AS (
+            SELECT gf.entity_id, gf.tag_code, gf.g_value, gf.result_source, gf.frame_ts,
+                   un.u_no - ROW_NUMBER() OVER (PARTITION BY gf.entity_id, gf.tag_code, gf.g_value, gf.result_source
+                                                ORDER BY gf.frame_ts) AS island
+            FROM gf JOIN un ON un.entity_id = gf.entity_id AND un.frame_ts = gf.frame_ts
+        )
+        SELECT entity_id AS "clipNo",
+               'FRAME' AS lvl,
+               tag_code AS "tagCode",
+               g_value AS "gValue",
+               result_source AS "resultSource",
+               MIN(frame_ts) AS "firstTs",
+               MAX(frame_ts) AS "lastTs",
+               COUNT(*) AS "hitFrames"
+        FROM seg
+        GROUP BY entity_id, tag_code, g_value, result_source, island
+
+        UNION ALL
+        SELECT DISTINCT entity_id AS "clipNo",
+               'CLIP' AS lvl,
+               tag_code AS "tagCode",
+               g_value AS "gValue",
+               result_source AS "resultSource",
+               start_time AS "firstTs",
+               end_time AS "lastTs",
+               CAST(NULL AS BIGINT) AS "hitFrames"
+        FROM d
+        WHERE entity_type = 'CLIP'
+
+        UNION ALL
+        SELECT entity_id AS "clipNo",
+               'UNIVERSE' AS lvl,
+               CAST(NULL AS TEXT) AS "tagCode",
+               CAST(NULL AS TEXT) AS "gValue",
+               CAST(NULL AS TEXT) AS "resultSource",
+               frame_ts AS "firstTs",
+               frame_ts AS "lastTs",
+               CAST(NULL AS BIGINT) AS "hitFrames"
+        FROM uf
+    </select>
+
+    <!-- ================================================================== -->
+    <!-- selectTagFrames: 按 clipNo + 标签分组点查帧级命中帧（去重）          -->
+    <!--                                                                      -->
+    <!-- 与 selectTagSegments 同源同口径：entity_type='FRAME' 的 start_time。   -->
+    <!-- DISTINCT 必须有：同一帧同一标签会在多个 target_id 行上重复出现。       -->
+    <!-- start_time 单位由写入方决定（毫秒/纳秒），勿在本 SQL 乘系数放大，      -->
+    <!-- Java 侧（ClipTagSummaryServiceImpl）按量级统一归一化为纳秒。          -->
+    <!-- valueless（NUMBER/BOOL/JSON）的 tagValue 为 null，不加值过滤，         -->
+    <!-- 返回该 tagCode+resultSource 的全部值命中帧，与汇总的 g_value 折叠口径一致。 -->
+    <!-- 本语句经 @InterceptorIgnore(tenantLine) 跳过租户改写：infra_tag_result  -->
+    <!-- 无 tenant_id 列；调用前已在租户内校验 clip 存在。                      -->
+    <!-- ================================================================== -->
+    <select id="selectTagFrames" resultType="java.lang.Long">
+        SELECT DISTINCT start_time
+        FROM infra_tag_result
+        WHERE entity_type = 'FRAME'
+          AND entity_id = #{clipNo}
+          AND tag_code = #{tagCode}
+          AND result_source = #{resultSource}
+          AND start_time IS NOT NULL
+        <if test="tagValue != null and tagValue != ''">AND tag_value = #{tagValue}</if>
+          AND deleted = 0
+          <!-- 时间分区窗口：月份（或相邻合并后的月份段）展开成裸左闭右开区间，
+               分支之间 OR 连接；create_time 直接参与比较，分区裁剪逐分支生效 -->
+          AND
+          <foreach collection="timeWindows" item="w" open="(" separator=" OR " close=")">
+              (create_time &gt;= #{w.startInclusive} AND create_time &lt; #{w.endExclusive})
+          </foreach>
+    </select>
+
+    <!-- ================================================================== -->
+    <!-- selectTagClipIntervals: 按 clipNo + 标签分组点查 clip 级明细区间     -->
+    <!--                                                                      -->
+    <!-- CLIP 级标签只有区间没有逐帧行，CLIP 级命中帧查询必须先把区间换算成     -->
+    <!-- 帧号再与请求段求交，否则任意帧号都能切出对齐帧。                      -->
+    <!-- DISTINCT 去 target 重复；start_time / end_time 可为 null（覆盖整个  -->
+    <!-- clip），单位由写入方决定，勿在 SQL 侧乘系数放大。                     -->
+    <!-- 行结构复用 TagSegmentRow，列别名与 selectTagSegments 保持同形。        -->
+    <!-- 本语句经 @InterceptorIgnore(tenantLine) 跳过租户改写：infra_tag_result -->
+    <!-- 无 tenant_id 列；调用前已在租户内校验 clip 存在。                      -->
+    <!-- ================================================================== -->
+    <select id="selectTagClipIntervals"
+            resultType="com.deepway.adc.datamini.dal.mapper.tag.dto.TagSegmentRow">
+        SELECT DISTINCT 'CLIP' AS lvl,
+               tag_code AS "tagCode",
+               tag_value AS "gValue",
+               result_source AS "resultSource",
+               start_time AS "firstTs",
+               end_time AS "lastTs",
+               CAST(NULL AS BIGINT) AS "hitFrames"
+        FROM infra_tag_result
+        WHERE entity_type = 'CLIP'
+          AND entity_id = #{clipNo}
+          AND tag_code = #{tagCode}
+          AND result_source = #{resultSource}
+        <if test="tagValue != null">AND tag_value = #{tagValue}</if>
+          AND deleted = 0
+          <!-- 时间分区窗口：月份（或相邻合并后的月份段）展开成裸左闭右开区间，
+               分支之间 OR 连接；create_time 直接参与比较，分区裁剪逐分支生效 -->
+          AND
+          <foreach collection="timeWindows" item="w" open="(" separator=" OR " close=")">
+              (create_time &gt;= #{w.startInclusive} AND create_time &lt; #{w.endExclusive})
+          </foreach>
+    </select>
+    <!-- ================================================================== -->
+    <!-- selectTargetRows: 按 clipNo 点查目标物标签明细行（目标物列表链路）    -->
+    <!--                                                                      -->
+    <!-- 与 selectTagSegments 同源但不复用：后者 DISTINCT 折叠了 target_id，   -->
+    <!-- 本链路必须保留 target_id 作为分组维度，按 target_id 分组一行一目标物。-->
+    <!-- 不加 entity_type IN ('CLIP','FRAME')：只要 target_id 非空都算目标物， -->
+    <!-- 加过滤反而可能漏掉潜在形态。                                          -->
+    <!-- 本语句经 @InterceptorIgnore(tenantLine) 跳过租户改写：infra_tag_result -->
+    <!-- 无 tenant_id 列；调用前已在租户内校验 clip 存在。                      -->
+    <!-- PG 方言：列别名双引号保形。start_time / end_time 单位由写入方决定     -->
+    <!-- （毫秒/纳秒），勿在本 SQL 乘系数放大，Java 侧按量级归一化为纳秒。      -->
+    <!-- ================================================================== -->
+    <select id="selectTargetRows"
+            resultType="com.deepway.adc.datamini.dal.mapper.tag.dto.TargetRow">
+        SELECT entity_type   AS "entityType",
+               target_id     AS "targetId",
+               tag_code      AS "tagCode",
+               tag_name      AS "tagName",
+               value_type    AS "valueType",
+               tag_value     AS "tagValue",
+               result_source AS "resultSource",
+               start_time    AS "startTime",
+               end_time      AS "endTime"
+        FROM infra_tag_result
+        WHERE entity_id = #{clipNo}
+          AND target_id IS NOT NULL
+          AND deleted = 0
+          <!-- 时间分区窗口：月份（或相邻合并后的月份段）展开成裸左闭右开区间，
+               分支之间 OR 连接；create_time 直接参与比较，分区裁剪逐分支生效 -->
+          AND
+          <foreach collection="timeWindows" item="w" open="(" separator=" OR " close=")">
+              (create_time &gt;= #{w.startInclusive} AND create_time &lt; #{w.endExclusive})
+          </foreach>
+        ORDER BY target_id, tag_code, result_source
+    </select>
+
+    <!-- ================================================================== -->
+    <!-- selectTargetRowsByTargetId: 按 clipNo + targetId 点查单个目标物的   -->
+    <!-- 标签明细行（按帧聚合链路 /clips/tagSummary/targetFrames）。          -->
+    <!--                                                                      -->
+    <!-- 与 selectTargetRows 同源，多一个 target_id 精确过滤；其余口径一致：   -->
+    <!-- 只要 target_id 非空都算目标物，不加 entity_type 过滤。                -->
+    <!-- 本语句经 @InterceptorIgnore(tenantLine) 跳过租户改写：               -->
+    <!-- infra_tag_result 无 tenant_id 列；调用前已在租户内校验 clip 存在。    -->
+    <!-- PG 方言：列别名双引号保形。start_time / end_time 单位由写入方决定    -->
+    <!-- （毫秒/纳秒），勿在本 SQL 乘系数放大，Java 侧按量级归一化为纳秒。      -->
+    <!-- ================================================================== -->
+    <select id="selectTargetRowsByTargetId"
+            resultType="com.deepway.adc.datamini.dal.mapper.tag.dto.TargetRow">
+        SELECT entity_type   AS "entityType",
+               target_id     AS "targetId",
+               tag_code      AS "tagCode",
+               tag_name      AS "tagName",
+               value_type    AS "valueType",
+               tag_value     AS "tagValue",
+               result_source AS "resultSource",
+               start_time    AS "startTime",
+               end_time      AS "endTime"
+        FROM infra_tag_result
+        WHERE entity_id = #{clipNo}
+          AND target_id = #{targetId}
+          AND deleted = 0
+          <!-- 时间分区窗口：月份（或相邻合并后的月份段）展开成裸左闭右开区间，
+               分支之间 OR 连接；create_time 直接参与比较，分区裁剪逐分支生效 -->
+          AND
+          <foreach collection="timeWindows" item="w" open="(" separator=" OR " close=")">
+              (create_time &gt;= #{w.startInclusive} AND create_time &lt; #{w.endExclusive})
+          </foreach>
+        ORDER BY tag_code, result_source
+    </select>
+
+    <!-- ================================================================== -->
+    <!-- selectTagResultRowsByClipNos: 按 clipNo 集合 + tagCode/tagValue      -->
+    <!-- 组合列表批量查标签结果明细行                                        -->
+    <!-- （POST /clips/tagResults/by/clipNos/tagCode）。                    -->
+    <!-- 原始行逐行回传，含 target_id 为空的自车行，不做 DISTINCT / 分组 /   -->
+    <!-- 切段；多带出 entity_id 作为 clipNo 列，供服务层按 clip 分桶。       -->
+    <!-- 组合间 OR 并集：每个组合渲染 (tag_code = ? [AND tag_value = ?])，   -->
+    <!-- 组合内 tagValue 为 null / 空串时不做值过滤（与 selectTagFrames     -->
+    <!-- 同口径）；组合列表由服务层归一化去重（≤100 个，非空）。              -->
+    <!-- 本语句经 @InterceptorIgnore(tenantLine) 跳过租户改写：              -->
+    <!-- infra_tag_result 无 tenant_id 列；调用前已在租户内批量校验 clip 存在。 -->
+    <!-- PG 方言：列别名双引号保形。start_time / end_time 单位由写入方决定   -->
+    <!-- （毫秒/纳秒），原样回传，勿在本 SQL 乘系数放大。                    -->
+    <!-- ================================================================== -->
+    <select id="selectTagResultRowsByClipNos"
+            resultType="com.deepway.adc.datamini.dal.mapper.tag.dto.TargetRow">
+        SELECT entity_id     AS "clipNo",
+               entity_type   AS "entityType",
+               target_id     AS "targetId",
+               tag_code      AS "tagCode",
+               tag_name      AS "tagName",
+               value_type    AS "valueType",
+               tag_value     AS "tagValue",
+               result_source AS "resultSource",
+               start_time    AS "startTime",
+               end_time      AS "endTime"
+        FROM infra_tag_result
+        WHERE entity_id IN
+        <foreach item="clipNo" collection="clipNos" open="(" separator="," close=")">#{clipNo}</foreach>
+          AND (
+          <foreach item="pair" collection="tagCodeValues" separator=" OR ">
+              (tag_code = #{pair.tagCode}
+              <if test="pair.tagValue != null and pair.tagValue != ''">AND tag_value = #{pair.tagValue}</if>
+              )
+          </foreach>
+          )
+          AND deleted = 0
+          <!-- 时间分区窗口：全批次月份并集（含当月）展开成裸左闭右开区间，分支之间 OR 连接；
+               自带外层括号，与上方 tagCodeValues OR 组并列无优先级歧义，分区裁剪逐分支生效 -->
+          AND
+          <foreach collection="timeWindows" item="w" open="(" separator=" OR " close=")">
+              (create_time &gt;= #{w.startInclusive} AND create_time &lt; #{w.endExclusive})
+          </foreach>
+        ORDER BY entity_id, tag_code, entity_type, target_id, start_time
+    </select>
+
+</mapper>

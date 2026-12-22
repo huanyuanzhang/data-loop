@@ -1,0 +1,5 @@
+node_modules
+pipeline_workspace/*
+server.log
+*.log
+

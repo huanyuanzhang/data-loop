@@ -1,0 +1,24 @@
+services:
+  backend:
+    build: ./cloud_viewer_backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3210
+      BOS_AK: ${BOS_AK:-}
+      BOS_SK: ${BOS_SK:-}
+      BOS_ENDPOINT: ${BOS_ENDPOINT:-bj.bcebos.com}
+      DOWNLOAD_DIR: /data/downloads
+      DATA_DIR: /data/point_cloud
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost}
+    volumes:
+      # 本地数据盘：容器内外路径一致，前端直接输入 /data2/yyl_data/test/...
+      - /data2/yyl_data/test:/data2/yyl_data/test
+
+  frontend:
+    build: ./cloud_viewer
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend

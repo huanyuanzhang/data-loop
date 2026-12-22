@@ -1,0 +1,59 @@
+// SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
+// SPDX-License-Identifier: MPL-2.0
+
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/
+
+import * as THREE from "three";
+
+import type { ColorRGBA, Vector3 } from "./ros";
+import type { Pose } from "./transforms";
+
+export { DEFAULT_CAMERA_STATE, type CameraState } from "./cameraState";
+
+/** BaseShape 类型 */
+export type BaseShape = {
+  pose: Pose;
+  scale: Vector3;
+  color?: ColorRGBA;
+};
+
+/** MouseEventObject 类型 */
+export type MouseEventObject = {
+  object: BaseShape;
+  instanceIndex?: number;
+};
+
+/** OrbitControlsConfig 配置类型 */
+export type OrbitControlsConfig = {
+  screenSpacePanning: boolean;
+  mouseButtons: {
+    LEFT: number;
+    RIGHT: number;
+  };
+  touches: {
+    ONE: number;
+    TWO: number;
+  };
+  keys: {
+    LEFT: string;
+    RIGHT: string;
+    UP: string;
+    BOTTOM: string;
+  };
+};
+
+/** DEFAULT_ORBIT_CONTROLS_CONFIG 组件 */
+export const DEFAULT_ORBIT_CONTROLS_CONFIG: OrbitControlsConfig = {
+  screenSpacePanning: false,
+  mouseButtons: {
+    LEFT: THREE.MOUSE.PAN,
+    RIGHT: THREE.MOUSE.ROTATE,
+  },
+  touches: {
+    ONE: THREE.TOUCH.PAN,
+    TWO: THREE.TOUCH.DOLLY_ROTATE,
+  },
+  keys: { LEFT: "KeyA", RIGHT: "KeyD", UP: "KeyW", BOTTOM: "KeyS" },
+};

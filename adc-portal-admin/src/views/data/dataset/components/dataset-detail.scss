@@ -1,0 +1,471 @@
+/* 数据集详情页样式（设计稿对齐）*/
+/* 100% 还原 design/dataset_v1.html 第 1-269 行的详情视图 CSS*/
+/* 所有 class 统一定义在 .ds-detail scope 下，避免污染其他页面*/
+
+.ds-detail {
+  /* ── 颜色变量（与设计稿 :root 一致，与 create 页共享语义） ─────*/
+
+  /* ── 共享卡片容器（设计稿 .card / .ds-card） ────────────────*/
+  .ds-card {
+    background: var(--app-color-bg-container);
+    border: 1px solid var(--app-color-border-secondary);
+    border-radius: var(--app-radius);
+    box-shadow: none;
+  }
+
+  /* ── 头部：标题区 + meta 区（设计稿 .detail-header 整体结构） ───*/
+  /* 设计稿 1238-1259 行的 DOM：.detail-header > (.top-row + .detail-meta)*/
+  /* .detail-meta 是 .detail-header 的直接子元素，width:100% → border-top 横贯 card 内容区两端*/
+  .ds-header-card {
+    @extend .ds-card;
+    padding: var(--app-space-16) var(--app-space-20);
+    margin-bottom: var(--app-space-12);
+  }
+
+  .ds-header-main {
+    display: block; /* 让 .ds-title-row 内的 .ds-actions 用 margin-left:auto 推到最右*/
+  }
+
+  .ds-title-row {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-10);
+    flex-wrap: wrap;
+  }
+
+  .ds-title-row h2 {
+    margin: 0;
+    font-size: var(--app-font-size-lg);
+    font-weight: 700; /* 设计稿 600 在 PingFang SC 渲染偏细，按用户反馈升到 700*/
+    color: var(--app-color-text);   /* 设计稿 var(--text-primary) = #1f2329 在浅背景上偏灰，按用户反馈加深*/
+    line-height: 26px; /* 与 26px 返回按钮垂直居中*/
+    font-family: var(--app-font-family);
+  }
+
+  /* ── datasetNo 徽章（设计稿 .dsno） ──────────────────────────*/
+  .ds-dsno {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-space-6);
+    height: 20px;
+    padding: 0 var(--app-space-8);
+    color: var(--app-color-text-tertiary);
+    background: var(--app-color-bg-layout);
+    border-radius: var(--app-radius);
+    font-family: var(--app-font-mono);
+    font-size: var(--app-font-size-sm);
+    line-height: 1;
+    white-space: nowrap;
+
+    .ds-dsno-icon {
+      width: 11px;
+      height: 11px;
+      color: var(--app-color-text-tertiary);
+      flex: none;
+    }
+  }
+
+  /* ── 返回按钮（26×26 纯文本方框） ────────────────────────*/
+  .ds-back-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    flex: none;
+    padding: 0;
+    color: var(--app-color-text-secondary);
+    background: var(--app-color-bg-container);
+    border: 1px solid var(--app-color-border);
+    border-radius: var(--app-radius);
+    font-size: var(--app-font-size-description);
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+
+    &:hover {
+      color: var(--app-color-primary);
+      border-color: var(--app-color-primary);
+    }
+
+    .icon {
+      width: 12px;
+      height: 12px;
+    }
+  }
+
+  /* ── meta 5 项：虚线分割线 + 横排 ────────────────────────*/
+  .ds-meta-bar {
+    display: flex;
+    gap: var(--app-space-24);
+    flex-wrap: wrap;
+    margin-top: var(--app-space-12);
+    padding-top: var(--app-space-12);
+    border-top: 1px dashed var(--app-color-border-secondary);
+    color: var(--app-color-text-secondary);
+    font-size: var(--app-font-size-sm);
+  }
+
+  .ds-meta-bar .m {
+    color: var(--app-color-text-secondary);
+  }
+
+  .ds-meta-bar .m b {
+    margin-left: var(--app-space-4);
+    color: var(--app-color-text);
+    font-weight: 500;
+  }
+
+  /* ── 头部操作按钮（设计稿 .btn / .btn.danger-text / .btn.small） ────*/
+  .ds-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: var(--app-space-8);
+  }
+
+  /* 基础按钮（白底 + 默认边框 + 黑字 + hover 蓝边蓝字）*/
+  /* 设计稿 .btn: font-size 13px + body 继承字色；按用户反馈加深字色字重*/
+  .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--app-space-6);
+    height: 30px;
+    padding: 0 var(--app-space-12);
+    border: 1px solid var(--app-color-border);
+    border-radius: var(--app-radius);
+    background: var(--app-color-bg-container);
+    color: var(--app-color-text); /* 设计稿 var(--text-primary) = #1f2329 在浅背景偏灰，按用户反馈加深*/
+    font-family: var(--app-font-family);
+    font-size: var(--app-font-size-description);
+    font-weight: 500; /* 设计稿 body 未设 weight；按用户反馈从 400 升到 500 视觉加深*/
+    line-height: 1;
+    white-space: nowrap;
+    user-select: none;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+
+    &:hover:not(:disabled) {
+      border-color: var(--app-color-primary);
+      color: var(--app-color-primary);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    /* small 变体：24px / padding 0 8px / 12px*/
+    &.small {
+      height: 24px;
+      padding: 0 var(--app-space-8);
+      font-size: var(--app-font-size-sm);
+    }
+
+    /* primary：蓝底白字*/
+    &.primary {
+      background: var(--app-color-primary);
+      border-color: var(--app-color-primary);
+      color: var(--app-color-white);
+
+      &:hover:not(:disabled) {
+        background: var(--app-color-primary-active);
+        border-color: var(--app-color-primary-active);
+        color: var(--app-color-white);
+      }
+    }
+
+    /* danger-text：红字 + 默认边框，hover 红边框*/
+    &.danger-text {
+      color: var(--app-color-error);
+      border-color: var(--app-color-border);
+
+      &:hover:not(:disabled) {
+        border-color: var(--app-color-error);
+        color: var(--app-color-error);
+      }
+    }
+  }
+
+  .ds-btn-spinner {
+    width: 12px;
+    height: 12px;
+    border-radius: var(--app-radius-circle);
+    border: 1.5px solid currentColor;
+    border-top-color: transparent;
+    animation: ds-btn-spin 0.8s linear infinite;
+  }
+
+  @keyframes ds-btn-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* ── Tabs 卡片 + 自定义 tab 风格 ─────────────────────────*/
+  .ds-tabs-card {
+    @extend .ds-card;
+    overflow: hidden;
+  }
+
+  .ds-tab-nav {
+    display: flex;
+    border-bottom: 1px solid var(--app-color-border-secondary);
+    padding: 0 var(--app-space-16);
+  }
+
+  .ds-tab-item {
+    padding: var(--app-space-12) var(--app-space-16);
+    font-size: var(--app-font-size-description);
+    color: var(--app-color-text-secondary);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: calc(-1 * var(--app-border-width));
+    transition: color 0.15s, border-color 0.15s;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-space-6);
+  }
+
+  .ds-tab-item:hover {
+    color: var(--app-color-primary);
+  }
+
+  .ds-tab-item.active {
+    color: var(--app-color-primary);
+    border-bottom-color: var(--app-color-primary);
+    font-weight: 500;
+  }
+
+  .ds-tab-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 var(--app-space-4);
+    border-radius: var(--app-radius);
+    background: var(--app-color-bg-layout);
+    color: var(--app-color-text-secondary);
+    font-size: var(--app-font-size-sm);
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  /* tab-pane 显隐由 v-show 单独控制（v-show 优先级高于 class css）。*/
+  /* 这里仅定义布局（padding），不再写 display:none / .active，避免与 v-show 冲突导致永远不可见。*/
+  .ds-tab-pane {
+    padding: var(--app-space-16);
+  }
+
+  /* ── 概览 Tab：KPI + 图表（设计稿 .kpi-card / .kpi-icon 191-198 行 + 实例 1240-1259 行） ──*/
+  .ds-ov-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--app-space-12);
+    margin-bottom: var(--app-space-16);
+  }
+
+  /* KPI 卡片（设计稿 #pg-ds .kpi-card 第 86-90 行 + .kpi-icon 94-97 行）*/
+  /* 实例第 1270-1272 行 .kpi-card*/
+  .ds-ov-kpi {
+    position: relative; /* .kpi-icon absolute 定位*/
+    padding: var(--app-space-12) var(--app-space-16); /* 设计稿 14px 16px*/
+    background: var(--app-color-bg-container);
+    border: 1px solid var(--app-color-border-secondary);
+    border-radius: var(--app-radius);
+    box-shadow: var(--app-shadow-none); /* 设计稿 box-shadow: var(--shadow)*/
+    display: flex;             /* 设计稿 display: flex*/
+    flex-direction: column;    /* 设计稿 flex-direction: column*/
+    gap: var(--app-space-4);                  /* 设计稿 gap: 4px（关键，决定 label/value/foot 间距）*/
+    overflow: hidden;          /* 设计稿 overflow: hidden*/
+  }
+
+  .ds-ov-kpi-label {
+    font-size: var(--app-font-size-sm);
+    color: var(--app-color-text-secondary);
+    line-height: var(--app-line-height); /* 设计稿 body 第 42 行 line-height: 1.5（label 不显式设也走 normal=1.2，会比设计稿矮 4px）*/
+    font-family: var(--app-font-family);
+    /* 不需要 margin-bottom，用父级 gap 4px*/
+  }
+
+  .ds-ov-kpi-value {
+    font-size: var(--app-font-size-heading-3);
+    font-weight: 700;  /* 设计稿 600，但 SF Pro 的 600 视觉比 PingFang SC 的 600 重一档，叠加后用户仍觉偏浅；700 满足"看起来更黑"*/
+    color: var(--app-color-text);
+    /* 设计稿 92 行未设 line-height，依赖 body 1.5 继承 → 24*1.5=36px*/
+    /* 显式写 1.5 避免落到浏览器 normal（≈1.2=28px）导致卡片偏矮*/
+    line-height: var(--app-line-height);
+    /* 字体栈：必须含 system-ui 关键字（设计稿 body 38 行）*/
+    /* macOS system-ui = SF Pro（字形更厚更黑）；不加会直接 fallback 到 PingFang SC（偏纤细）*/
+    /* 这就是用户视觉"颜色更浅"的根因 —— 实际颜色都是 #1f2329，但 SF Pro 字形比 PingFang SC 重*/
+    font-family: var(--app-font-family);
+    /* 设计稿 92 行 font-variant-numeric: tabular-nums（关键：等宽数字让 1200/360k/10.0h 视觉清晰）*/
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ds-ov-kpi-hint {
+    font-size: var(--app-font-size-sm);
+    color: var(--app-color-text-tertiary);
+    line-height: var(--app-line-height); /* 同 label*/
+    /* 设计稿 kpi-foot 93 行没设 weight（默认 400 normal），但 SF Pro 的 400 视觉比 PingFang SC 400 饱满*/
+    /* 加到 500 让 hint "看起来更黑"，与设计稿渲染灰度匹配*/
+    font-weight: 500;
+    font-family: var(--app-font-family);
+    /* 不需要 margin-top，用父级 gap 4px*/
+  }
+
+  /* 右上角图标方块（设计稿 .kpi-icon：32×32 / 8px 圆角 / top 14 right 14 / 16px 字号）*/
+  .ds-ov-kpi-icon {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 32px;       /* 设计稿 32px（之前误用 28px）*/
+    height: 32px;      /* 设计稿 32px*/
+    border-radius: var(--app-radius); /* 设计稿 8px（之前误用 4px）*/
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--app-font-size-lg);   /* 设计稿 16px（之前误用 14px）*/
+
+    &.blue { background: var(--app-color-primary-bg); color: var(--app-color-primary); }
+    &.green { background: var(--app-color-success-bg); color: var(--app-color-success); }
+    &.purple { background: var(--app-color-purple-bg); color: var(--app-color-purple); }
+    &.orange { background: var(--app-color-warning-bg); color: var(--app-color-warning); }
+  }
+
+  .ds-ov-grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: var(--app-space-16);
+  }
+
+  /* ── chart-box 容器 ──────────────────────────────────────*/
+  .ds-chart-box {
+    border: 1px solid var(--app-color-border-secondary);
+    border-radius: var(--app-radius);
+    padding: var(--app-space-12);
+
+    h4 {
+      font-size: var(--app-font-size-description);
+      font-weight: 600;
+      margin: 0 0 var(--app-space-10);
+      color: var(--app-color-text);
+    }
+  }
+
+  /* 通用 tag（设计稿 .tag 完整色系）*/
+  /* 注意：变体名不能用 outline（UnoCSS 会扫描 `.outline` 注入 outline-style: solid，*/
+  /*      配合浏览器默认 outline-width 3px 会让 Clip tag 出现 3px 描边的视觉 bug），*/
+  /*      改用 hollow 表示「空心 / 描边」语义。*/
+  .ds-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-space-4);
+    height: 20px;
+    padding: 0 var(--app-space-8);
+    border-radius: var(--app-radius);
+    font-size: var(--app-font-size-sm);
+    line-height: 1;
+    white-space: nowrap;
+    background: var(--app-color-fill-alter);
+    color: var(--app-color-text-secondary);
+    outline: none; /* 防御 UnoCSS 注入 outline-style*/
+  }
+
+  .ds-tag.blue { background: var(--app-color-primary-bg); color: var(--app-color-primary); }
+  .ds-tag.orange { background: var(--app-color-warning-bg); color: var(--app-color-warning); }
+  .ds-tag.purple { background: var(--app-color-purple-bg); color: var(--app-color-purple); }
+  .ds-tag.green { background: var(--app-color-success-bg); color: var(--app-color-success); }
+  .ds-tag.cyan { background: var(--app-color-cyan-bg); color: var(--app-color-cyan); }
+  .ds-tag.magenta { background: var(--app-color-magenta-bg); color: var(--app-color-magenta); }
+  .ds-tag.gray { background: var(--app-color-fill-alter); color: var(--app-color-text-secondary); }
+  .ds-tag.red { background: var(--app-color-error-bg); color: var(--app-color-error); }
+  .ds-tag.hollow { background: var(--app-color-bg-container); border: 1px solid var(--app-color-border); color: var(--app-color-text-secondary); }
+
+  /* ── 状态点（设计稿 .status-dot） ─────────────────────────*/
+  .ds-status-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-space-6);
+    font-size: var(--app-font-size-sm);
+    color: currentColor;
+
+    &::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: var(--app-radius-circle);
+      background: currentColor;
+    }
+
+    span { color: var(--app-color-text); }
+
+    &.green { color: var(--app-color-success); }
+    &.orange { color: var(--app-color-warning); }
+    &.gray { color: var(--app-color-text-tertiary); }
+    &.blue { color: var(--app-color-primary); }
+  }
+
+  /* ── 状态编辑（header ACTIVE → 冻结 LOCKED） ─────────────*/
+  .ds-status-group {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-space-4);
+  }
+
+  .ds-status-edit {
+    padding: 0 var(--app-space-4);
+    border: none;
+    background: none;
+    color: var(--app-color-primary);
+    font-size: var(--app-font-size-sm);
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover { color: var(--app-color-primary-active); }
+  }
+
+  .ds-status-select {
+    width: 68px;
+    padding: var(--app-border-width) var(--app-space-2);
+    border: 1px solid var(--app-color-primary-border);
+    border-radius: var(--app-radius);
+    font-size: var(--app-font-size-sm);
+    color: var(--app-color-text);
+    background: var(--app-color-bg-container);
+    cursor: pointer;
+
+    &:focus { outline: none; border-color: var(--app-color-primary); }
+  }
+
+  /* ── 空态 ─────────────────────────────────────────────────*/
+  .ds-empty-tip {
+    color: var(--app-color-text-tertiary);
+    font-size: var(--app-font-size-sm);
+    text-align: center;
+    padding: var(--app-space-32) 0;
+  }
+
+  /* ── 响应式 ─────────────────────────────────────────────*/
+  @media (max-width: 900px) {
+    .ds-header-main {
+      align-items: stretch;
+      flex-direction: column;
+    }
+    .ds-actions {
+      margin-left: 0;
+      justify-content: flex-end;
+    }
+    .ds-ov-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 640px) {
+    .ds-ov-kpis {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+}

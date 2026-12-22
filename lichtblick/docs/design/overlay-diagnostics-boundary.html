@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Overlay 与调试信息：前端组合和后端 Topic 边界</title>
+  <style>
+    :root{--ink:#172033;--muted:#5d6b82;--line:#dce4ef;--paper:#fff;--bg:#f4f7fb;--blue:#2563eb;--teal:#0f766e;--orange:#c2410c;--red:#b91c1c;--violet:#6d28d9;--shadow:0 10px 26px rgba(38,57,86,.07)}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}.wrap{max-width:1280px;margin:auto;padding:0 28px}
+    header{background:linear-gradient(135deg,#15233f,#194e70 60%,#c2410c);color:#fff;padding:42px 0 40px}header .eyebrow{color:#c7e5ff;font-size:13px;letter-spacing:.12em;font-weight:700}h1{font-size:clamp(30px,4.5vw,51px);line-height:1.15;margin:10px 0 12px}header p{color:#e1effb;max-width:1030px;margin:0}.meta{color:#c8def0;font-size:14px;margin-top:17px}nav{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}.navin{display:flex;gap:20px;overflow:auto;white-space:nowrap;padding:12px 28px}.navin a{font-size:14px;font-weight:650}main{padding:30px 0 80px}h2{font-size:28px;line-height:1.25;margin:0 0 15px}h3{font-size:20px;line-height:1.35;margin:26px 0 8px}.lead{font-size:18px;color:var(--muted);max-width:1080px}.callout{border-radius:13px;padding:18px 20px;margin:18px 0;box-shadow:var(--shadow)}.callout.blue{background:#eef5ff;border:1px solid #c9ddff}.callout.orange{background:#fff7ed;border:1px solid #fed7aa}.callout.green{background:#ecfdf5;border:1px solid #bbf7d0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:18px 0 30px}.card,.box{background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px;box-shadow:var(--shadow)}.card h3,.box h3{margin:0 0 6px}.card p,.box p{margin:0;color:var(--muted);font-size:14px}.box{margin:16px 0}.box ul{margin:8px 0 0;padding-left:22px}.tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:750;background:#e7efff;color:#1d4ed8;margin-bottom:8px}.tag.orange{background:#ffedd5;color:#c2410c}.tag.green{background:#dff7ee;color:#047857}.tag.red{background:#fee2e2;color:#b91c1c}.tag.violet{background:#ede9fe;color:#6d28d9}table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);overflow:hidden}th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:11px 13px;font-size:14px}th{background:#eef4fb}tr:last-child td{border-bottom:0}.mono{font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#334155;overflow-wrap:anywhere}.code{background:#162338;color:#dceafe;border-radius:11px;padding:17px 19px;white-space:pre-wrap;overflow:auto;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}.two{display:grid;grid-template-columns:1fr 1fr;gap:15px}.small{color:var(--muted);font-size:13px}.status{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:750}.status.backend{background:#dff7ee;color:#047857}.status.frontend{background:#e7efff;color:#1d4ed8}.status.risk{background:#fee2e2;color:#b91c1c}footer{border-top:1px solid var(--line);padding:22px 0 45px;color:var(--muted);font-size:14px}@media(max-width:900px){.wrap{padding:0 17px}.grid,.two{grid-template-columns:1fr}.navin{padding-left:17px}}
+  </style>
+</head>
+<body>
+  <header><div class="wrap"><div class="eyebrow">LICHTBLICK · DATA RESPONSIBILITY</div><h1>Overlay 与调试信息：前端组合和后端 Topic 边界</h1><p>当前前端已经能够把多个输入 topic 拼成一块“看起来完整”的调试信息，但只要输入缺失、时间不同步或 schema 版本不一致，展示结果就可能被误读。本页把现状逐项拆开，并给出更容易维护的后端直接发布方案。</p><div class="meta">更新时间：2026-07-22　·　核心结论：展示配置留前端，业务判定和跨 topic 组合移到车端/后端</div></div></header>
+  <nav><div class="navin wrap"><a href="./index.html">总览首页</a><a href="./visualization-platform-design.html">总体设计</a><a href="./architecture.html">当前架构</a><a href="./project-change-inventory.html">项目改动台账</a><a href="#current">当前前端组合</a><a href="#backend">后端 Topic</a><a href="#migration">迁移顺序</a></div></nav>
+  <main class="wrap">
+    <section><h2>一句话结论</h2><div class="callout blue"><b>Overlay 页面</b>可以由后端直接提供一个结构化的 <span class="mono">/vehicle/debug_overlay</span> topic；<b>StatusPanel 诊断页面</b>可以由后端直接提供一个 <span class="mono">/vehicle/diagnostic_summary</span> topic。前端只做订阅、筛选、格式化、icon/颜色映射和布局，不再根据“topic 存在”推断车辆正常，也不再跨 topic 重算业务结果。</div><p class="lead">如果只看 Overlay，一个 topic 足够；诊断和调试最好仍是两个 topic，因为调试数值与健康状态的更新频率、生命周期和使用方式不同。红绿灯/收费杆如果要进入 3D，还应有结构化空间对象 topic。</p></section>
+
+    <section id="current"><h2>一、当前前端实际组合的内容</h2><div class="grid"><div class="card"><span class="tag frontend">通用 Overlay</span><h3>单 topic 字段展示</h3><p>按配置读取一个 topic 的 message path，显示 raw/enum/both，根据规则选择颜色，控制位置、行列、分组和字体。这部分不产生业务事实，可以留在前端。</p></div><div class="card"><span class="tag orange">Legacy Overlay</span><h3>五个合成别名</h3><p>chassis、planning、control、safety_control、safety_monitor 别名实际依赖多个车端 topic，由 <span class="mono">legacyInfoOverlay.ts</span> 拼成多行文本。</p></div><div class="card"><span class="tag red">StatusPanel</span><h3>约 16 个 topic 的健康猜测</h3><p>依据 topic 是否存在、最近消息、接收间隔、少量字段和硬编码阈值生成故障/预警/正常/待接入。</p></div></div>
+      <table><thead><tr><th>前端结果</th><th>当前输入 topic</th><th>当前组合/推导</th><th>建议归属</th></tr></thead><tbody>
+        <tr><td>Chassis Overlay</td><td><span class="mono">/localization/output</span>、chassis、vehicle_body、PSM、lead vehicle、V2V、sensorparam、EM lanes、TLR、TAN、prediction</td><td>定位、车辆状态、前车、偏差统计、内外参延迟、红绿灯、收费杆拼接成一块文本</td><td><span class="status backend">后端一个 debug_overlay group</span></td></tr>
+        <tr><td>Planning Overlay</td><td><span class="mono">/pnc/planning</span>、localization、EM lanes</td><td>Planning 状态、platoon、lane、限速、障碍物决策、error bitmask；前端还用固定 THW=2.8、safeDistance=10 重算距离</td><td><span class="status backend">后端直接给最终调试值</span></td></tr>
+        <tr><td>Control Overlay</td><td><span class="mono">/pnc/control</span>、localization、chassis_info、vehicle_body</td><td>目标/实际扭矩、加减速度、yaw/pitch、gear、steering、车重、MPC 误差和 solver 状态</td><td><span class="status backend">后端同周期给出</span></td></tr>
+        <tr><td>Safety Overlay</td><td><span class="mono">/pnc/safety_control</span>、<span class="mono">/pnc/safety_monitor</span></td><td>risk、制动/转向请求、目标障碍物和 d_min；前端用 risk_level &gt; 0 选红/橙色</td><td><span class="status backend">后端给 severity/reason，前端只映射颜色</span></td></tr>
+        <tr><td>StatusPanel</td><td>diagnosis、heartbeat、vehicle、map、localization、NN、EM、PNC、CPU、software error 等</td><td>topic 存在性、最近两条消息间隔、OBU/PBOX 布尔、CPU 90/98 阈值、错误数组计数和 pending 占位</td><td><span class="status backend">后端 diagnostic_summary</span></td></tr>
+        <tr><td>红绿灯/收费杆 3D</td><td>EM lanes + localization + TLR/TAN</td><td>前端匹配 lane、识别颜色/抬杆状态，并生成 anchors/state</td><td><span class="status backend">后端给带位置和有效期的对象 topic</span></td></tr>
+      </tbody></table>
+    </section>
+
+    <section><h2>二、当前逻辑为什么可能出错</h2><div class="grid"><div class="card"><span class="tag red">缺数据</span><h3>把“没有输入”当成业务状态</h3><p>StatusPanel 中 topic 不存在显示 pending，但 topic 存在且只收到一条消息时，很多 stream row 会显示 normal；这只能证明数据流出现过，不能证明模块健康。</p></div><div class="card"><span class="tag red">默认值</span><h3>0、false、旧值都有歧义</h3><p>字段缺失时部分调试文本使用 0/false；前车速度和统计会保留上一次有效值。使用者看不到“当前值不可用”。</p></div><div class="card"><span class="tag red">时间错配</span><h3>跨 topic 不一定是同一帧</h3><p>前端用 receiveTime、header timestamp 和回放 currentTime 混合判断新鲜度，无法证明定位、规划、控制和感知属于同一个算法周期。</p></div><div class="card"><span class="tag orange">规则漂移</span><h3>阈值和枚举重复维护</h3><p>CPU 90/98、THW 2.8、安全距离 10、planning error bitmask、枚举名称和风险颜色都可能与车端版本不一致。</p></div><div class="card"><span class="tag orange">选择错误</span><h3>依赖 ID/字段编码</h3><p>领航车选择依赖 PSM vehicle_pos 和 99990+pos-1 规则；规划限速依赖 planning lane_id 匹配 EM lanes；缺失时结果不可靠。</p></div><div class="card"><span class="tag orange">计算责任错位</span><h3>前端重算算法中间量</h3><p>前车轨迹偏差、障碍物决策距离、历史最大/均值都属于算法调试结果，应由实际算法上下文所在的车端生成。</p></div></div></section>
+
+    <section><h2>三、哪些内容应该后端直接给一个 Topic</h2><table><thead><tr><th>应该后端给出</th><th>原因</th><th>前端只保留</th></tr></thead><tbody><tr><td>同周期的跨 topic 组合</td><td>后端知道真实计算周期、输入是否完整、同步误差和算法上下文。</td><td>显示 source、timestamp、quality。</td></tr><tr><td>状态判定、阈值、风险等级</td><td>这是业务规则和安全语义，不是 UI 颜色规则。</td><td>severity → 颜色/icon 的配置映射。</td></tr><tr><td>前车选择、轨迹偏差、限速、障碍物目标距离</td><td>依赖 ID 规则、坐标系、规划器参数和历史窗口。</td><td>展示结果和计算版本。</td></tr><tr><td>进程/磁盘/启动/抑制/MRC 健康</td><td>前端通常拿不到进程内部、硬件和任务状态。</td><td>按 check 显示状态、原因、缺失依赖。</td></tr><tr><td>红绿灯/收费杆空间对象</td><td>3D 需要位置、lane、置信度、有效期，而非只显示颜色字符串。</td><td>渲染对象、隐藏过期对象。</td></tr></tbody></table></section>
+
+    <section id="backend"><h2>四、建议的 Topic 形态</h2><div class="two"><div class="box"><span class="tag green">Overlay</span><h3><span class="mono">/vehicle/debug_overlay</span></h3><p>一个消息按 group 包含 localization、planning、control、safety、lead_vehicle。每个 value 保留 typed raw value 和 display value，并携带状态。</p><div class="code">DebugOverlay
+  schema_version
+  calculation_version
+  computed_at
+  overall_quality
+  missing_inputs[]
+  groups[]
+    id / title
+    values[]
+      key / label
+      raw_value / display_value / unit
+      enum_name / severity / valid
+      invalid_reason
+      source_topics[] / source_timestamps[]
+      icon_key</div></div><div class="box"><span class="tag green">诊断</span><h3><span class="mono">/vehicle/diagnostic_summary</span></h3><p>一个消息包含 StatusPanel 所需的所有 checks。也可以复用标准 <span class="mono">/diagnostics</span>，但需要补充车辆特有的依赖、缺失原因、版本和有效期。</p><div class="code">VehicleDiagnosticSummary
+  schema_version / overall_status
+  checks[]
+    id / section / label
+    status: NORMAL | WARNING | FAULT
+            PENDING | STALE | UNKNOWN
+    value / unit / reason
+    source_topics[] / source_timestamps[]
+    dependencies[] / valid
+    stale_after_ms / calculation_version</div></div></div>
+      <div class="callout orange"><b>不要只返回一段最终字符串。</b>最少也要保留 typed raw value、status、valid、reason、source 和 version。这样前端可以按用户个性化字段、语言、单位、icon 和布局显示，也可以在 Raw/详情中核对后端为什么判定该状态。</div>
+      <h3>红绿灯和收费杆的空间对象</h3><div class="box"><span class="mono">/vehicle/traffic_control_state</span> 可以提供 <span class="mono">traffic_lights[]</span> 和 <span class="mono">toll_gates[]</span>：id、position、lane_id、color/visible/raised、confidence、valid_until、source。3D 只渲染这些对象，Overlay 读取同一对象状态，不再自己匹配四个原始 topic。</div>
+    </section>
+
+    <section><h2>五、迁移后的职责</h2><div class="grid"><div class="card"><span class="tag green">车端 / 后端</span><h3>计算并声明事实</h3><p>同步输入、选择车辆、计算偏差、应用阈值和状态机、解释枚举、标明缺失依赖，并把新 topic 与原始录制一起写入文件。</p></div><div class="card"><span class="tag frontend">前端</span><h3>展示和个性化</h3><p>订阅 topic、过滤 section/check、格式化单位和时区、把 severity/icon_key 映射到 UI、显示来源和版本。</p></div><div class="card"><span class="tag orange">云端</span><h3>保存和追溯</h3><p>保存 topic、schema、车辆软件、任务和计算版本；旧录制离线补算时明确标记 computed_by=cloud 和输入完整性。</p></div></div><div class="callout green"><b>前端没有诊断 topic 时应该怎么显示：</b>明确显示“诊断数据未提供 / 无法判定”，而不是从普通业务 topic 的存在性推断正常。</div></section>
+
+    <section id="migration"><h2>六、建议迁移顺序</h2><table><thead><tr><th>阶段</th><th>做什么</th><th>验收重点</th></tr></thead><tbody><tr><td>1. 定义契约</td><td>定义 DebugOverlay、DiagnosticSummary、traffic control object 的 schema、状态、来源和版本。</td><td>缺失、过期、schema 不兼容都有明确状态，不用默认值冒充正常。</td></tr><tr><td>2. 车端并行发布</td><td>不删除原始 topic，同时发布新 topic，并随录制写入 MCAP/EBAG/DB3。</td><td>完整录包和缺 topic 录包都能还原状态。</td></tr><tr><td>3. 前端并行对照</td><td>新增直接展示 Panel，和当前 legacy Overlay/StatusPanel 并排。</td><td>数值、时间、来源、缺失原因和状态一致。</td></tr><tr><td>4. 收敛前端</td><td>legacy 别名只保留兼容读取，不再增加新的跨 topic 规则。</td><td>前端不再做 lead vehicle 选择、轨迹统计、限速匹配、错误码解释。</td></tr><tr><td>5. 删除推断</td><td>移除 topic 存在即正常、默认 0/false、旧值回退和硬编码阈值。</td><td>没有诊断数据时只能显示不可判定。</td></tr></tbody></table></section>
+
+    <section><h2>七、最终判断标准</h2><div class="callout blue"><b>需要回答“车辆现在是否真的处于某状态”“算法为什么做了这个决策”“这个数值是否与另一 topic 属于同一周期”</b>，就应由车端/后端直接提供。</div><div class="callout green"><b>只需要回答“已有 topic 的哪个字段放在哪里、用什么颜色和 icon 显示”</b>，才适合留在前端配置化。</div></section>
+  </main>
+  <footer><div class="wrap">返回 <a href="./index.html">总览首页</a>　·　查看 <a href="./architecture.html">当前架构</a>　·　查看 <a href="./project-change-inventory.html">项目改动台账</a></div></footer>
+</body>
+</html>

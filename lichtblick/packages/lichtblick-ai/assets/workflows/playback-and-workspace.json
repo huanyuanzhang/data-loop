@@ -1,0 +1,38 @@
+{
+  "vars": {
+    "seekTime": 12.5,
+    "playbackSpeed": 2,
+    "sidebarSide": "left",
+    "sidebarItem": "layouts"
+  },
+  "steps": [
+    {
+      "label": "playback-status",
+      "command": "playback status",
+      "continueOnError": true
+    },
+    {
+      "label": "pause",
+      "command": "playback pause",
+      "continueOnError": true
+    },
+    {
+      "label": "seek",
+      "command": "playback seek",
+      "args": ["$vars[seekTime]"],
+      "continueOnError": true
+    },
+    {
+      "label": "set-speed",
+      "command": "playback speed",
+      "args": ["$vars[playbackSpeed]"],
+      "continueOnError": true
+    },
+    {
+      "label": "open-layouts",
+      "command": "workspace sidebar",
+      "args": ["$vars[sidebarSide]", { "open": true, "item": "$vars[sidebarItem]" }],
+      "continueOnError": true
+    }
+  ]
+}

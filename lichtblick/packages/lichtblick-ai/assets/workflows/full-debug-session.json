@@ -1,0 +1,125 @@
+{
+  "vars": {
+    "sourceId": "rosbridge-websocket",
+    "sourceParams": {
+      "url": "ws://localhost:9090"
+    },
+    "topic": "/pnc/control.speed",
+    "panelType": "",
+    "panelConfig": {},
+    "panelSettingPath": ["general", "showLegend"],
+    "panelSettingValue": true,
+    "panelSettingInput": "toggle",
+    "seekTime": 12.5,
+    "playbackSpeed": 1,
+    "sidebarSide": "left",
+    "sidebarItem": "layouts"
+  },
+  "steps": [
+    {
+      "id": "health",
+      "label": "health",
+      "command": "doctor"
+    },
+    {
+      "id": "sourceStatusBefore",
+      "label": "source-status-before",
+      "command": "source status",
+      "continueOnError": true
+    },
+    {
+      "id": "connectSource",
+      "label": "connect-source",
+      "command": "source connect",
+      "args": ["$vars[sourceId]", "$vars[sourceParams]"],
+      "continueOnError": true
+    },
+    {
+      "id": "sourceStatusAfter",
+      "label": "source-status-after",
+      "command": "source status",
+      "retryCount": 5,
+      "delayMs": 500,
+      "expect": {
+        "path": "ok",
+        "equals": true
+      },
+      "continueOnError": true
+    },
+    {
+      "id": "topicInfo",
+      "label": "describe-topic",
+      "command": "topic describe",
+      "args": ["$vars[topic]"]
+    },
+    {
+      "id": "createdPanel",
+      "label": "create-panel",
+      "command": "panel create-for-topic",
+      "args": ["$vars[topic]", "$vars[panelType]", "$vars[panelConfig]"]
+    },
+    {
+      "id": "selectPanel",
+      "label": "select-created-panel",
+      "command": "panel select",
+      "args": ["$steps[createdPanel].result.data.panelId"]
+    },
+    {
+      "id": "describePanel",
+      "label": "describe-created-panel",
+      "command": "panel describe",
+      "args": ["$steps[createdPanel].result.data.panelId"]
+    },
+    {
+      "id": "setPanelSetting",
+      "label": "set-panel-setting",
+      "command": "panel settings-set",
+      "args": [
+        "$steps[createdPanel].result.data.panelId",
+        "$vars[panelSettingPath]",
+        "$vars[panelSettingValue]",
+        "$vars[panelSettingInput]"
+      ],
+      "continueOnError": true
+    },
+    {
+      "id": "pausePlayback",
+      "label": "pause-playback",
+      "command": "playback pause",
+      "continueOnError": true
+    },
+    {
+      "id": "seekPlayback",
+      "label": "seek-playback",
+      "command": "playback seek",
+      "args": ["$vars[seekTime]"],
+      "continueOnError": true
+    },
+    {
+      "id": "setSpeed",
+      "label": "set-playback-speed",
+      "command": "playback speed",
+      "args": ["$vars[playbackSpeed]"],
+      "continueOnError": true
+    },
+    {
+      "id": "openPanelSettings",
+      "label": "open-panel-settings",
+      "command": "workspace open-panel-settings",
+      "continueOnError": true
+    },
+    {
+      "id": "openSidebar",
+      "label": "open-sidebar",
+      "command": "workspace sidebar",
+      "args": ["$vars[sidebarSide]", { "open": true, "item": "$vars[sidebarItem]" }],
+      "continueOnError": true
+    },
+    {
+      "id": "finalStatus",
+      "label": "final-status",
+      "command": "status",
+      "continueOnError": true
+    }
+  ]
+}

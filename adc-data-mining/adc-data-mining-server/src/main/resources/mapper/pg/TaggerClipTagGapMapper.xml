@@ -1,0 +1,383 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.TaggerClipTagGapMapper">
+
+    <sql id="allColumns">
+        id, clip_no, tagger_id, gap_type, target_version, source_type, clip_created_at,
+        task_id, last_task_id, created_at, updated_at
+    </sql>
+
+    <!-- 事件驱动写入 MISSING：ON CONFLICT DO NOTHING 保证重复事件幂等（§5.3），task_id 初始 NULL；
+         UK 含 target_version（D-06/§5.4），同版本重复去重，ACTIVE 变化则新增版本行 -->
+    <insert id="insertIgnore" parameterType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagGapDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tagger_clip_tag_gap
+            (clip_no, tagger_id, gap_type, target_version, source_type, clip_created_at, task_id)
+        VALUES
+            (#{clipNo}, #{taggerId}, #{gapType}, #{targetVersion}, #{sourceType}, #{clipCreatedAt}, NULL)
+        ON CONFLICT (clip_no, tagger_id, target_version) DO NOTHING
+    </insert>
+
+    <!-- 页级批量幂等写入（对账 / 条件导入）：RETURNING 只返回真正插入的行，调用方据此区分新增与 UK 冲突并取新行 id。
+         不用 useGeneratedKeys：冲突行无主键返回，MyBatis 按序回填会错位。insert 标签无法承载结果集，
+         故用 select 执行 INSERT ... RETURNING（同 MiningTaskResultMapper.insertIgnoreReturning），
+         flushCache=true 强制每次真实执行；语句内同 UK 重复行须由调用方先去重 -->
+    <select id="insertIgnoreReturning" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagGapDO"
+            flushCache="true">
+        INSERT INTO tagger_clip_tag_gap
+            (clip_no, tagger_id, gap_type, target_version, source_type, clip_created_at, task_id)
+        VALUES
+        <foreach item="g" collection="gaps" separator=",">
+            (#{g.clipNo}, #{g.taggerId}, #{g.gapType}, #{g.targetVersion}, #{g.sourceType}, #{g.clipCreatedAt}, NULL)
+        </foreach>
+        ON CONFLICT (clip_no, tagger_id, target_version) DO NOTHING
+        RETURNING id, clip_no, tagger_id, target_version
+    </select>
+
+    <!-- CAS 原子认领（§4.4）：task_id IS NULL → 实例 id；
+         EXISTS 校验实例仍为 READY（攒批中）才允许标记归入（§5.3 归入与触发并发防护） -->
+    <update id="claim">
+        UPDATE tagger_clip_tag_gap
+        SET task_id = #{taskId}, updated_at = NOW()
+        WHERE clip_no = #{clipNo}
+          AND tagger_id = #{taggerId}
+          AND task_id IS NULL
+          AND EXISTS (SELECT 1 FROM tagger_tagging_task t
+                      WHERE t.id = #{taskId} AND t.status = 'READY')
+    </update>
+
+    <!-- 释放认领（发起前配置校验不通过：缺口不被消费，置回 NULL，D4） -->
+    <update id="release">
+        UPDATE tagger_clip_tag_gap
+        SET task_id = NULL, updated_at = NOW()
+        WHERE clip_no = #{clipNo}
+          AND tagger_id = #{taggerId}
+          AND task_id = #{taskId}
+    </update>
+
+    <select id="selectByTaskId" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagGapDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_clip_tag_gap
+        WHERE task_id = #{taskId}
+        ORDER BY clip_no, tagger_id
+    </select>
+
+    <select id="countByTaskId" resultType="long">
+        SELECT COUNT(DISTINCT clip_no) FROM tagger_clip_tag_gap WHERE task_id = #{taskId}
+    </select>
+
+    <select id="selectEarliestClaimedAt" resultType="java.time.LocalDateTime">
+        SELECT MIN(created_at) FROM tagger_clip_tag_gap WHERE task_id = #{taskId}
+    </select>
+
+    <!-- 超时 T 兜底触发扫描：READY 实例名下最早归入时间已超窗口 -->
+    <select id="selectTimeoutReadyTaskIds" resultType="long">
+        SELECT t.id
+        FROM tagger_tagging_task t
+        WHERE t.task_type = 'REALTIME'
+          AND t.status = 'READY'
+          AND EXISTS (SELECT 1 FROM tagger_clip_tag_gap g
+                      WHERE g.task_id = t.id
+                        AND g.created_at &lt; NOW() - make_interval(secs => #{windowSec}))
+        ORDER BY t.id
+        LIMIT #{limit}
+    </select>
+
+    <!-- 某 (clip, tagger) 全部缺口行（含各 target_version）：UK 三元后同 (clip, tagger) 可多行，消解须逐行按版本判定 -->
+    <select id="selectByClipNoAndTaggerId" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagGapDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_clip_tag_gap
+        WHERE clip_no = #{clipNo}
+          AND tagger_id = #{taggerId}
+        ORDER BY target_version, id
+    </select>
+
+    <!-- 闭环删行（按主键精确到版本行）：达成态已覆盖该行 target_version 才删（与账本入账同事务，§4.4 消解） -->
+    <delete id="deleteById">
+        DELETE FROM tagger_clip_tag_gap
+        WHERE id = #{id}
+    </delete>
+
+    <!-- 失败保留（按主键精确到版本行）：gap_type 置 FAILED（task_id 归集不变，§4.4） -->
+    <update id="markFailedById">
+        UPDATE tagger_clip_tag_gap
+        SET gap_type = 'FAILED', updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- ============ 补扫作业 D-04/D-05/D-06 ============ -->
+
+    <!-- 冻结分母上界（D-04）：创建时点某 (tagger, target_version) 无主缺口最大 id -->
+    <select id="selectMaxClaimableId" resultType="java.lang.Long">
+        SELECT MAX(id) FROM tagger_clip_tag_gap
+        WHERE tagger_id = #{taggerId}
+          AND target_version = #{targetVersion}
+          AND task_id IS NULL
+    </select>
+
+    <!-- 冻结分母下界（D-04）：创建时点某 (tagger, target_version) 无主缺口最小 id，作分段 seq_from（起点含） -->
+    <select id="selectMinClaimableId" resultType="java.lang.Long">
+        SELECT MIN(id) FROM tagger_clip_tag_gap
+        WHERE tagger_id = #{taggerId}
+          AND target_version = #{targetVersion}
+          AND task_id IS NULL
+    </select>
+
+    <!-- 游标扫描取批（D-04）：无主缺口 id ∈ (cursor, seqTo]，按 id 升序；
+         排除 FAILED 行——失败域由统一失败重跑（RETRY 调度轮按 gap_type='FAILED' 扫描）承接，
+         BACKFILL/RETAG 作业不再消费失败行，域边界清晰 -->
+    <select id="scanClaimableForJob" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagGapDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_clip_tag_gap
+        WHERE tagger_id = #{taggerId}
+          AND target_version = #{targetVersion}
+          AND task_id IS NULL
+          AND gap_type &lt;&gt; 'FAILED'
+          AND id &gt; #{cursor}
+          AND id &lt;= #{seqTo}
+        ORDER BY id
+        LIMIT #{limit}
+    </select>
+
+    <!-- 作业行 CAS 认领（D-04）：按 gap 主键，task_id IS NULL → 作业行 id -->
+    <update id="claimById">
+        UPDATE tagger_clip_tag_gap
+        SET task_id = #{taskId}, updated_at = NOW()
+        WHERE id = #{id}
+          AND task_id IS NULL
+    </update>
+
+    <!-- 结束/终态释放非在途未达成项（D-05 / §11.1）：task_id → NULL，保留 last_task_id；
+         在途（status 尝试态 DISPATCHED）不释放不移交 -->
+    <update id="releaseNonInflightByTask">
+        UPDATE tagger_clip_tag_gap g
+        SET task_id = NULL, last_task_id = #{taskId}, updated_at = NOW()
+        WHERE g.task_id = #{taskId}
+          AND NOT EXISTS (
+              SELECT 1 FROM tagger_clip_tag_status s
+              WHERE s.clip_no = g.clip_no AND s.tagger_id = g.tagger_id
+                AND s.attempt_status = 'DISPATCHED')
+    </update>
+
+    <!-- 版本落后批量终结（D-06 规则 4）：非在途未发起项置 FAILED + 释放执行权（保留 last_task_id）；
+         版本变更失败不进重试路径（落后行由统一失败重跑调度轮按版本不符批删承接） -->
+    <update id="batchMarkFailedNonInflightByTask">
+        UPDATE tagger_clip_tag_gap g
+        SET gap_type = 'FAILED', task_id = NULL, last_task_id = #{taskId}, updated_at = NOW()
+        WHERE g.task_id = #{taskId}
+          AND NOT EXISTS (
+              SELECT 1 FROM tagger_clip_tag_status s
+              WHERE s.clip_no = g.clip_no AND s.tagger_id = g.tagger_id
+                AND s.attempt_status = 'DISPATCHED')
+    </update>
+
+    <!-- 超时结算统一失败落域（D-04 / §8.4）：超时只是一类失败原因——释放在途已发起项（task_id → NULL、
+         保留 last_task_id 追溯）并直接置 FAILED，交由统一失败重跑（RETRY 调度轮）按 FAILED 域承接；
+         仅命中该 (clip, tagger) 当前有主（task_id 非空）的那一行 -->
+    <update id="markFailedByEntity">
+        UPDATE tagger_clip_tag_gap
+        SET gap_type = 'FAILED', task_id = NULL, last_task_id = task_id, updated_at = NOW()
+        WHERE clip_no = #{clipNo}
+          AND tagger_id = #{taggerId}
+          AND task_id IS NOT NULL
+    </update>
+
+    <!-- 定向移交原子认领（D-05）：将刚释放的行（task_id IS NULL, last_task_id = fromTaskId）
+         CAS 认领到接收方任务；接收方须 RUNNING/PAUSED（EXISTS 校验），保留 last_task_id 追溯 -->
+    <update id="claimReleasedByLastTask">
+        UPDATE tagger_clip_tag_gap
+        SET task_id = #{receiveTaskId}, updated_at = NOW()
+        WHERE task_id IS NULL
+          AND last_task_id = #{fromTaskId}
+          AND EXISTS (SELECT 1 FROM tagger_tagging_task t
+                      WHERE t.id = #{receiveTaskId}
+                        AND t.status IN ('RUNNING', 'PAUSED'))
+    </update>
+
+    <!-- ============ 增量对账导入 D-02 / D-03 ============ -->
+
+    <!-- 某 clip 全部缺口行（含各 target_version）：对账复核判定新增新版本行 / 无主多余行 -->
+    <select id="selectByClipNo" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagGapDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_clip_tag_gap
+        WHERE clip_no = #{clipNo}
+        ORDER BY tagger_id, target_version
+    </select>
+
+    <!-- 页级批查多 clip 全部缺口行（条件导入/对账按页复核）：调用方按 clip_no 分组，替代逐 clip N+1 -->
+    <select id="selectByClipNos" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagGapDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_clip_tag_gap
+        WHERE clip_no IN
+        <foreach item="cn" collection="clipNos" open="(" separator="," close=")">#{cn}</foreach>
+        ORDER BY tagger_id, target_version, id
+    </select>
+
+    <!-- 对账清理无主多余行（D-02 规则 5 / D-03）：仅删无主行，task_id IS NULL 兜底归属 / 在途保护 -->
+    <delete id="deleteOwnerlessById">
+        DELETE FROM tagger_clip_tag_gap
+        WHERE id = #{id}
+          AND task_id IS NULL
+    </delete>
+
+    <!-- ============ 统一失败重跑（RETRY 调度轮：版本不符删行 / 滞留释放 / FAILED 认领发起 + 人工处理） ============ -->
+    <!-- 滞留 FAILED = 无主，或挂在已终态任务上（REALTIME 实例收尾只置终态、不释放 gap 归属，
+         FAILED 行长期挂在已结束实例上）；且同 (clip, tagger) 无 DISPATCHED 在途（在途项不动） -->
+
+    <!-- 滞留 FAILED 统一谓词（别名 g） -->
+    <sql id="strandedFailedWhere">
+        g.gap_type = 'FAILED'
+        AND (g.task_id IS NULL
+             OR EXISTS (SELECT 1 FROM tagger_tagging_task t
+                        WHERE t.id = g.task_id
+                          AND t.status IN ('COMPLETED', 'COMPLETED_WITH_ERRORS', 'CLOSED')))
+        AND NOT EXISTS (SELECT 1 FROM tagger_clip_tag_status sd
+                        WHERE sd.clip_no = g.clip_no AND sd.tagger_id = g.tagger_id
+                          AND sd.attempt_status = 'DISPATCHED')
+    </sql>
+
+    <!-- 统一失败重跑扫描取批（每 tagger 每轮一页）：gap_type='FAILED' 且无主、版本=当前 ACTIVE、
+         非 DISPATCHED 在途、fail_count 未达上限（status 行缺失视为可重派），按 id 升序认领发起；
+         滞留行（挂终态任务）由调度轮前置的批量释放转为无主后进入本扫描 -->
+    <select id="scanFailedForRetry" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagGapDO">
+        SELECT g.id, g.clip_no, g.tagger_id, g.gap_type, g.target_version, g.source_type, g.clip_created_at,
+               g.task_id, g.last_task_id, g.created_at, g.updated_at
+        FROM tagger_clip_tag_gap g
+        LEFT JOIN tagger_clip_tag_status s
+          ON s.clip_no = g.clip_no AND s.tagger_id = g.tagger_id
+        WHERE g.gap_type = 'FAILED'
+          AND g.task_id IS NULL
+          AND g.tagger_id = #{taggerId}
+          AND g.target_version = #{targetVersion}
+          AND (s.attempt_status IS NULL OR s.attempt_status &lt;&gt; 'DISPATCHED')
+          AND (s.fail_count IS NULL OR s.fail_count &lt; #{maxFailCount})
+        ORDER BY g.id
+        LIMIT #{limit}
+    </select>
+
+    <!-- 人工分页：FAILED 行 join 最新态（fail_count/attempt_status/attempt_error_code）与归属任务态，id 倒序 -->
+    <sql id="failedGapPageColumns">
+        g.id, g.clip_no, g.tagger_id, g.gap_type, g.target_version, g.source_type, g.clip_created_at,
+        g.task_id, g.last_task_id, g.created_at, g.updated_at,
+        s.fail_count, s.attempt_status, s.attempt_error_code,
+        t.status AS task_status, t.task_type AS task_type
+    </sql>
+
+    <sql id="failedGapPageWhere">
+        g.gap_type = 'FAILED'
+        <if test="taggerId != null">
+          AND g.tagger_id = #{taggerId}
+        </if>
+        <if test="clipNo != null and clipNo != ''">
+          AND g.clip_no = #{clipNo}
+        </if>
+        <if test="targetVersion != null and targetVersion != ''">
+          AND g.target_version = #{targetVersion}
+        </if>
+        <if test="attemptStatus != null and attemptStatus != ''">
+          AND s.attempt_status = #{attemptStatus}
+        </if>
+        <if test="errorCode != null and errorCode != ''">
+          AND s.attempt_error_code = #{errorCode}
+        </if>
+    </sql>
+
+    <select id="pageFailedGaps" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerFailedGapRowDO">
+        SELECT <include refid="failedGapPageColumns"/>
+        FROM tagger_clip_tag_gap g
+        LEFT JOIN tagger_clip_tag_status s
+          ON s.clip_no = g.clip_no AND s.tagger_id = g.tagger_id
+        LEFT JOIN tagger_tagging_task t
+          ON t.id = g.task_id
+        WHERE <include refid="failedGapPageWhere"/>
+        ORDER BY g.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countFailedGaps" resultType="long">
+        SELECT COUNT(*)
+        FROM tagger_clip_tag_gap g
+        LEFT JOIN tagger_clip_tag_status s
+          ON s.clip_no = g.clip_no AND s.tagger_id = g.tagger_id
+        WHERE <include refid="failedGapPageWhere"/>
+    </select>
+
+    <!-- 人工操作守卫复核（批量，替代逐 id 单查）：ids join 最新态与归属任务态 -->
+    <select id="selectFailedGapDetails" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerFailedGapRowDO">
+        SELECT <include refid="failedGapPageColumns"/>
+        FROM tagger_clip_tag_gap g
+        LEFT JOIN tagger_clip_tag_status s
+          ON s.clip_no = g.clip_no AND s.tagger_id = g.tagger_id
+        LEFT JOIN tagger_tagging_task t
+          ON t.id = g.task_id
+        WHERE g.gap_type = 'FAILED'
+          AND g.id IN
+        <foreach item="gid" collection="ids" open="(" separator="," close=")">#{gid}</foreach>
+    </select>
+
+    <!-- 滞留 FAILED 按主键原子认领（人工重试 / 调度轮共用）：滞留谓词 CAS——无主或挂终态任务均可认领，
+         在途项拒认领；原归属保留 last_task_id 追溯 -->
+    <update id="claimStrandedById">
+        UPDATE tagger_clip_tag_gap g
+        SET task_id = #{taskId}, last_task_id = COALESCE(g.task_id, g.last_task_id), updated_at = NOW()
+        WHERE g.id = #{id}
+          AND <include refid="strandedFailedWhere"/>
+    </update>
+
+    <!-- 滞留 FAILED 按主键删除（人工删除守卫）：滞留谓词 CAS——在途 / 被活跃任务认领拒删；
+         status 行不动（fail_count 延续连续失败语义），删除后由数仓每日全量重刷按当前 ACTIVE 重新承接 -->
+    <delete id="deleteStrandedById">
+        DELETE FROM tagger_clip_tag_gap g
+        WHERE g.id = #{id}
+          AND <include refid="strandedFailedWhere"/>
+    </delete>
+
+    <!-- 滞留 FAILED 分组扫描：按 (tagger, target_version) 聚合；
+         held_count = 挂在终态任务上待释放的行数；eligible_count = fail_count 未达上限的可重派行数
+         （LEFT JOIN status，s.id IS NULL 视为可重派）；分组基数天然有界，排序 + limit 保证多轮确定性推进 -->
+    <select id="scanFailedGroups"
+            resultType="com.deepway.adc.datamini.service.dto.tagger.TaggerFailedGapGroupBO">
+        SELECT g.tagger_id AS tagger_id,
+               g.target_version AS target_version,
+               COUNT(*) AS failed_count,
+               COUNT(*) FILTER (WHERE g.task_id IS NOT NULL) AS held_count,
+               COUNT(*) FILTER (WHERE s.id IS NULL OR COALESCE(s.fail_count, 0) &lt; #{maxFailCount}) AS eligible_count
+        FROM tagger_clip_tag_gap g
+        LEFT JOIN tagger_clip_tag_status s
+          ON s.clip_no = g.clip_no AND s.tagger_id = g.tagger_id
+        WHERE <include refid="strandedFailedWhere"/>
+        <if test="taggerIds != null and taggerIds.size() > 0">
+          AND g.tagger_id IN
+          <foreach item="tid" collection="taggerIds" open="(" separator="," close=")">#{tid}</foreach>
+        </if>
+        GROUP BY g.tagger_id, g.target_version
+        ORDER BY g.tagger_id, g.target_version
+        LIMIT #{limit}
+    </select>
+
+    <!-- 版本不符分组无条件删行（单批限量，循环调用到清空）：滞留 FAILED 谓词 + 精确 (tagger, version)；
+         删除后由数仓每日全量重刷按当前 ACTIVE 重新生成缺口承接 -->
+    <delete id="batchDeleteStrandedFailed">
+        DELETE FROM tagger_clip_tag_gap
+        WHERE id IN (SELECT g.id FROM tagger_clip_tag_gap g
+                     WHERE g.tagger_id = #{taggerId}
+                       AND g.target_version = #{targetVersion}
+                       AND <include refid="strandedFailedWhere"/>
+                     LIMIT #{limit})
+    </delete>
+
+    <!-- 版本匹配分组释放执行权（单批限量，循环调用到清空）：挂在终态任务上的滞留 FAILED 行
+         task_id → NULL、原归属写入 last_task_id 追溯，转为无主后由统一失败重跑扫描认领发起 -->
+    <update id="batchReleaseStrandedFailed">
+        UPDATE tagger_clip_tag_gap
+        SET task_id = NULL, last_task_id = task_id, updated_at = NOW()
+        WHERE id IN (SELECT g.id FROM tagger_clip_tag_gap g
+                     WHERE g.tagger_id = #{taggerId}
+                       AND g.target_version = #{targetVersion}
+                       AND g.task_id IS NOT NULL
+                       AND <include refid="strandedFailedWhere"/>
+                     LIMIT #{limit})
+    </update>
+
+</mapper>

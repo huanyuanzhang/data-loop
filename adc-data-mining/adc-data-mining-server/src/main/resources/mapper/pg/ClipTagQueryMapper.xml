@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.ClipTagQueryMapper">
+
+    <resultMap id="ClipBase" type="com.deepway.adc.datamini.dal.dataobject.ClipDO">
+        <id property="id" column="id"/>
+        <id property="clipId" column="id"/>
+        <result property="clipNo" column="clip_no"/>
+        <result property="sourceType" column="source_type"/>
+        <result property="processStatus" column="process_status"/>
+        <result property="qualityStatus" column="quality_status"/>
+        <result property="lifecycleStatus" column="lifecycle_status"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <!-- G3 Clip 查询页（简化）：clip_no 精确 / source_type 精确 / 时间范围 -->
+    <select id="selectClipPage" resultMap="ClipBase">
+        SELECT id, clip_no, source_type, process_status, quality_status, lifecycle_status, create_time
+        FROM dm_clip
+        WHERE deleted = 0
+        <if test="clipNo != null and clipNo != ''">
+            AND clip_no = #{clipNo}
+        </if>
+        <if test="sourceType != null and sourceType != ''">
+            AND source_type = #{sourceType}
+        </if>
+        <if test="startTime != null">
+            AND create_time &gt;= #{startTime}
+        </if>
+        <if test="endTime != null">
+            AND create_time &lt;= #{endTime}
+        </if>
+        ORDER BY id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countClipPage" resultType="long">
+        SELECT COUNT(*)
+        FROM dm_clip
+        WHERE deleted = 0
+        <if test="clipNo != null and clipNo != ''">
+            AND clip_no = #{clipNo}
+        </if>
+        <if test="sourceType != null and sourceType != ''">
+            AND source_type = #{sourceType}
+        </if>
+        <if test="startTime != null">
+            AND create_time &gt;= #{startTime}
+        </if>
+        <if test="endTime != null">
+            AND create_time &lt;= #{endTime}
+        </if>
+    </select>
+
+    <!-- 判定引擎 / 缺口写入入口：按业务编号取单个 clip -->
+    <select id="selectClipByClipNo" resultMap="ClipBase">
+        SELECT id, clip_no, source_type, process_status, quality_status, lifecycle_status, create_time
+        FROM dm_clip
+        WHERE deleted = 0
+          AND clip_no = #{clipNo}
+        LIMIT 1
+    </select>
+
+</mapper>

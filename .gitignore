@@ -1,0 +1,17 @@
+# 依赖与构建产物
+node_modules/
+dist/
+target/
+__pycache__/
+*.pyc
+.venv/
+
+# 系统文件
+.DS_Store
+
+# 大数据文件（GitHub 单文件限制 100MB）
+lane-tag-2d/utils/lane_label_tool/down_origin/
+lane-tag-2d/pipeline_workspace/
+
+# 子项目 .git 备份
+.git-backup/

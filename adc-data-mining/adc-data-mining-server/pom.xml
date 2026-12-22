@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.deepway.adc</groupId>
+        <artifactId>adc-data-mining</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <groupId>com.deepway.adc.datamini</groupId>
+    <artifactId>adc-data-mining-server</artifactId>
+    <name>${project.artifactId}</name>
+    <description>数据挖掘服务</description>
+    <packaging>jar</packaging>
+
+    <dependencies>
+        <!-- 依赖服务 -->
+        <dependency>
+            <groupId>com.deepway.adc.datamini</groupId>
+            <artifactId>adc-data-mining-api</artifactId>
+            <version>${revision}</version>
+        </dependency>
+
+        <!-- Spring Boot -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-configuration-processor</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aop</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+
+        </dependency>
+
+        <dependency>
+            <groupId>com.deepway.adc</groupId>
+            <artifactId>adc-spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.deepway.adc</groupId>
+            <artifactId>adc-spring-boot-starter-biz-tenant</artifactId>
+        </dependency>
+        <!-- security starter 内部 rpc 为 optional，需显式引入 rpc starter：
+             提供 ApiErrorLogCommonApi / OAuth2TokenCommonApi 等 Feign 客户端 bean（
+             AdcApiLogRpcAutoConfiguration / AdcSecurityRpcAutoConfiguration 依赖 openfeign） -->
+        <dependency>
+            <groupId>com.deepway.adc</groupId>
+            <artifactId>adc-spring-boot-starter-rpc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.github.openfeign</groupId>
+            <artifactId>feign-okhttp</artifactId>
+        </dependency>
+
+        <!-- Registry 注册中心相关 -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
+        </dependency>
+
+        <!-- Config 配置中心相关 -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+        </dependency>
+
+        <!-- MyBatis-Plus（adc 封装）：pg 主数据源用 MP，SelectDB 侧仍是纯 MyBatis 的 SqlSessionFactoryBean。
+             排除 dynamic-datasource（本项目自建双数据源，且 AdcMybatisAutoConfiguration 的 keyGenerator
+             依赖 spring.datasource.dynamic.primary 推断库类型，无该配置会启动 NPE，已在 yaml 排除该自动配置）；
+             排除 mybatis-plus-join（未使用）；排除 mysql-connector-j（下面已直接声明供 SelectDB 用）。
+             easy-trans 必须保留：BaseDO 实现了 TransPojo。 -->
+        <dependency>
+            <groupId>com.deepway.adc</groupId>
+            <artifactId>adc-spring-boot-starter-mybatis</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.baomidou</groupId>
+                    <artifactId>dynamic-datasource-spring-boot3-starter</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.github.yulichang</groupId>
+                    <artifactId>mybatis-plus-join-boot-starter</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.mysql</groupId>
+                    <artifactId>mysql-connector-j</artifactId>
+                </exclusion>
+                <!-- easy-trans 只保留 easy-trans-anno（BaseDO 的 TransPojo 在 anno 里，
+                     且已由 adc-framework-common 直接带入）。这两个 starter 的自动配置
+                     TransServiceConfig / EasyTransMybatisPlusConfig 不受 AdcTranslateAutoConfiguration
+                     排除的影响，会无条件注册 RestTemplate、TransProxyController 等 bean，
+                     而 TransServiceConfig 只有 is-enable-redis 一个条件开关，关不掉本体。 -->
+                <exclusion>
+                    <groupId>com.fhs-opensource</groupId>
+                    <artifactId>easy-trans-spring-boot-starter</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.fhs-opensource</groupId>
+                    <artifactId>easy-trans-mybatis-plus-extend</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- Database Drivers -->
+        <!-- postgresql 不能是 runtime：PostgreSqlJsonbTypeHandler 编译期直接用 org.postgresql.util.PGobject -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Druid Connection Pool (for SelectDB) -->
+<!--        <dependency>-->
+<!--            <groupId>com.alibaba</groupId>-->
+<!--            <artifactId>druid</artifactId>-->
+<!--            <version>1.2.24</version>-->
+<!--        </dependency>-->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>druid-spring-boot-3-starter</artifactId>
+        </dependency>
+
+        <!-- Lombok -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>${lombok.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- MapStruct -->
+        <dependency>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct</artifactId>
+            <version>${mapstruct.version}</version>
+        </dependency>
+
+        <!-- Jackson -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.datatype</groupId>
+            <artifactId>jackson-datatype-jsr310</artifactId>
+        </dependency>
+
+        <!-- Structured Logging -->
+        <dependency>
+            <groupId>net.logstash.logback</groupId>
+            <artifactId>logstash-logback-encoder</artifactId>
+            <version>8.0</version>
+        </dependency>
+
+        <!-- Micrometer / Prometheus -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+
+        <!-- Test -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- 公司 BOM (adc-dependencies) 排除了 mockito-core（意图用 mockito-inline 替代但未补回），
+             此处显式补回，否则单元测试无法使用 Mockito -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.deepway.adc</groupId>
+            <artifactId>adc-framework-common</artifactId>
+        </dependency>
+
+        <!-- Redisson 分布式锁 -->
+        <dependency>
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson-spring-boot-starter</artifactId>
+        </dependency>
+
+        <!-- RocketMQ v5（挖掘任务链式驱动；公司 BOM 未管理该构件，显式版本号，本地 .m2 已有 2.3.6） -->
+        <dependency>
+            <groupId>org.apache.rocketmq</groupId>
+            <artifactId>rocketmq-v5-client-spring-boot-starter</artifactId>
+            <version>2.3.6</version>
+        </dependency>
+
+        <!-- 流水线平台OpenFeign客户端 -->
+        <dependency>
+            <groupId>com.deepway</groupId>
+            <artifactId>pipeline-platform-client</artifactId>
+            <version>0.0.2-SNAPSHOT</version>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+        <!-- 设置构建的 jar 包名 -->
+        <finalName>${project.artifactId}</finalName>
+        <plugins>
+            <!-- Spring Boot 打包插件 -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>${spring.boot.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

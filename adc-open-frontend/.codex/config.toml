@@ -1,0 +1,6 @@
+[mcp_servers.apifox-new-mcp]
+url = "https://api.apifox.com/mcp"
+bearer_token_env_var = "APIFOX_ACCESS_TOKEN"
+
+[mcp_servers.apifox-new-mcp.http_headers]
+X-Apifox-Api-Version = "2025-09-01"

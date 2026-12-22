@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.system.dal.mapper.open.AppServiceGroupMapper">
+
+    <!-- 复活已撤销的授权：绕过 @TableLogic 自动追加的 deleted=0，才能命中已撤销的行 -->
+    <!-- 手写 SQL 同时绕过了 DefaultDBFieldHandler，updater 必须由调用方显式传入；
+         取不到登录用户时跳过，与框架 handler 的填充语义保持一致 -->
+    <update id="revive">
+        UPDATE system_open_app_service_group
+        SET deleted     = 0,
+            expire_at   = #{expireAt,jdbcType=TIMESTAMP},
+            update_time = CURRENT_TIMESTAMP
+            <if test="updater != null">, updater = #{updater}</if>
+        WHERE app_id = #{appId}
+          AND group_id = #{groupId}
+    </update>
+
+</mapper>

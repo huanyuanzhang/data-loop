@@ -1,0 +1,4 @@
+[submodule "vendor/pipeline-platform"]
+	path = vendor/pipeline-platform
+	url = https://gitcode.deepway-inc.com/data-closed-loop/backend/pipeline-platform.git
+	branch = release

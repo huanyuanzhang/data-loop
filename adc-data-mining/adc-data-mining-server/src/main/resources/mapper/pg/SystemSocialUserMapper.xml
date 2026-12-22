@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.SystemSocialUserMapper">
+
+    <!-- 按主键查 openid（钉钉场景即钉钉 userId） -->
+    <select id="selectOpenidById" resultType="string">
+        SELECT openid
+        FROM system_social_user
+        WHERE id = #{id}
+          AND deleted = 0
+    </select>
+
+</mapper>

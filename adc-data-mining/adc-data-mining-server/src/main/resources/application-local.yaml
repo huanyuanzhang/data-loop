@@ -1,0 +1,23 @@
+--- #################### 注册中心 + 配置中心相关配置 ####################
+
+spring:
+  cloud:
+    nacos:
+      server-addr: 127.0.0.1:8848 # Nacos 服务器地址
+      username: nacos
+      password: nacos
+      discovery:
+        enabled: false # 本地环境不启用 Nacos 服务发现
+        namespace: 427
+        group: DEFAULT_GROUP
+        metadata:
+          version: 1.0.0
+      config:
+        enabled: false # 本地环境不启用 Nacos 配置中心
+        namespace: 427
+        group: DEFAULT_GROUP
+
+# 日志文件配置
+logging:
+  level:
+    com.deepway.adc.datamini: DEBUG

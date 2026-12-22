@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
+// SPDX-License-Identifier: MPL-2.0
+
+import { SvgIconProps } from "@mui/material";
+
+import { PanelSettings } from "@lichtblick/suite";
+import { MessagePipelineContext } from "@lichtblick/suite-base/components/MessagePipeline";
+import { ImmutableSettingsTree } from "@lichtblick/suite-base/context/PanelStateContext";
+
+/** ExtensionSettings 设置 */
+export type ExtensionSettings = Record<string, Record<string, PanelSettings<unknown>>>;
+
+/** BuildSettingsTreeProps 属性类型 */
+export type BuildSettingsTreeProps = {
+  config: Record<string, unknown> | undefined;
+  extensionSettings: ExtensionSettings;
+  messagePipelineState: () => MessagePipelineContext;
+  panelType: string | undefined;
+  settingsTree: ImmutableSettingsTree | undefined;
+};
+
+/** ActionMenuProps 属性类型 */
+export type ActionMenuProps = {
+  allowShare: boolean;
+  onReset: () => void;
+  onShare: () => void;
+  fontSize?: SvgIconProps["fontSize"];
+};

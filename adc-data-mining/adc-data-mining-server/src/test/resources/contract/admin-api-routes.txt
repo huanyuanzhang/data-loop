@@ -1,0 +1,95 @@
+DELETE /admin-api/mining/quick/conditions/delete/{id}  [path=id]  ->  CommonResult<Boolean>
+GET /admin-api/mining/clips/getOne/byNo  [query=clipNo]  ->  CommonResult<ClipRespVO>
+GET /admin-api/mining/clips/tagSummary/batchByNo  [query=clipNos]  ->  CommonResult<List<ClipTagSummaryRespVO>>
+GET /admin-api/mining/clips/tagSummary/byFullGroupKey  [query=clipNo]  ->  CommonResult<ClipTagSummaryFullGroupRespVO>
+GET /admin-api/mining/clips/tagSummary/byNo  [query=clipNo]  ->  CommonResult<ClipTagSummaryRespVO>
+GET /admin-api/mining/clips/tagSummary/frames  [query=clipNo query=firstFrameNo query=lastFrameNo query=level query=resultSource query=tagCode query=tagValue(optional)]  ->  CommonResult<ClipTagFramesRespVO>
+GET /admin-api/mining/clips/tagSummary/quality/byNo  [query=clipNo]  ->  CommonResult<ClipTagSummaryRespVO>
+GET /admin-api/mining/clips/tagSummary/targetFrames  [query=clipNo query=targetId]  ->  CommonResult<ClipTargetFramesRespVO>
+GET /admin-api/mining/clips/tagSummary/targets  [query=clipNo]  ->  CommonResult<ClipTargetListRespVO>
+GET /admin-api/mining/conditions/share/{shareId}  [path=shareId]  ->  CommonResult<ShareConditionReqVO>
+GET /admin-api/mining/miningTask/get/clips  [query=id query=pageNum(default 1) query=pageSize(default 20) query=roundNo(optional)]  ->  CommonResult<MiningTaskClipPageRespVO>
+GET /admin-api/mining/miningTask/get/detail  [query=id]  ->  CommonResult<MiningTaskDetailRespVO>
+GET /admin-api/mining/miningTask/get/latestRound  [query=id query=roundNo(optional)]  ->  CommonResult<MiningTaskLatestRoundRespVO>
+GET /admin-api/mining/miningTask/page  [query=creator(optional) query=keyword(optional) query=pageNum(default 1) query=pageSize(default 20) query=status(optional)]  ->  CommonResult<MiningTaskListRespVO>
+GET /admin-api/mining/quick/conditions/getList  []  ->  CommonResult<List<QuickConditionRespVO>>
+GET /admin-api/mining/tag-modify/page  []  ->  CommonResult<PageResult<TagModifyRecordRespVO>>
+GET /admin-api/mining/tag-result/result-source/list  []  ->  CommonResult<List<TagResultSourceSimpleRespVO>>
+GET /admin-api/mining/tag-tree/current-change  []  ->  CommonResult<TagTreeCurrentChangeRespVO>
+GET /admin-api/mining/tag-tree/published  []  ->  CommonResult<TagTreeRespVO>
+GET /admin-api/mining/tag-tree/published/progress  []  ->  CommonResult<TagTreeRespVO>
+GET /admin-api/mining/tag-version/detail  [query=versionCode]  ->  CommonResult<TagVersionDetailRespVO>
+GET /admin-api/mining/tagger/get  [query=id]  ->  CommonResult<TaggerRespVO>
+GET /admin-api/mining/tagger/get/detail  [query=id]  ->  CommonResult<TaggerDetailRespVO>
+GET /admin-api/mining/tagger/page  [query=keyword(optional) query=pageNum(default 1) query=pageSize(default 20) query=status(optional) query=tagCode(optional) query=tagValue(optional)]  ->  CommonResult<TaggerPageRespVO>
+GET /admin-api/mining/tagger/pipeline/metadata  []  ->  CommonResult<TaggerPipelineMetadataRespVO>
+GET /admin-api/mining/taggerBackfillTask/detail  [query=id]  ->  CommonResult<TaggerBackfillTaskRespVO>
+GET /admin-api/mining/taggerBackfillTask/page  [query=pageNum(default 1) query=pageSize(default 20) query=status(optional) query=taggerId(optional) query=targetVersion(optional) query=taskType(optional)]  ->  CommonResult<TaggerBackfillTaskPageRespVO>
+GET /admin-api/mining/taggerBackfillTask/progress  [query=id]  ->  CommonResult<TaggerBackfillProgressRespVO>
+GET /admin-api/mining/taggerCallbackRecord/page  [query=clipNo(optional) query=errorMessage(optional) query=pageNum(default 1) query=pageSize(default 20) query=taggerCode(optional)]  ->  CommonResult<TaggerCallbackRecordPageRespVO>
+GET /admin-api/mining/taggerClip/get/detail  [query=clipNo query=historyLimit(default 50)]  ->  CommonResult<TaggerClipDetailRespVO>
+GET /admin-api/mining/taggerClip/status/page  [query=attemptStatus(optional) query=clipNo(optional) query=pageNum(default 1) query=pageSize(default 20) query=taggerId(optional)]  ->  CommonResult<TaggerClipStatusPageRespVO>
+GET /admin-api/mining/taggerCoverage/detail  [query=taggerId]  ->  CommonResult<TaggerCoverageRespVO>
+GET /admin-api/mining/taggerFailedGap/page  [query=attemptStatus(optional) query=clipNo(optional) query=errorCode(optional) query=pageNum(default 1) query=pageSize(default 20) query=taggerCode(optional) query=targetVersion(optional)]  ->  CommonResult<TaggerFailedGapPageRespVO>
+GET /admin-api/mining/taggerPendingEvent/quarantined/list  [query=limit(default 100)]  ->  CommonResult<List<TaggerPendingEventRespVO>>
+GET /admin-api/mining/taggerRequirement/resolve  [query=clipNo]  ->  CommonResult<RequirementResolveRespVO>
+GET /admin-api/mining/taggerScope/list  [query=taggerId]  ->  CommonResult<List<TaggerScopeRespVO>>
+GET /admin-api/mining/taggerTag/list  [query=taggerCode]  ->  CommonResult<List<TaggerTagRespVO>>
+GET /admin-api/mining/taggerTag/tagged-tags  []  ->  CommonResult<List<TaggerTagValueTreeNodeRespVO>>
+GET /admin-api/mining/taggerTag/untagged-tags  []  ->  CommonResult<List<TaggerTagValueTreeNodeRespVO>>
+GET /admin-api/mining/taggerVersion/get/active  [query=taggerId]  ->  CommonResult<TaggerVersionRespVO>
+GET /admin-api/mining/taggerVersion/list  [query=taggerId]  ->  CommonResult<List<TaggerVersionRespVO>>
+POST /admin-api/mining/clips/clipNoList  [body=ClipQueryConditionReqVO@Valid]  ->  CommonResult<ClipNoListRespVO>
+POST /admin-api/mining/clips/distribution/all  [body=DistributionReqVO@Valid]  ->  CommonResult<AllDistributionRespVO>
+POST /admin-api/mining/clips/distribution/quality  [body=DistributionReqVO@Valid]  ->  CommonResult<QualityDistributionRespVO>
+POST /admin-api/mining/clips/distribution/tags  [body=DistributionReqVO@Valid]  ->  CommonResult<TagDistributionRespVO>
+POST /admin-api/mining/clips/distribution/time  [body=DistributionReqVO@Valid]  ->  CommonResult<TimeDistributionRespVO>
+POST /admin-api/mining/clips/query  [body=ClipQueryReqVO@Valid]  ->  CommonResult<ClipQueryRespVO>
+POST /admin-api/mining/clips/statistics  [body=ClipQueryConditionReqVO@Valid]  ->  CommonResult<ClipStatisticsRespVO>
+POST /admin-api/mining/clips/tagHitFrameRange  [body=TagFrameRangeReqVO@Valid]  ->  CommonResult<List<TagFrameRangeRespVO>>
+POST /admin-api/mining/clips/tagResults/by/clipNos/tagCode  [body=ClipTagResultQueryReqVO@Valid]  ->  CommonResult<List<ClipTagResultsRespVO>>
+POST /admin-api/mining/conditions/share  [body=ShareConditionReqVO]  ->  CommonResult<Map<String, String>>
+POST /admin-api/mining/miningTask/create  [body=MiningTaskCreateReqVO@Valid]  ->  CommonResult<MiningTaskDetailRespVO>
+POST /admin-api/mining/miningTask/rerun  [query=id]  ->  CommonResult<MiningTaskRespVO>
+POST /admin-api/mining/quick/conditions/save  [body=QuickConditionSaveReqVO@Valid]  ->  CommonResult<Long>
+POST /admin-api/mining/tag-category/change-status  [body=TagCategoryStatusReqVO@Valid]  ->  CommonResult<Boolean>
+POST /admin-api/mining/tag-category/delete  [query=categoryCode]  ->  CommonResult<Boolean>
+POST /admin-api/mining/tag-category/save  [body=TagCategorySaveReqVO@Valid]  ->  CommonResult<String>
+POST /admin-api/mining/tag-definition/delete  [query=tagCode]  ->  CommonResult<Boolean>
+POST /admin-api/mining/tag-definition/save  [body=TagDefinitionSaveReqVO@Valid]  ->  CommonResult<String>
+POST /admin-api/mining/tag-modify/submit  [body=TagModifySubmitReqVO@Valid]  ->  CommonResult<List<TagModifyRecordRespVO>>
+POST /admin-api/mining/tag-result/create  [body=TagResultBatchSaveReqVO@Valid]  ->  CommonResult<Void>
+POST /admin-api/mining/tag-result/page  [body=TagResultPageReqVO@Valid]  ->  CommonResult<TagResultPageRespVO>
+POST /admin-api/mining/tag-tree/nodes  [body=TagTreeNodeQueryReqVO@Valid]  ->  CommonResult<TagTreeNodeListRespVO>
+POST /admin-api/mining/tag-tree/tags/page  [body=TagTreeTagPageReqVO@Valid]  ->  CommonResult<PageResult<TagTreeTagRespVO>>
+POST /admin-api/mining/tag-version/page  [body=TagVersionPageReqVO@Valid]  ->  CommonResult<PageResult<TagVersionRespVO>>
+POST /admin-api/mining/tag-version/review  [body=TagVersionReviewReqVO@Valid]  ->  CommonResult<Boolean>
+POST /admin-api/mining/tag-version/rollback  [body=TagVersionRollbackReqVO@Valid]  ->  CommonResult<TagVersionRespVO>
+POST /admin-api/mining/tag-version/submit-review  [query=versionCode]  ->  CommonResult<Boolean>
+POST /admin-api/mining/tagger/bind  [query=id query=pipelineId(optional)]  ->  CommonResult<Boolean>
+POST /admin-api/mining/tagger/create/full  [body=TaggerFullCreateReqVO@Valid]  ->  CommonResult<TaggerDetailRespVO>
+POST /admin-api/mining/tagger/offline  [query=id]  ->  CommonResult<Boolean>
+POST /admin-api/mining/tagger/online  [query=id]  ->  CommonResult<Boolean>
+POST /admin-api/mining/tagger/update  [body=TaggerUpdateReqVO@Valid]  ->  CommonResult<Boolean>
+POST /admin-api/mining/taggerBackfillTask/close  [query=id query=receiveTaskId(optional)]  ->  CommonResult<Boolean>
+POST /admin-api/mining/taggerBackfillTask/create  [body=TaggerBackfillTaskCreateReqVO]  ->  CommonResult<Long>
+POST /admin-api/mining/taggerBackfillTask/pause  [query=id]  ->  CommonResult<Boolean>
+POST /admin-api/mining/taggerBackfillTask/resume  [query=id]  ->  CommonResult<Boolean>
+POST /admin-api/mining/taggerClip/callBack  [body=PipelineCallbackMessage]  ->  void
+POST /admin-api/mining/taggerClip/replayClipCreated  [query=clipNo]  ->  CommonResult<Boolean>
+POST /admin-api/mining/taggerCoverage/import  [body=TaggerCoverageImportReqVO]  ->  CommonResult<Integer>
+POST /admin-api/mining/taggerFailedGap/delete  [body=TaggerFailedGapDeleteReqVO@Valid]  ->  CommonResult<Integer>
+POST /admin-api/mining/taggerFailedGap/retry  [body=TaggerFailedGapRetryReqVO@Valid]  ->  CommonResult<Long>
+POST /admin-api/mining/taggerGapReconcile/import  [body=TaggerGapReconcileReqVO]  ->  CommonResult<TaggerGapReconcileRespVO>
+POST /admin-api/mining/taggerGapReconcile/importByCondition  [body=TaggerGapConditionImportReqVO@Valid]  ->  CommonResult<TaggerGapConditionImportRespVO>
+POST /admin-api/mining/taggerGapReconcile/importByCondition/preview  [body=TaggerGapImportFilterReqVO@Valid]  ->  CommonResult<TaggerGapImportPreviewRespVO>
+POST /admin-api/mining/taggerGapReconcile/importWarehouse  [body=TaggerWarehouseGapImportReqVO]  ->  CommonResult<TaggerGapReconcileRespVO>
+POST /admin-api/mining/taggerPendingEvent/replay  [query=id]  ->  CommonResult<Boolean>
+POST /admin-api/mining/taggerScope/delete  [query=id]  ->  CommonResult<Boolean>
+POST /admin-api/mining/taggerScope/save  [body=TaggerScopeSaveReqVO]  ->  CommonResult<Long>
+POST /admin-api/mining/taggerTag/delete  [query=id]  ->  CommonResult<Boolean>
+POST /admin-api/mining/taggerTag/deleteByTag  [query=tagCode query=taggerCode]  ->  CommonResult<Integer>
+POST /admin-api/mining/taggerTag/save  [body=TaggerTagSaveReqVO@Valid]  ->  CommonResult<TaggerTagSaveRespVO>
+POST /admin-api/mining/taggerVersion/activate  [query=id]  ->  CommonResult<Boolean>
+POST /admin-api/mining/taggerVersion/register  [body=TaggerVersionRegisterReqVO@Valid]  ->  CommonResult<Long>
+PUT /admin-api/mining/tag-version/abandon  [query=versionCode]  ->  CommonResult<Boolean>

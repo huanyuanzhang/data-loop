@@ -1,0 +1,27 @@
+node_modules
+.DS_Store
+dist
+dist-ssr
+/dist*
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.tsbuildinfo
+.vite
+.idea
+.vscode
+.history
+output/
+.dev-server.log
+.dev-server.pid
+
+# 本地私有覆盖文件；公共环境配置保留在仓库中
+.env.*.local
+
+# AI tool directories & entry files
+.codex/
+.opencode/
+AGENTS.md
+mcp.json
+.mcp.json

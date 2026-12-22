@@ -1,0 +1,2308 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "默认模块",
+    "description": "提供管理员管理的所有功能",
+    "version": "1.0.0"
+  },
+  "tags": [
+    {
+      "name": "管理后台 - Trigger 前端查询"
+    }
+  ],
+  "paths": {
+    "/admin-api/collection/trigger/defs": {
+      "post": {
+        "summary": "创建 Trigger 定义",
+        "deprecated": false,
+        "description": "",
+        "operationId": "createTriggerDef",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerDefReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultTriggerDefDO"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "get": {
+        "summary": "查询 Trigger 定义列表",
+        "deprecated": false,
+        "description": "",
+        "operationId": "listTriggerDefs",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [
+          {
+            "name": "triggerId",
+            "in": "query",
+            "description": "Trigger ID",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "Trigger ID"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "description": "Trigger 名称",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "Trigger 名称"
+            }
+          },
+          {
+            "name": "triggerType",
+            "in": "query",
+            "description": "Trigger 类型",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "Trigger 类型"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "状态",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "状态"
+            }
+          },
+          {
+            "name": "priority",
+            "in": "query",
+            "description": "优先级",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "优先级"
+            }
+          },
+          {
+            "name": "enabled",
+            "in": "query",
+            "description": "是否启用",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "boolean",
+              "description": "是否启用"
+            }
+          },
+          {
+            "name": "pageNo",
+            "in": "query",
+            "description": "页码，从 1 开始",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "description": "页码，从 1 开始",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数，最大值为 200",
+            "required": true,
+            "example": 10,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "description": "每页条数，最大值为 200",
+              "maximum": 200,
+              "minimum": 1,
+              "example": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultPageResultTriggerDefDO"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/admin-api/collection/trigger/defs/{id}": {
+      "put": {
+        "summary": "更新 Trigger 定义",
+        "deprecated": false,
+        "description": "",
+        "operationId": "updateTriggerDef",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerDefReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultTriggerDefDO"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "删除 Trigger 定义",
+        "deprecated": false,
+        "description": "",
+        "operationId": "deleteTriggerDef",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultVoid"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/admin-api/collection/trigger/configs": {
+      "get": {
+        "summary": "查询 Trigger 配置列表",
+        "deprecated": false,
+        "description": "",
+        "operationId": "listTriggerConfigs",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [
+          {
+            "name": "configId",
+            "in": "query",
+            "description": "配置 ID",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "配置 ID"
+            }
+          },
+          {
+            "name": "configName",
+            "in": "query",
+            "description": "配置名称",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "配置名称"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "状态",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "状态"
+            }
+          },
+          {
+            "name": "creator",
+            "in": "query",
+            "description": "创建人",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "创建人"
+            }
+          },
+          {
+            "name": "pageNo",
+            "in": "query",
+            "description": "页码，从 1 开始",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "description": "页码，从 1 开始",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数，最大值为 200",
+            "required": true,
+            "example": 10,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "description": "每页条数，最大值为 200",
+              "maximum": 200,
+              "minimum": 1,
+              "example": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultPageResultTriggerConfigDO"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "创建 Trigger 配置",
+        "deprecated": false,
+        "description": "",
+        "operationId": "createTriggerConfig",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerConfigReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultTriggerConfigDO"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/admin-api/collection/trigger/configs/{id}": {
+      "put": {
+        "summary": "更新 Trigger 配置",
+        "deprecated": false,
+        "description": "",
+        "operationId": "updateTriggerConfig",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerConfigReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultTriggerConfigDO"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "删除 Trigger 配置",
+        "deprecated": false,
+        "description": "",
+        "operationId": "deleteTriggerConfig",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultVoid"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/admin-api/collection/trigger/configs/{configId}/trigger-defs": {
+      "get": {
+        "summary": "查询配置关联的 Trigger 规则列表（最新版本）",
+        "deprecated": false,
+        "description": "",
+        "operationId": "listTriggerDefsByConfigId",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [
+          {
+            "name": "configId",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultListTriggerDefDO"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/admin-api/collection/trigger/configs/versions": {
+      "post": {
+        "summary": "创建配置版本",
+        "deprecated": false,
+        "description": "",
+        "operationId": "createConfigVersion",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerConfigVersionReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultTriggerConfigVersionDO"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      },
+      "get": {
+        "summary": "分页查询配置版本",
+        "deprecated": false,
+        "description": "",
+        "operationId": "listConfigVersions",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [
+          {
+            "name": "configId",
+            "in": "query",
+            "description": "配置 ID",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "配置 ID"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "版本号",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "description": "版本号"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "状态",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "状态"
+            }
+          },
+          {
+            "name": "creator",
+            "in": "query",
+            "description": "创建人",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "创建人"
+            }
+          },
+          {
+            "name": "createTimeStart",
+            "in": "query",
+            "description": "创建时间起始",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "创建时间起始"
+            }
+          },
+          {
+            "name": "createTimeEnd",
+            "in": "query",
+            "description": "创建时间结束",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "创建时间结束"
+            }
+          },
+          {
+            "name": "pageNo",
+            "in": "query",
+            "description": "页码，从 1 开始",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "description": "页码，从 1 开始",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数，最大值为 200",
+            "required": true,
+            "example": 10,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "description": "每页条数，最大值为 200",
+              "maximum": 200,
+              "minimum": 1,
+              "example": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultPageResultTriggerConfigVersionDO"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/admin-api/collection/trigger/configs/versions/rollback": {
+      "post": {
+        "summary": "回滚配置版本",
+        "deprecated": false,
+        "description": "",
+        "operationId": "rollbackConfig",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerRollbackReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultTriggerConfigVersionDO"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/admin-api/collection/trigger/configs/versions/release": {
+      "post": {
+        "summary": "发布配置版本",
+        "deprecated": false,
+        "description": "",
+        "operationId": "releaseConfigVersion",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerReleaseReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultListTriggerConfigDeliveryDO"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/admin-api/collection/trigger/configs/releases": {
+      "get": {
+        "summary": "分页查询配置发布批次",
+        "deprecated": false,
+        "description": "",
+        "operationId": "listConfigReleases",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [
+          {
+            "name": "releaseBatch",
+            "in": "query",
+            "description": "发布批次",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "发布批次"
+            }
+          },
+          {
+            "name": "configId",
+            "in": "query",
+            "description": "配置 ID",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "配置 ID"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "版本号",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "description": "版本号"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "状态：running/paused/completed",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "状态：running/paused/completed"
+            }
+          },
+          {
+            "name": "createTimeStart",
+            "in": "query",
+            "description": "创建时间起始",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "创建时间起始"
+            }
+          },
+          {
+            "name": "createTimeEnd",
+            "in": "query",
+            "description": "创建时间结束",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "创建时间结束"
+            }
+          },
+          {
+            "name": "pageNo",
+            "in": "query",
+            "description": "页码，从 1 开始",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "description": "页码，从 1 开始",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数，最大值为 200",
+            "required": true,
+            "example": 10,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "description": "每页条数，最大值为 200",
+              "maximum": 200,
+              "minimum": 1,
+              "example": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultPageResultTriggerConfigReleaseDO"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/admin-api/collection/trigger/configs/releases/{releaseBatch}/deliveries": {
+      "get": {
+        "summary": "分页查询发布批次下发记录",
+        "deprecated": false,
+        "description": "",
+        "operationId": "listConfigReleaseDeliveries",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [
+          {
+            "name": "releaseBatch",
+            "in": "path",
+            "description": "发布批次",
+            "required": true,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "configId",
+            "in": "query",
+            "description": "配置 ID",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "配置 ID"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "版本号",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "description": "版本号"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "in": "query",
+            "description": "车辆 ID",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "车辆 ID"
+            }
+          },
+          {
+            "name": "deliveryStatus",
+            "in": "query",
+            "description": "下发状态：pending/sent/success/failed/timeout",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "下发状态：pending/sent/success/failed/timeout"
+            }
+          },
+          {
+            "name": "sentAtStart",
+            "in": "query",
+            "description": "发送时间起始",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "发送时间起始"
+            }
+          },
+          {
+            "name": "sentAtEnd",
+            "in": "query",
+            "description": "发送时间结束",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "发送时间结束"
+            }
+          },
+          {
+            "name": "pageNo",
+            "in": "query",
+            "description": "页码，从 1 开始",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "description": "页码，从 1 开始",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数，最大值为 200",
+            "required": true,
+            "example": 10,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "description": "每页条数，最大值为 200",
+              "maximum": 200,
+              "minimum": 1,
+              "example": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultPageResultTriggerConfigDeliveryDO"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/admin-api/collection/trigger/configs/deliveries": {
+      "get": {
+        "summary": "查询配置下发记录",
+        "deprecated": false,
+        "description": "",
+        "operationId": "listConfigDeliveries",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [
+          {
+            "name": "configId",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "deliveryStatus",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultListTriggerConfigDeliveryDO"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/admin-api/collection/trigger/tasks/refresh-token": {
+      "post": {
+        "summary": "批量重发上传任务 Token",
+        "deprecated": false,
+        "description": "",
+        "operationId": "refreshToken",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerRefreshTokenReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultListTriggerUploadTaskDO"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    },
+    "/admin-api/collection/trigger/vehicle": {
+      "get": {
+        "summary": "分页查询车辆信息",
+        "deprecated": false,
+        "description": "",
+        "operationId": "listVehicleHeartbeats",
+        "tags": [
+          "管理后台 - Trigger 前端查询"
+        ],
+        "parameters": [
+          {
+            "name": "vin",
+            "in": "query",
+            "description": "VIN",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "VIN"
+            }
+          },
+          {
+            "name": "carId",
+            "in": "query",
+            "description": "车型",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "车型"
+            }
+          },
+          {
+            "name": "onlineStatus",
+            "in": "query",
+            "description": "在线状态：online/offline",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "description": "在线状态：online/offline"
+            }
+          },
+          {
+            "name": "pageNo",
+            "in": "query",
+            "description": "页码，从 1 开始",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "description": "页码，从 1 开始",
+              "minimum": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页条数，最大值为 200",
+            "required": true,
+            "example": 10,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "description": "每页条数，最大值为 200",
+              "maximum": 200,
+              "minimum": 1,
+              "example": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultPageResultTriggerVehicleHeartbeatDO"
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "Authorization": []
+          },
+          {
+            "Authorization": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "TriggerDefReqVO": {
+        "type": "object",
+        "properties": {
+          "triggerId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "triggerType": {
+            "type": "string"
+          },
+          "conditions": {
+            "type": "object",
+            "additionalProperties": {},
+            "properties": {}
+          },
+          "dataCollection": {
+            "type": "object",
+            "additionalProperties": {},
+            "properties": {}
+          },
+          "uploadPolicy": {
+            "type": "object",
+            "additionalProperties": {},
+            "properties": {}
+          },
+          "priority": {
+            "type": "string",
+            "description": "优先级枚举",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "ownerTeam": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "Trigger定义状态枚举",
+            "enum": [
+              "draft",
+              "active",
+              "deprecated"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TriggerRefreshTokenReqVO": {
+        "type": "object",
+        "description": "批量重发 Token 请求",
+        "properties": {
+          "taskIds": {
+            "type": "string",
+            "description": "任务ID，多个以逗号分隔",
+            "minLength": 1,
+            "example": "task-xxx,task-yyy"
+          }
+        },
+        "required": [
+          "taskIds"
+        ]
+      },
+      "CommonResultListTriggerUploadTaskDO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TriggerUploadTaskDO"
+            }
+          }
+        }
+      },
+      "TriggerDefDO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "triggerId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "triggerType": {
+            "type": "string"
+          },
+          "conditions": {
+            "type": "object",
+            "additionalProperties": {},
+            "properties": {}
+          },
+          "dataCollection": {
+            "type": "object",
+            "additionalProperties": {},
+            "properties": {}
+          },
+          "uploadPolicy": {
+            "type": "object",
+            "additionalProperties": {},
+            "properties": {}
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "ownerTeam": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "creator": {
+            "type": "string"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updater": {
+            "type": "string"
+          },
+          "updateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TriggerUploadTaskDO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "eventId": {
+            "type": "string"
+          },
+          "vehicleId": {
+            "type": "string"
+          },
+          "uploadPriority": {
+            "type": "string"
+          },
+          "uploadStrategyJson": {
+            "type": "object",
+            "additionalProperties": {},
+            "properties": {}
+          },
+          "stsMetaJson": {
+            "type": "object",
+            "additionalProperties": {},
+            "properties": {}
+          },
+          "taskStatus": {
+            "type": "string",
+            "description": "上传任务状态",
+            "enum": [
+              "pending",
+              "authorized",
+              "uploading",
+              "completed",
+              "failed",
+              "expired"
+            ]
+          },
+          "totalFiles": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completedFiles": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failedFiles": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tenantId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "creator": {
+            "type": "string"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updater": {
+            "type": "string"
+          },
+          "updateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TriggerConfigReqVO": {
+        "type": "object",
+        "properties": {
+          "configId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "configName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "triggerIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "description": "Trigger配置状态枚举",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ]
+          }
+        },
+        "required": [
+          "configId",
+          "configName"
+        ]
+      },
+      "CommonResultTriggerDefDO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TriggerDefDO"
+          }
+        }
+      },
+      "TriggerConfigDO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "configId": {
+            "type": "string"
+          },
+          "configName": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "triggerIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "currentVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string",
+            "description": "Trigger配置状态枚举",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ]
+          },
+          "tenantId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "creator": {
+            "type": "string"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updater": {
+            "type": "string"
+          },
+          "updateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CommonResultTriggerConfigDO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TriggerConfigDO"
+          }
+        }
+      },
+      "TriggerConfigVersionReqVO": {
+        "type": "object",
+        "properties": {
+          "configId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "grayReleaseRules": {
+            "type": "object",
+            "additionalProperties": {},
+            "properties": {}
+          },
+          "comment": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "configId"
+        ]
+      },
+      "TriggerConfigVersionDO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "configId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "checksum": {
+            "type": "string"
+          },
+          "configJson": {
+            "type": "object",
+            "additionalProperties": {},
+            "properties": {}
+          },
+          "grayReleaseRules": {
+            "type": "object",
+            "additionalProperties": {},
+            "properties": {}
+          },
+          "status": {
+            "type": "string",
+            "description": "Trigger配置版本状态枚举",
+            "enum": [
+              "draft",
+              "released",
+              "rolling_back",
+              "archived"
+            ]
+          },
+          "comment": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "creator": {
+            "type": "string"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updater": {
+            "type": "string"
+          },
+          "updateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TriggerRollbackReqVO": {
+        "type": "object",
+        "properties": {
+          "configId": {
+            "type": "string"
+          },
+          "targetVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comment": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "targetVersion"
+        ]
+      },
+      "TriggerReleaseReqVO": {
+        "type": "object",
+        "properties": {
+          "configId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "releaseBatch": {
+            "type": "string"
+          },
+          "vehicleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "grayTag": {
+            "type": "string"
+          },
+          "effectiveTime": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rollbackVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failurePauseThreshold": {
+            "type": "object",
+            "additionalProperties": {},
+            "properties": {}
+          },
+          "retryStrategy": {
+            "type": "object",
+            "additionalProperties": {},
+            "properties": {}
+          }
+        },
+        "required": [
+          "vehicleIds"
+        ]
+      },
+      "CommonResultTriggerConfigVersionDO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TriggerConfigVersionDO"
+          }
+        }
+      },
+      "TriggerConfigDeliveryDO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "deliveryId": {
+            "type": "string"
+          },
+          "releaseBatch": {
+            "type": "string"
+          },
+          "configId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vehicleId": {
+            "type": "string"
+          },
+          "messageId": {
+            "type": "string"
+          },
+          "deliveryStatus": {
+            "type": "string",
+            "description": "Trigger配置下发状态枚举",
+            "enum": [
+              "pending",
+              "sent",
+              "success",
+              "failed",
+              "timeout"
+            ]
+          },
+          "ackStatus": {
+            "type": "string"
+          },
+          "activeVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "retryCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "retryStrategyJson": {
+            "type": "object",
+            "additionalProperties": {},
+            "properties": {}
+          },
+          "nextRetryAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "errorReason": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ackAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tenantId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CommonResultListTriggerConfigDeliveryDO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TriggerConfigDeliveryDO"
+            }
+          }
+        }
+      },
+      "CommonResultPageResultTriggerVehicleHeartbeatDO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultTriggerVehicleHeartbeatDO"
+          }
+        }
+      },
+      "PageResultTriggerVehicleHeartbeatDO": {
+        "type": "object",
+        "description": "分页结果",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "总量"
+          },
+          "list": {
+            "type": "array",
+            "description": "数据",
+            "items": {
+              "$ref": "#/components/schemas/TriggerVehicleHeartbeatDO"
+            }
+          }
+        },
+        "required": [
+          "list",
+          "total"
+        ]
+      },
+      "TriggerVehicleHeartbeatDO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "vin": {
+            "type": "string"
+          },
+          "carId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "onlineStatus": {
+            "type": "string",
+            "description": "Trigger 车辆在线状态枚举",
+            "enum": [
+              "online",
+              "offline"
+            ]
+          },
+          "lastHeartbeatTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CommonResultListTriggerDefDO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TriggerDefDO"
+            }
+          }
+        }
+      },
+      "CommonResultPageResultTriggerDefDO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultTriggerDefDO"
+          }
+        }
+      },
+      "PageResultTriggerDefDO": {
+        "type": "object",
+        "description": "分页结果",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "总量"
+          },
+          "list": {
+            "type": "array",
+            "description": "数据",
+            "items": {
+              "$ref": "#/components/schemas/TriggerDefDO"
+            }
+          }
+        },
+        "required": [
+          "list",
+          "total"
+        ]
+      },
+      "CommonResultPageResultTriggerConfigDO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultTriggerConfigDO"
+          }
+        }
+      },
+      "CommonResultVoid": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {}
+        }
+      },
+      "PageResultTriggerConfigDO": {
+        "type": "object",
+        "description": "分页结果",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "总量"
+          },
+          "list": {
+            "type": "array",
+            "description": "数据",
+            "items": {
+              "$ref": "#/components/schemas/TriggerConfigDO"
+            }
+          }
+        },
+        "required": [
+          "list",
+          "total"
+        ]
+      },
+      "CommonResultPageResultTriggerConfigVersionDO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultTriggerConfigVersionDO"
+          }
+        }
+      },
+      "PageResultTriggerConfigVersionDO": {
+        "type": "object",
+        "description": "分页结果",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "总量"
+          },
+          "list": {
+            "type": "array",
+            "description": "数据",
+            "items": {
+              "$ref": "#/components/schemas/TriggerConfigVersionDO"
+            }
+          }
+        },
+        "required": [
+          "list",
+          "total"
+        ]
+      },
+      "CommonResultPageResultTriggerConfigReleaseDO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultTriggerConfigReleaseDO"
+          }
+        }
+      },
+      "PageResultTriggerConfigReleaseDO": {
+        "type": "object",
+        "description": "分页结果",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "总量"
+          },
+          "list": {
+            "type": "array",
+            "description": "数据",
+            "items": {
+              "$ref": "#/components/schemas/TriggerConfigReleaseDO"
+            }
+          }
+        },
+        "required": [
+          "list",
+          "total"
+        ]
+      },
+      "TriggerConfigReleaseDO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "releaseBatch": {
+            "type": "string"
+          },
+          "configId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalVehicles": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "successCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failureCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failurePauseThreshold": {
+            "type": "object",
+            "additionalProperties": {},
+            "properties": {}
+          },
+          "retryStrategy": {
+            "type": "object",
+            "additionalProperties": {},
+            "properties": {}
+          },
+          "status": {
+            "type": "string",
+            "description": "Trigger配置发布批次状态枚举",
+            "enum": [
+              "running",
+              "paused",
+              "completed"
+            ]
+          },
+          "pausedReason": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "creator": {
+            "type": "string"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updater": {
+            "type": "string"
+          },
+          "updateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CommonResultPageResultTriggerConfigDeliveryDO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultTriggerConfigDeliveryDO"
+          }
+        }
+      },
+      "PageResultTriggerConfigDeliveryDO": {
+        "type": "object",
+        "description": "分页结果",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "总量"
+          },
+          "list": {
+            "type": "array",
+            "description": "数据",
+            "items": {
+              "$ref": "#/components/schemas/TriggerConfigDeliveryDO"
+            }
+          }
+        },
+        "required": [
+          "list",
+          "total"
+        ]
+      }
+    },
+    "responses": {},
+    "securitySchemes": {
+      "Authorization": {
+        "type": "apiKey",
+        "name": "Authorization",
+        "in": "header"
+      }
+    }
+  },
+  "servers": [],
+  "security": []
+}

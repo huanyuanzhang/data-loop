@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.TaggerPendingEventMapper">
+
+    <insert id="insertIgnore" parameterType="com.deepway.adc.datamini.dal.dataobject.TaggerPendingEventDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tagger_pending_event
+            (event_type, status, topic, tag, consumer_group, message_id, payload, pipeline_id, pipeline_run_id,
+             clip_no, retry_count, first_received_at, next_retry_at)
+        VALUES
+            (#{eventType}, 'WAITING', #{topic}, #{tag}, #{consumerGroup}, #{messageId}, #{payload}, #{pipelineId},
+             #{pipelineRunId}, #{clipNo}, 0, NOW(), NOW())
+        ON CONFLICT (topic, consumer_group, message_id) DO NOTHING
+    </insert>
+
+    <select id="selectReady" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerPendingEventDO">
+        SELECT * FROM tagger_pending_event
+        WHERE (status = 'WAITING' AND next_retry_at &lt;= NOW())
+           OR (status = 'PROCESSING' AND lease_until &lt; NOW())
+        ORDER BY first_received_at, id
+        LIMIT #{limit}
+    </select>
+
+    <update id="claim">
+        UPDATE tagger_pending_event
+        SET status = 'PROCESSING', lease_until = NOW() + make_interval(secs => #{leaseSeconds}), updated_at = NOW()
+        WHERE id = #{id}
+          AND ((status = 'WAITING' AND next_retry_at &lt;= NOW())
+               OR (status = 'PROCESSING' AND lease_until &lt; NOW()))
+    </update>
+
+    <update id="markDone">
+        UPDATE tagger_pending_event
+        SET status = 'DONE', completed_at = NOW(), lease_until = NULL, updated_at = NOW()
+        WHERE id = #{id} AND status = 'PROCESSING'
+    </update>
+
+    <update id="release">
+        UPDATE tagger_pending_event
+        SET status = 'WAITING', retry_count = retry_count + 1, last_error = #{error}, lease_until = NULL,
+            next_retry_at = NOW() + make_interval(secs => #{retryDelaySeconds}), updated_at = NOW()
+        WHERE id = #{id} AND status = 'PROCESSING'
+    </update>
+
+    <update id="quarantine">
+        UPDATE tagger_pending_event
+        SET status = 'QUARANTINED', last_error = #{error}, lease_until = NULL, updated_at = NOW()
+        WHERE id = #{id} AND status = 'PROCESSING'
+    </update>
+
+    <select id="selectQuarantined" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerPendingEventDO">
+        SELECT * FROM tagger_pending_event
+        WHERE status = 'QUARANTINED'
+        ORDER BY updated_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectById" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerPendingEventDO">
+        SELECT * FROM tagger_pending_event
+        WHERE id = #{id}
+    </select>
+
+    <!-- 授权重放：重置为 WAITING，清空租约/错误。PIPELINE_CALLBACK 不刷新等待窗口起点（人工授权即视为
+         确认手动发起，下次调度直接过期转手动入账，否则默认 24h 窗口内永远走不到手动入账）；
+         其他类型刷新窗口，避免复用旧窗口导致立即再隔离 -->
+    <update id="replay">
+        UPDATE tagger_pending_event
+        SET status = 'WAITING', retry_count = 0, last_error = NULL, lease_until = NULL,
+            completed_at = NULL,
+            first_received_at = (CASE WHEN #{refreshWindow} THEN NOW() ELSE first_received_at END),
+            next_retry_at = NOW(), updated_at = NOW()
+        WHERE id = #{id} AND status = 'QUARANTINED'
+    </update>
+</mapper>

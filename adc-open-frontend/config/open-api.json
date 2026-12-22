@@ -1,0 +1,2236 @@
+{
+  "info": {
+    "title": "ADC 开放平台契约（合并导出）",
+    "version": "v0",
+    "description": "合并 https://adc-gw-test.deepway-inc.com/admin-api/open/v3/api-docs 的 /admin-api/open/** 与 https://adc-open-test.deepway.com/v3/api-docs 的 /web、/open/**"
+  },
+  "servers": [],
+  "paths": {
+    "/admin-api/open/service-group/update": {
+      "put": {
+        "tags": [
+          "管理后台 - 开放平台服务组"
+        ],
+        "summary": "修改服务组",
+        "operationId": "updateGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceGroupSaveReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultBoolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/service-group/update-status": {
+      "put": {
+        "tags": [
+          "管理后台 - 开放平台服务组"
+        ],
+        "summary": "启用/禁用服务组",
+        "description": "服务组不允许删除，下线即禁用；禁用后组内 API 对所有应用立即不可调用",
+        "operationId": "updateStatus",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceGroupStatusReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultBoolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/app/update": {
+      "put": {
+        "tags": [
+          "管理后台 - 开放平台应用"
+        ],
+        "summary": "修改应用",
+        "description": "业务标识不可变更",
+        "operationId": "updateApp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppSaveReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultBoolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/app/update-status": {
+      "put": {
+        "tags": [
+          "管理后台 - 开放平台应用"
+        ],
+        "summary": "启用/禁用应用",
+        "description": "应用不允许删除，下线即禁用",
+        "operationId": "updateStatus_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppStatusReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultBoolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/app/reset-secret": {
+      "put": {
+        "tags": [
+          "管理后台 - 开放平台应用"
+        ],
+        "summary": "重置密钥",
+        "description": "完整新密钥仅此次返回",
+        "operationId": "resetSecret",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "应用主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1024
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultAppSecretRespVO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/api/update": {
+      "put": {
+        "tags": [
+          "管理后台 - 开放平台 API"
+        ],
+        "summary": "修改 API",
+        "description": "业务标识不可变更",
+        "operationId": "updateApi",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiSaveReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultBoolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/api/unpublish": {
+      "put": {
+        "tags": [
+          "管理后台 - 开放平台 API"
+        ],
+        "summary": "下架 API",
+        "description": "下架后可重新发布",
+        "operationId": "unpublishApi",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "API 主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1024
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultBoolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/api/publish": {
+      "put": {
+        "tags": [
+          "管理后台 - 开放平台 API"
+        ],
+        "summary": "发布 API",
+        "description": "发布前校验转发目标完整性",
+        "operationId": "publishApi",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "API 主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1024
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultBoolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/service-group/page": {
+      "post": {
+        "tags": [
+          "管理后台 - 开放平台服务组"
+        ],
+        "summary": "服务组分页",
+        "operationId": "pageGroups",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceGroupPageReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultPageResultServiceGroupRespVO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/service-group/create": {
+      "post": {
+        "tags": [
+          "管理后台 - 开放平台服务组"
+        ],
+        "summary": "创建服务组",
+        "operationId": "createGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceGroupSaveReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultLong"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/service-group/add-api": {
+      "post": {
+        "tags": [
+          "管理后台 - 开放平台服务组"
+        ],
+        "summary": "向服务组添加 API",
+        "operationId": "addApiToGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceGroupApiReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultBoolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/authorization/app-tenant/grant": {
+      "post": {
+        "tags": [
+          "管理后台 - 开放平台授权"
+        ],
+        "summary": "授予应用租户权限",
+        "description": "授权前校验租户合法性",
+        "operationId": "grantTenant",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppTenantGrantReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultBoolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/authorization/app-service-group/grant": {
+      "post": {
+        "tags": [
+          "管理后台 - 开放平台授权"
+        ],
+        "summary": "授予应用服务组权限",
+        "operationId": "grantServiceGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppServiceGroupGrantReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultBoolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/app/page": {
+      "post": {
+        "tags": [
+          "管理后台 - 开放平台应用"
+        ],
+        "summary": "应用分页",
+        "description": "密钥仅展示后 4 位",
+        "operationId": "pageApps",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppPageReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultPageResultAppRespVO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/app/create": {
+      "post": {
+        "tags": [
+          "管理后台 - 开放平台应用"
+        ],
+        "summary": "创建应用",
+        "description": "自动生成 appKey/appSecret，完整密钥仅此次返回",
+        "operationId": "createApp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppSaveReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultAppSecretRespVO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/api/page": {
+      "post": {
+        "tags": [
+          "管理后台 - 开放平台 API"
+        ],
+        "summary": "API 分页",
+        "operationId": "pageApis",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiPageReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultPageResultApiRespVO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/api/create": {
+      "post": {
+        "tags": [
+          "管理后台 - 开放平台 API"
+        ],
+        "summary": "创建 API",
+        "description": "初始为草稿状态",
+        "operationId": "createApi",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiSaveReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultLong"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/service-group/get": {
+      "get": {
+        "tags": [
+          "管理后台 - 开放平台服务组"
+        ],
+        "summary": "服务组详情",
+        "operationId": "getGroup",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "服务组主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1024
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultServiceGroupRespVO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/service-group/api-list": {
+      "get": {
+        "tags": [
+          "管理后台 - 开放平台服务组"
+        ],
+        "summary": "服务组下的 API 列表",
+        "operationId": "listApisByGroup",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "query",
+            "description": "服务组主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1024
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultListApiRespVO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/authorization/app-tenant/list": {
+      "get": {
+        "tags": [
+          "管理后台 - 开放平台授权"
+        ],
+        "summary": "应用已授权的租户列表",
+        "operationId": "listTenants",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "query",
+            "description": "应用主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1024
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultListAppTenantRespVO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/authorization/app-service-group/list": {
+      "get": {
+        "tags": [
+          "管理后台 - 开放平台授权"
+        ],
+        "summary": "应用已授权的服务组列表",
+        "operationId": "listServiceGroups",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "query",
+            "description": "应用主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1024
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultListAppServiceGroupRespVO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/app/get": {
+      "get": {
+        "tags": [
+          "管理后台 - 开放平台应用"
+        ],
+        "summary": "应用详情",
+        "description": "密钥仅展示后 4 位",
+        "operationId": "getApp",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "应用主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1024
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultAppRespVO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/api/get": {
+      "get": {
+        "tags": [
+          "管理后台 - 开放平台 API"
+        ],
+        "summary": "API 详情",
+        "operationId": "getApi",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "API 主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1024
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultApiRespVO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/service-group/remove-api": {
+      "delete": {
+        "tags": [
+          "管理后台 - 开放平台服务组"
+        ],
+        "summary": "从服务组移除 API",
+        "operationId": "removeApiFromGroup",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "query",
+            "description": "服务组主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1024
+          },
+          {
+            "name": "apiId",
+            "in": "query",
+            "description": "API 主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 2048
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultBoolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/authorization/app-tenant/revoke": {
+      "delete": {
+        "tags": [
+          "管理后台 - 开放平台授权"
+        ],
+        "summary": "撤销应用租户权限",
+        "operationId": "revokeTenant",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "query",
+            "description": "应用主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1024
+          },
+          {
+            "name": "tenantId",
+            "in": "query",
+            "description": "租户ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultBoolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin-api/open/authorization/app-service-group/revoke": {
+      "delete": {
+        "tags": [
+          "管理后台 - 开放平台授权"
+        ],
+        "summary": "撤销应用服务组权限",
+        "operationId": "revokeServiceGroup",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "query",
+            "description": "应用主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1024
+          },
+          {
+            "name": "groupId",
+            "in": "query",
+            "description": "服务组主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 2048
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultBoolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/apis": {
+      "post": {
+        "tags": [
+          "开放平台 - 门户端点"
+        ],
+        "summary": "已发布 API 目录",
+        "description": "公开接口，无需签名；分页与筛选条件通过 JSON 请求体传入；每项携带所属服务组；不返回服务地址等内部字段",
+        "operationId": "pagePublishedApis",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicApiPageReqVO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultPageResultPublicApiRespVO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/groups": {
+      "get": {
+        "tags": [
+          "开放平台 - 门户端点"
+        ],
+        "summary": "服务组列表",
+        "description": "公开接口，无需签名；仅返回含已发布 API 的服务组，供门户分组导航",
+        "operationId": "listPublishedGroups",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultListPublicGroupRespVO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/api-detail": {
+      "get": {
+        "tags": [
+          "开放平台 - 门户端点"
+        ],
+        "summary": "API 详情",
+        "description": "公开接口，无需签名；按 apiCode 返回已发布 API 的详情，含入参与出参定义；apiCode 不存在或 API 未发布返回 1001008001",
+        "operationId": "getPublishedApiDetail",
+        "parameters": [
+          {
+            "name": "apiCode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommonResultPublicApiDetailRespVO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/open/**": {
+      "get": {
+        "tags": [
+          "open-api-dispatcher-controller"
+        ],
+        "operationId": "dispatch",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "open-api-dispatcher-controller"
+        ],
+        "operationId": "dispatch_2",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "open-api-dispatcher-controller"
+        ],
+        "operationId": "dispatch_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "open-api-dispatcher-controller"
+        ],
+        "operationId": "dispatch_3",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "tags": [
+          "open-api-dispatcher-controller"
+        ],
+        "operationId": "dispatch_6",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      },
+      "head": {
+        "tags": [
+          "open-api-dispatcher-controller"
+        ],
+        "operationId": "dispatch_5",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "open-api-dispatcher-controller"
+        ],
+        "operationId": "dispatch_4",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PublicApiPageReqVO": {
+        "type": "object",
+        "description": "开放平台 - 公开 API 目录分页 Request VO",
+        "properties": {
+          "pageNo": {
+            "type": "integer",
+            "format": "int32",
+            "description": "页码，从 1 开始",
+            "example": 1,
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32",
+            "description": "每页条数，最大值为 200",
+            "example": 10,
+            "maximum": 200,
+            "minimum": 1
+          },
+          "keyword": {
+            "type": "string",
+            "description": "关键词，模糊匹配名称 / 路径 / 描述"
+          },
+          "groupId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "服务组 ID，传入时仅返回该组下的已发布 API"
+          }
+        },
+        "required": [
+          "pageNo",
+          "pageSize"
+        ]
+      },
+      "CommonResultPageResultPublicApiRespVO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultPublicApiRespVO"
+          }
+        }
+      },
+      "CommonResultListPublicGroupRespVO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicGroupRespVO"
+            }
+          }
+        }
+      },
+      "CommonResultPublicApiDetailRespVO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PublicApiDetailRespVO"
+          }
+        }
+      },
+      "PageResultPublicApiRespVO": {
+        "type": "object",
+        "description": "分页结果",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "总量"
+          },
+          "list": {
+            "type": "array",
+            "description": "数据",
+            "items": {
+              "$ref": "#/components/schemas/PublicApiRespVO"
+            }
+          }
+        },
+        "required": [
+          "list",
+          "total"
+        ]
+      },
+      "PublicGroupRespVO": {
+        "type": "object",
+        "description": "开放平台 - 公开服务组 Response VO",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "服务组 ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "服务组名称"
+          },
+          "apiCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "该组下已发布 API 数量"
+          }
+        }
+      },
+      "PublicApiDetailRespVO": {
+        "type": "object",
+        "description": "开放平台 - 公开 API 详情 Response VO",
+        "properties": {
+          "apiCode": {
+            "type": "string",
+            "description": "业务唯一标识"
+          },
+          "name": {
+            "type": "string",
+            "description": "API 名称"
+          },
+          "path": {
+            "type": "string",
+            "description": "请求路径，调用时前缀 /open"
+          },
+          "method": {
+            "type": "string",
+            "description": "HTTP 方法"
+          },
+          "tenantCheck": {
+            "type": "integer",
+            "format": "int32",
+            "description": "租户校验：1=需携带 X-Tenant-Id，2=无需"
+          },
+          "groupIds": {
+            "type": "array",
+            "description": "所属服务组 ID 列表",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          },
+          "requestSchema": {
+            "type": "string",
+            "description": "入参定义，JSON Schema 文本；入参位置由 method 推导：GET=查询串，其余=请求体"
+          },
+          "responseSchema": {
+            "type": "string",
+            "description": "出参定义，JSON Schema 文本，只描述响应体 data 字段"
+          }
+        }
+      },
+      "PublicApiRespVO": {
+        "type": "object",
+        "description": "开放平台 - 公开 API 目录 Response VO",
+        "properties": {
+          "apiCode": {
+            "type": "string",
+            "description": "业务唯一标识"
+          },
+          "name": {
+            "type": "string",
+            "description": "API 名称"
+          },
+          "path": {
+            "type": "string",
+            "description": "请求路径，调用时前缀 /open"
+          },
+          "method": {
+            "type": "string",
+            "description": "HTTP 方法"
+          },
+          "tenantCheck": {
+            "type": "integer",
+            "format": "int32",
+            "description": "租户校验：1=需携带 tenant-id，2=无需"
+          },
+          "groupIds": {
+            "type": "array",
+            "description": "所属服务组 ID 列表",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          }
+        }
+      },
+      "ServiceGroupSaveReqVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台服务组创建/修改 Request VO",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "主键，修改时必填"
+          },
+          "name": {
+            "type": "string",
+            "description": "服务组名称",
+            "maxLength": 128,
+            "minLength": 0
+          },
+          "description": {
+            "type": "string",
+            "description": "描述",
+            "maxLength": 512,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "CommonResultBoolean": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ServiceGroupStatusReqVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台服务组启用/禁用 Request VO",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "服务组主键"
+          },
+          "enabledStatus": {
+            "type": "integer",
+            "format": "int32",
+            "description": "启用状态：1=启用，2=禁用"
+          }
+        },
+        "required": [
+          "enabledStatus",
+          "id"
+        ]
+      },
+      "AppSaveReqVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台应用创建/修改 Request VO",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "主键，修改时必填"
+          },
+          "appCode": {
+            "type": "string",
+            "description": "业务唯一标识，创建时必填，修改时不可变更",
+            "maxLength": 64,
+            "minLength": 0
+          },
+          "appName": {
+            "type": "string",
+            "description": "应用名称",
+            "maxLength": 128,
+            "minLength": 0
+          },
+          "description": {
+            "type": "string",
+            "description": "描述",
+            "maxLength": 512,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "appCode",
+          "appName"
+        ]
+      },
+      "AppStatusReqVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台应用启用/禁用 Request VO",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "应用主键"
+          },
+          "enabledStatus": {
+            "type": "integer",
+            "format": "int32",
+            "description": "启用状态：1=启用，2=禁用"
+          }
+        },
+        "required": [
+          "enabledStatus",
+          "id"
+        ]
+      },
+      "CommonResultAppSecretRespVO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AppSecretRespVO"
+          }
+        }
+      },
+      "ApiSaveReqVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台 API 创建/修改 Request VO",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "主键，修改时必填"
+          },
+          "apiCode": {
+            "type": "string",
+            "description": "业务唯一标识，创建时必填，修改时不可变更",
+            "maxLength": 64,
+            "minLength": 0
+          },
+          "name": {
+            "type": "string",
+            "description": "API 名称",
+            "maxLength": 128,
+            "minLength": 0
+          },
+          "path": {
+            "type": "string",
+            "description": "请求路径，不含 /open 前缀",
+            "maxLength": 256,
+            "minLength": 0,
+            "pattern": "^/.*"
+          },
+          "method": {
+            "type": "string",
+            "description": "HTTP 方法",
+            "minLength": 1,
+            "pattern": "^(GET|POST|PUT|DELETE|PATCH)$"
+          },
+          "invokeType": {
+            "type": "string",
+            "description": "调用类型：HTTP=直连后端地址，FEIGN=Nacos服务发现",
+            "minLength": 1
+          },
+          "serviceName": {
+            "type": "string",
+            "description": "Nacos 服务名，invoke_type=FEIGN 时必填",
+            "maxLength": 128,
+            "minLength": 0
+          },
+          "serviceUrl": {
+            "type": "string",
+            "description": "HTTP 后端地址，仅 host:port，invoke_type=HTTP 时必填",
+            "maxLength": 512,
+            "minLength": 0
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "format": "int32",
+            "description": "超时毫秒数",
+            "maximum": 300000,
+            "minimum": 1
+          },
+          "tenantCheck": {
+            "type": "integer",
+            "format": "int32",
+            "description": "租户校验：1=需要租户，2=无需租户；不传默认无需租户"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述",
+            "maxLength": 512,
+            "minLength": 0
+          },
+          "requestSchema": {
+            "type": "string",
+            "description": "入参定义，JSON Schema 文本；保存时可为空，发布前必填"
+          },
+          "responseSchema": {
+            "type": "string",
+            "description": "出参定义，JSON Schema 文本，只描述响应体 data 字段；保存时可为空，发布前必填"
+          }
+        },
+        "required": [
+          "apiCode",
+          "invokeType",
+          "method",
+          "name",
+          "path"
+        ]
+      },
+      "ServiceGroupPageReqVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台服务组分页 Request VO",
+        "properties": {
+          "pageNo": {
+            "type": "integer",
+            "format": "int32",
+            "description": "页码，从 1 开始",
+            "example": 1,
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32",
+            "description": "每页条数，最大值为 200",
+            "example": 10,
+            "maximum": 200,
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "服务组名称，模糊匹配"
+          }
+        },
+        "required": [
+          "pageNo",
+          "pageSize"
+        ]
+      },
+      "CommonResultPageResultServiceGroupRespVO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultServiceGroupRespVO"
+          }
+        }
+      },
+      "CommonResultLong": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ServiceGroupApiReqVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台服务组加入 API Request VO",
+        "properties": {
+          "groupId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "服务组主键"
+          },
+          "apiId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "API 主键"
+          }
+        },
+        "required": [
+          "apiId",
+          "groupId"
+        ]
+      },
+      "AppTenantGrantReqVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台应用授予租户 Request VO",
+        "properties": {
+          "appId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "应用主键"
+          },
+          "tenantId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "租户ID"
+          },
+          "expireAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "过期时间，不填表示永不过期"
+          }
+        },
+        "required": [
+          "appId",
+          "tenantId"
+        ]
+      },
+      "AppServiceGroupGrantReqVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台应用授予服务组 Request VO",
+        "properties": {
+          "appId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "应用主键"
+          },
+          "groupId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "服务组主键"
+          },
+          "expireAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "过期时间，不填表示永不过期"
+          }
+        },
+        "required": [
+          "appId",
+          "groupId"
+        ]
+      },
+      "AppPageReqVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台应用分页 Request VO",
+        "properties": {
+          "pageNo": {
+            "type": "integer",
+            "format": "int32",
+            "description": "页码，从 1 开始",
+            "example": 1,
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32",
+            "description": "每页条数，最大值为 200",
+            "example": 10,
+            "maximum": 200,
+            "minimum": 1
+          },
+          "appName": {
+            "type": "string",
+            "description": "应用名称，模糊匹配"
+          },
+          "appCode": {
+            "type": "string",
+            "description": "业务唯一标识，精确匹配"
+          },
+          "enabledStatus": {
+            "type": "integer",
+            "format": "int32",
+            "description": "启用状态：1=启用，2=禁用"
+          }
+        },
+        "required": [
+          "pageNo",
+          "pageSize"
+        ]
+      },
+      "CommonResultPageResultAppRespVO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultAppRespVO"
+          }
+        }
+      },
+      "ApiPageReqVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台 API 分页 Request VO",
+        "properties": {
+          "pageNo": {
+            "type": "integer",
+            "format": "int32",
+            "description": "页码，从 1 开始",
+            "example": 1,
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32",
+            "description": "每页条数，最大值为 200",
+            "example": 10,
+            "maximum": 200,
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "API 名称，模糊匹配"
+          },
+          "path": {
+            "type": "string",
+            "description": "请求路径，模糊匹配"
+          },
+          "method": {
+            "type": "string",
+            "description": "HTTP 方法"
+          },
+          "invokeType": {
+            "type": "string",
+            "description": "调用类型：HTTP/FEIGN"
+          },
+          "publishedStatus": {
+            "type": "integer",
+            "format": "int32",
+            "description": "发布状态：1=草稿，2=已发布，3=已下架"
+          }
+        },
+        "required": [
+          "pageNo",
+          "pageSize"
+        ]
+      },
+      "CommonResultPageResultApiRespVO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultApiRespVO"
+          }
+        }
+      },
+      "CommonResultServiceGroupRespVO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ServiceGroupRespVO"
+          }
+        }
+      },
+      "CommonResultListApiRespVO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiRespVO"
+            }
+          }
+        }
+      },
+      "CommonResultListAppTenantRespVO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppTenantRespVO"
+            }
+          }
+        }
+      },
+      "CommonResultListAppServiceGroupRespVO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppServiceGroupRespVO"
+            }
+          }
+        }
+      },
+      "CommonResultAppRespVO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AppRespVO"
+          }
+        }
+      },
+      "CommonResultApiRespVO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ApiRespVO"
+          }
+        }
+      },
+      "AppSecretRespVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台应用密钥 Response VO，仅创建/重置密钥时返回一次完整值",
+        "properties": {
+          "appCode": {
+            "type": "string",
+            "description": "业务唯一标识"
+          },
+          "appKey": {
+            "type": "string",
+            "description": "应用凭证标识"
+          },
+          "appSecret": {
+            "type": "string",
+            "description": "完整密钥，请妥善保存，此后仅展示后4位"
+          }
+        }
+      },
+      "PageResultServiceGroupRespVO": {
+        "type": "object",
+        "description": "分页结果",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "总量"
+          },
+          "list": {
+            "type": "array",
+            "description": "数据",
+            "items": {
+              "$ref": "#/components/schemas/ServiceGroupRespVO"
+            }
+          }
+        },
+        "required": [
+          "list",
+          "total"
+        ]
+      },
+      "PageResultAppRespVO": {
+        "type": "object",
+        "description": "分页结果",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "总量"
+          },
+          "list": {
+            "type": "array",
+            "description": "数据",
+            "items": {
+              "$ref": "#/components/schemas/AppRespVO"
+            }
+          }
+        },
+        "required": [
+          "list",
+          "total"
+        ]
+      },
+      "PageResultApiRespVO": {
+        "type": "object",
+        "description": "分页结果",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "总量"
+          },
+          "list": {
+            "type": "array",
+            "description": "数据",
+            "items": {
+              "$ref": "#/components/schemas/ApiRespVO"
+            }
+          }
+        },
+        "required": [
+          "list",
+          "total"
+        ]
+      },
+      "ServiceGroupRespVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台服务组 Response VO",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "主键"
+          },
+          "name": {
+            "type": "string",
+            "description": "服务组名称"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          },
+          "enabledStatus": {
+            "type": "integer",
+            "format": "int32",
+            "description": "启用状态：1=启用，2=禁用"
+          },
+          "creator": {
+            "type": "string",
+            "description": "创建人"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "创建时间"
+          },
+          "updater": {
+            "type": "string",
+            "description": "更新人"
+          },
+          "updateTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "更新时间"
+          }
+        }
+      },
+      "ApiRespVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台 API Response VO",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "主键"
+          },
+          "apiCode": {
+            "type": "string",
+            "description": "业务唯一标识"
+          },
+          "name": {
+            "type": "string",
+            "description": "API 名称"
+          },
+          "path": {
+            "type": "string",
+            "description": "请求路径"
+          },
+          "method": {
+            "type": "string",
+            "description": "HTTP 方法"
+          },
+          "invokeType": {
+            "type": "string",
+            "description": "调用类型：HTTP=直连后端地址，FEIGN=Nacos服务发现"
+          },
+          "serviceName": {
+            "type": "string",
+            "description": "Nacos 服务名，invoke_type=FEIGN 时使用"
+          },
+          "serviceUrl": {
+            "type": "string",
+            "description": "HTTP 后端地址，invoke_type=HTTP 时使用"
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "format": "int32",
+            "description": "超时毫秒数"
+          },
+          "publishedStatus": {
+            "type": "integer",
+            "format": "int32",
+            "description": "发布状态：1=草稿，2=已发布，3=已下架"
+          },
+          "tenantCheck": {
+            "type": "integer",
+            "format": "int32",
+            "description": "租户校验：1=需要租户，2=无需租户"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          },
+          "requestSchema": {
+            "type": "string",
+            "description": "入参定义，JSON Schema 文本"
+          },
+          "responseSchema": {
+            "type": "string",
+            "description": "出参定义，JSON Schema 文本，只描述响应体 data 字段"
+          },
+          "creator": {
+            "type": "string",
+            "description": "创建人"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "创建时间"
+          },
+          "updater": {
+            "type": "string",
+            "description": "更新人"
+          },
+          "updateTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "更新时间"
+          }
+        }
+      },
+      "AppTenantRespVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台应用租户授权 Response VO",
+        "properties": {
+          "appId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "应用主键"
+          },
+          "tenantId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "租户ID"
+          },
+          "expireAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "过期时间，NULL表示永不过期"
+          },
+          "creator": {
+            "type": "string",
+            "description": "创建人"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "授权时间"
+          },
+          "updater": {
+            "type": "string",
+            "description": "更新人"
+          },
+          "updateTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "更新时间"
+          }
+        }
+      },
+      "AppServiceGroupRespVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台应用服务组授权 Response VO",
+        "properties": {
+          "appId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "应用主键"
+          },
+          "groupId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "服务组主键"
+          },
+          "groupName": {
+            "type": "string",
+            "description": "服务组名称"
+          },
+          "expireAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "过期时间，NULL表示永不过期"
+          },
+          "creator": {
+            "type": "string",
+            "description": "创建人"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "授权时间"
+          },
+          "updater": {
+            "type": "string",
+            "description": "更新人"
+          },
+          "updateTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "更新时间"
+          }
+        }
+      },
+      "AppRespVO": {
+        "type": "object",
+        "description": "管理后台 - 开放平台应用 Response VO",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "主键"
+          },
+          "appCode": {
+            "type": "string",
+            "description": "业务唯一标识"
+          },
+          "appName": {
+            "type": "string",
+            "description": "应用名称"
+          },
+          "appKey": {
+            "type": "string",
+            "description": "应用凭证标识"
+          },
+          "appSecret": {
+            "type": "string",
+            "description": "密钥，仅展示后4位，完整值仅在创建/重置时返回一次"
+          },
+          "enabledStatus": {
+            "type": "integer",
+            "format": "int32",
+            "description": "启用状态：1=启用，2=禁用"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          },
+          "creator": {
+            "type": "string",
+            "description": "创建人"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "创建时间"
+          },
+          "updater": {
+            "type": "string",
+            "description": "更新人"
+          },
+          "updateTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "更新时间"
+          }
+        }
+      }
+    }
+  }
+}

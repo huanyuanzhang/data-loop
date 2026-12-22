@@ -1,0 +1,48 @@
+{
+  "vars": {
+    "topic": "/pnc/control.speed"
+  },
+  "steps": [
+    {
+      "id": "sourceStatus",
+      "label": "source-status",
+      "command": "source status",
+      "continueOnError": true,
+      "retryCount": 3,
+      "delayMs": 500,
+      "expect": {
+        "path": "ok",
+        "equals": true
+      }
+    },
+    {
+      "id": "topicInfo",
+      "label": "describe-topic",
+      "command": "topic describe",
+      "args": ["$vars[topic]"]
+    },
+    {
+      "id": "createdPanel",
+      "label": "create-panel",
+      "command": "panel create-for-topic",
+      "args": ["$vars[topic]"]
+    },
+    {
+      "id": "selectPanel",
+      "label": "select-created-panel",
+      "command": "panel select",
+      "args": ["$steps[createdPanel].result.data.panelId"]
+    },
+    {
+      "id": "describePanel",
+      "label": "describe-created-panel",
+      "command": "panel describe",
+      "args": ["$steps[createdPanel].result.data.panelId"]
+    },
+    {
+      "label": "open-panel-settings",
+      "command": "workspace open-panel-settings",
+      "continueOnError": true
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.MiningTaskResultMapper">
+
+    <!-- 批量插入 ON CONFLICT DO NOTHING RETURNING clip_no（D1）：
+         VALUES 包裹为派生表 t 并经 WHERE NOT EXISTS 预过滤已存在行——被过滤行不进入插入、
+         不消耗 id sequence（nextval 只在真正尝试插入的元组上求值），避免重跑重复造成的号段空洞；
+         但 NOT EXISTS 是 MVCC 快照读，防不住并发插入，故保留 ON CONFLICT (task_id, clip_no)
+         DO NOTHING 兜底竞态，保证唯一冲突不会令整批失败；语句内重复行（快照读不到本语句刚插入
+         的行）仍会进入插入尝试并消耗号，故调用方须先页内 distinct 的约束仍然必要。
+         RETURNING 集合即新增集（预览用）。
+         MyBatis 的 insert 语句只返回影响行数，无法承载结果集，故用 select 标签执行（PG 驱动支持
+         INSERT ... RETURNING 返回结果集）；flushCache=true 强制每次真实执行，避免命中一级缓存 -->
+    <select id="insertIgnoreReturning" resultType="string" flushCache="true">
+        INSERT INTO mining_task_result (task_id, round_no, clip_no)
+        SELECT t.task_id, t.round_no, t.clip_no
+        FROM (
+            VALUES
+            <foreach collection="clipNos" item="clipNo" separator=",">
+                (#{taskId}, #{roundNo}, #{clipNo})
+            </foreach>
+        ) AS t(task_id, round_no, clip_no)
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM mining_task_result r
+            WHERE r.task_id = t.task_id
+              AND r.clip_no = t.clip_no
+        )
+        ON CONFLICT (task_id, clip_no) DO NOTHING
+        RETURNING clip_no
+    </select>
+
+    <!-- 全量结果 clipNo 分页（6.6）：ORDER BY id ASC 稳定分页，命中 idx_mining_task_result_task_id(task_id, id) -->
+    <select id="selectClipNosByTask" resultType="string">
+        SELECT clip_no
+        FROM mining_task_result
+        WHERE task_id = #{taskId}
+        ORDER BY id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countByTask" resultType="long">
+        SELECT COUNT(*) FROM mining_task_result WHERE task_id = #{taskId}
+    </select>
+
+    <!-- 截止指定轮次的累计去重全量 clipNo 分页（6.6 传 roundNo 时的口径）：round_no 记 clip 首次命中轮次，
+         配合 (task_id, clip_no) 唯一索引跨轮去重，round_no <= N 即「截止第 N 轮的去重并集」；
+         轮次串行执行、id 单调递增，round_no <= N 的行恒为 id 前缀，ORDER BY id ASC 翻页稳定，
+         且后续轮次写入的新行 round_no > N 天然被过滤，不影响该轮次结果 -->
+    <select id="selectClipNosByTaskUpToRound" resultType="string">
+        SELECT clip_no
+        FROM mining_task_result
+        WHERE task_id = #{taskId} AND round_no &lt;= #{roundNo}
+        ORDER BY id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countByTaskUpToRound" resultType="long">
+        SELECT COUNT(*) FROM mining_task_result
+        WHERE task_id = #{taskId} AND round_no &lt;= #{roundNo}
+    </select>
+
+    <!-- 收尾校准用：任务结果表 COUNT(*)（strict-count-on-finish 开启时，4.3 / H7） -->
+    <select id="countByTaskForStrict" resultType="long">
+        SELECT COUNT(*) FROM mining_task_result WHERE task_id = #{taskId}
+    </select>
+
+</mapper>

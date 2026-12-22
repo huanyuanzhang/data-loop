@@ -1,0 +1,2176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>630 数据闭环门户交互式网页初稿</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --text: #172033;
+      --muted: #667085;
+      --line: #e6ebf2;
+      --soft: #eef5ff;
+      --blue: #1976ff;
+      --blue-2: #0f62d7;
+      --green: #1aa06d;
+      --orange: #d78316;
+      --red: #d64545;
+      --nav: #0f172a;
+      --nav-muted: #9aa4b2;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background: var(--bg);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    a {
+      color: var(--blue);
+      text-decoration: none;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 18px 12px;
+      background: var(--nav);
+      color: #fff;
+      overflow: auto;
+    }
+
+    .brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 0 8px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      margin-bottom: 14px;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #2584ff, #2bb6ff);
+      font-weight: 800;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .brand-subtitle {
+      color: var(--nav-muted);
+      font-size: 12px;
+    }
+
+    .nav-section {
+      margin: 8px 0 14px;
+    }
+
+    .nav-label {
+      padding: 10px 12px 6px;
+      color: #6f7a8d;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+    }
+
+    .nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 38px;
+      padding: 8px 12px;
+      color: var(--nav-muted);
+      border-radius: 8px;
+      background: transparent;
+      text-align: left;
+    }
+
+    .nav-item:hover {
+      color: #fff;
+      background: rgba(255,255,255,0.08);
+    }
+
+    .nav-item.active {
+      color: #fff;
+      background: var(--blue);
+    }
+
+    .nav-icon {
+      width: 20px;
+      text-align: center;
+      opacity: 0.92;
+    }
+
+    .main {
+      min-width: 0;
+      padding: 20px 24px 72px;
+    }
+
+    .topbar {
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .breadcrumb {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--muted);
+    }
+
+    .avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--soft);
+      color: var(--blue);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 24px 28px;
+      margin-bottom: 16px;
+      border: 1px solid #dbe7ff;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #eef6ff 0%, #f7f3ff 100%);
+    }
+
+    .hero.compact {
+      padding: 20px 24px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.2;
+    }
+
+    .hero p {
+      max-width: 960px;
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .section {
+      margin-bottom: 16px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .section-subtitle {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .body-pad {
+      padding: 18px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .grid.cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .grid.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .grid.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .metric {
+      min-height: 92px;
+      padding: 16px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .metric-value {
+      margin-top: 8px;
+      font-size: 26px;
+      font-weight: 760;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(180px, 1fr));
+      gap: 12px;
+      padding: 16px 18px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .control {
+      min-height: 36px;
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #d8dee8;
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .filter-actions {
+      display: flex;
+      align-items: end;
+      gap: 8px;
+    }
+
+    .btn {
+      min-height: 36px;
+      padding: 8px 13px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: var(--blue);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .btn:hover {
+      background: var(--blue-2);
+    }
+
+    .btn.secondary {
+      color: var(--text);
+      background: #fff;
+      border-color: #d8dee8;
+    }
+
+    .btn.secondary:hover {
+      background: #f7f9fc;
+    }
+
+    .btn.danger {
+      color: #fff;
+      background: var(--red);
+    }
+
+    .btn.link {
+      min-height: auto;
+      padding: 0;
+      background: transparent;
+      color: var(--blue);
+      border: 0;
+    }
+
+    .btn.small {
+      min-height: 30px;
+      padding: 5px 9px;
+      font-size: 13px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 22px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 14px;
+    }
+
+    .tab {
+      padding: 13px 0 11px;
+      color: var(--muted);
+      background: transparent;
+      border-bottom: 2px solid transparent;
+      font-weight: 600;
+    }
+
+    .tab.active {
+      color: var(--blue);
+      border-color: var(--blue);
+    }
+
+    .table-wrap {
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1080px;
+    }
+
+    th, td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    th {
+      color: #475467;
+      background: #f8fafc;
+      font-weight: 700;
+    }
+
+    td.wrap {
+      white-space: normal;
+      min-width: 260px;
+      max-width: 420px;
+    }
+
+    tr.selected {
+      background: #f0f7ff;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 22px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eef4ff;
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 600;
+      margin-right: 4px;
+    }
+
+    .tag.green { background: #e9f8f1; color: var(--green); }
+    .tag.orange { background: #fff4e5; color: var(--orange); }
+    .tag.red { background: #fff0f0; color: var(--red); }
+    .tag.gray { background: #eef0f4; color: #667085; }
+
+    .optional-pill {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.1);
+      color: #b9c4d4;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .roadmap {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .phase {
+      position: relative;
+      min-height: 250px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+    }
+
+    .phase::after {
+      content: "";
+      position: absolute;
+      top: 38px;
+      right: -14px;
+      width: 14px;
+      height: 2px;
+      background: #b7c7dd;
+    }
+
+    .phase:last-child::after {
+      display: none;
+    }
+
+    .phase-kicker {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--blue);
+      font-weight: 700;
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+
+    .phase h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .phase p {
+      margin: 0 0 12px;
+      color: var(--muted);
+    }
+
+    .phase ul {
+      margin: 0;
+      padding-left: 18px;
+      color: #344054;
+    }
+
+    .phase li {
+      margin: 7px 0;
+    }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .flow-step {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 7px 12px;
+      border: 1px solid #cfe0ff;
+      border-radius: 999px;
+      background: #fff;
+      color: #1f3b66;
+      font-weight: 650;
+    }
+
+    .flow-arrow {
+      color: #98a2b3;
+      font-weight: 700;
+    }
+
+    .empty {
+      min-height: 220px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      text-align: center;
+      background: #fff;
+      border: 1px dashed #cbd5e1;
+      border-radius: var(--radius);
+    }
+
+    .canvas {
+      display: grid;
+      grid-template-columns: 260px 1fr 300px;
+      min-height: 520px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .component-palette,
+    .node-panel {
+      padding: 14px;
+      background: #fbfcfe;
+      border-right: 1px solid var(--line);
+    }
+
+    .node-panel {
+      border-right: 0;
+      border-left: 1px solid var(--line);
+    }
+
+    .palette-item,
+    .node-prop {
+      padding: 10px;
+      margin-bottom: 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    .dag {
+      position: relative;
+      padding: 24px;
+      background:
+        linear-gradient(#eef2f7 1px, transparent 1px),
+        linear-gradient(90deg, #eef2f7 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .dag-node {
+      position: absolute;
+      width: 170px;
+      padding: 12px;
+      border: 1px solid #b7d2ff;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 8px 18px rgba(25, 118, 255, 0.12);
+    }
+
+    .dag-node strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .dag-node span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .line {
+      position: absolute;
+      height: 2px;
+      transform-origin: left center;
+      background: #8bb8ff;
+    }
+
+    .drawer-toggle {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 14px;
+      border-radius: 999px;
+      color: #fff;
+      background: var(--blue);
+      box-shadow: 0 12px 30px rgba(25, 118, 255, 0.28);
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: none;
+      background: rgba(15, 23, 42, 0.28);
+    }
+
+    .drawer-backdrop.open {
+      display: block;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      z-index: 30;
+      width: 420px;
+      max-width: 92vw;
+      height: 100vh;
+      background: #fff;
+      border-left: 1px solid var(--line);
+      box-shadow: -18px 0 36px rgba(15, 23, 42, 0.12);
+      transform: translateX(104%);
+      transition: transform 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .drawer-body {
+      padding: 16px;
+      overflow: auto;
+      flex: 1;
+    }
+
+    .drawer-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .summary-box {
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f8fbff;
+    }
+
+    .summary-box strong {
+      display: block;
+      margin-top: 2px;
+      font-size: 20px;
+    }
+
+    .drawer-foot {
+      padding: 14px 16px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .selected-item {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      background: #fbfdff;
+    }
+
+    .selected-item strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .selected-item p {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(15, 23, 42, 0.4);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 520px;
+      max-width: 100%;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 22px 70px rgba(15, 23, 42, 0.26);
+    }
+
+    .modal-head,
+    .modal-foot {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .modal-foot {
+      border-bottom: 0;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .modal-body {
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      z-index: 60;
+      transform: translate(-50%, 80px);
+      opacity: 0;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: #101828;
+      color: #fff;
+      transition: all 0.22s ease;
+    }
+
+    .toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    .note {
+      padding: 12px;
+      border-left: 3px solid var(--blue);
+      background: #f2f7ff;
+      color: #344054;
+      border-radius: 6px;
+    }
+
+    .viz-shell {
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 0;
+      min-height: 720px;
+      overflow: hidden;
+      border: 1px solid #272635;
+      border-radius: 10px;
+      background: #15141d;
+      color: #f4f4f7;
+      box-shadow: var(--shadow);
+    }
+
+    .viz-side {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      border-right: 1px solid #32313f;
+      background: #26252e;
+    }
+
+    .viz-side-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-bottom: 1px solid #393844;
+      background: #30303a;
+      font-weight: 700;
+    }
+
+    .viz-tabs {
+      display: flex;
+      gap: 14px;
+      padding: 0 12px;
+      min-height: 38px;
+      align-items: center;
+      border-bottom: 1px solid #393844;
+      color: #b7b6c3;
+      font-size: 13px;
+    }
+
+    .viz-tabs span.active {
+      color: #fff;
+      box-shadow: inset 0 -2px 0 #ff9b3d;
+      align-self: stretch;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .viz-search {
+      padding: 10px;
+      border-bottom: 1px solid #393844;
+    }
+
+    .viz-search input,
+    .viz-search select,
+    .viz-toolbar input,
+    .viz-toolbar select {
+      width: 100%;
+      min-height: 34px;
+      padding: 7px 9px;
+      color: #f4f4f7;
+      background: #393842;
+      border: 1px solid #4a4956;
+      border-radius: 5px;
+    }
+
+    .viz-accordion {
+      overflow: auto;
+      padding: 8px 0 90px;
+    }
+
+    .viz-group {
+      border-bottom: 1px solid #393844;
+    }
+
+    .viz-group-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      color: #f1f1f5;
+      font-weight: 700;
+    }
+
+    .topic-list {
+      display: grid;
+      gap: 2px;
+      padding: 2px 8px 10px 18px;
+      color: #c7c6d1;
+      font-size: 13px;
+    }
+
+    .topic {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topic.active {
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .viz-main {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: 44px minmax(0, 1fr) 52px;
+      background: #111018;
+    }
+
+    .viz-topbar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 0 12px;
+      border-bottom: 1px solid #30303a;
+      background: #32313b;
+    }
+
+    .viz-title {
+      grid-column: 2;
+      font-weight: 700;
+      color: #f8f8fa;
+    }
+
+    .viz-mem {
+      justify-self: end;
+      color: #e9e9ef;
+      font-size: 12px;
+    }
+
+    .viz-toolbar {
+      display: grid;
+      grid-template-columns: 1.3fr 1.3fr 0.7fr auto auto auto;
+      gap: 10px;
+      padding: 12px;
+      border-bottom: 1px solid #30303a;
+      background: #1b1a24;
+    }
+
+    .viz-stage {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: 170px minmax(0, 1fr);
+      gap: 0;
+      background: #14131b;
+    }
+
+    .camera-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-bottom: 1px solid #3b3947;
+    }
+
+    .camera-panel {
+      position: relative;
+      overflow: hidden;
+      border-right: 1px solid #3b3947;
+      background: #101018;
+    }
+
+    .camera-panel:last-child {
+      border-right: 0;
+    }
+
+    .camera-topic {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 8px;
+      color: #dddce6;
+      background: rgba(38, 37, 47, 0.82);
+      font-size: 12px;
+    }
+
+    .camera-scene {
+      height: 100%;
+      background:
+        linear-gradient(165deg, transparent 0 40%, rgba(255,255,255,.18) 41% 42%, transparent 43%),
+        linear-gradient(10deg, #7a8b95 0 14%, #a7b7bd 15% 34%, #6f7f55 35% 50%, #c4d2db 51% 72%, #8fa1ac 73% 100%);
+      filter: saturate(0.85);
+    }
+
+    .camera-panel:nth-child(2) .camera-scene {
+      background:
+        linear-gradient(90deg, transparent 0 44%, rgba(255,255,255,.9) 45% 46%, transparent 47%),
+        linear-gradient(180deg, #a9b9bf 0 44%, #888b83 45% 52%, #636a67 53% 100%);
+    }
+
+    .camera-panel:nth-child(3) .camera-scene {
+      background:
+        linear-gradient(125deg, transparent 0 42%, rgba(255,255,255,.22) 43% 44%, transparent 45%),
+        linear-gradient(25deg, #6b774f 0 42%, #b8c9ce 43% 72%, #7a858b 73% 100%);
+    }
+
+    .point-cloud {
+      position: relative;
+      min-height: 470px;
+      overflow: hidden;
+      border-top: 2px solid #a46a34;
+      background:
+        radial-gradient(circle at 22% 28%, rgba(25,118,255,.35) 0 1px, transparent 2px),
+        radial-gradient(circle at 68% 24%, rgba(70,210,255,.45) 0 1px, transparent 2px),
+        radial-gradient(circle at 78% 70%, rgba(20,220,148,.38) 0 1px, transparent 2px),
+        linear-gradient(150deg, transparent 0 38%, rgba(130, 140, 160, .28) 38.3% 38.8%, transparent 39% 100%),
+        linear-gradient(28deg, transparent 0 44%, rgba(130, 140, 160, .22) 44.3% 44.8%, transparent 45% 100%),
+        #111018;
+      background-size: 120px 90px, 150px 110px, 170px 130px, 100% 100%, 100% 100%, 100% 100%;
+    }
+
+    .grid-line {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(160deg, transparent 0 8%, rgba(112, 119, 136, .42) 8.2% 8.5%, transparent 8.7% 100%),
+        linear-gradient(20deg, transparent 0 20%, rgba(112, 119, 136, .35) 20.2% 20.5%, transparent 20.7% 100%);
+      background-size: 210px 130px;
+      transform: perspective(700px) rotateX(58deg) scale(1.4);
+      transform-origin: 50% 62%;
+      opacity: .9;
+    }
+
+    .ego-track {
+      position: absolute;
+      left: 2%;
+      top: 58%;
+      width: 78%;
+      height: 36px;
+      transform: rotate(-18deg);
+      background: linear-gradient(90deg, #a3114f, #2636ff, #0aa37c);
+      opacity: .88;
+      box-shadow: 0 0 22px rgba(24, 97, 255, .35);
+    }
+
+    .object-box {
+      position: absolute;
+      left: 32%;
+      top: 33%;
+      width: 310px;
+      height: 84px;
+      transform: skewY(-18deg) rotate(-11deg);
+      border: 2px solid #ff765d;
+      background: rgba(255, 96, 82, .16);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.28);
+    }
+
+    .object-label {
+      position: absolute;
+      left: 31%;
+      top: 28%;
+      color: #ffe94a;
+      font: 12px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+      text-shadow: 0 1px 0 #000;
+    }
+
+    .viz-tools {
+      position: absolute;
+      right: 12px;
+      top: 14px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .viz-tool {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 4px;
+      background: #292833;
+      color: #d7d6e0;
+      border: 1px solid #3f3e4c;
+    }
+
+    .timeline {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr) 180px;
+      align-items: center;
+      gap: 16px;
+      padding: 0 14px;
+      border-top: 1px solid #30303a;
+      background: #2b2a34;
+      color: #f2f2f6;
+    }
+
+    .time-bar {
+      position: relative;
+      height: 7px;
+      border-radius: 999px;
+      background: #555462;
+    }
+
+    .time-bar::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 38%;
+      border-radius: inherit;
+      background: #a6a5ad;
+    }
+
+    .play-controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      color: #e7e6ef;
+      font-size: 18px;
+    }
+
+    @media (max-width: 1180px) {
+      .app {
+        grid-template-columns: 220px minmax(0, 1fr);
+      }
+      .grid.cols-4, .roadmap {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .canvas {
+        grid-template-columns: 220px 1fr;
+      }
+      .node-panel {
+        display: none;
+      }
+      .viz-shell {
+        grid-template-columns: 260px minmax(0, 1fr);
+      }
+      .viz-toolbar {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .app {
+        display: block;
+      }
+      .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+      }
+      .main {
+        padding: 14px;
+      }
+      .grid.cols-4, .grid.cols-3, .grid.cols-2, .roadmap, .filters {
+        grid-template-columns: 1fr;
+      }
+      .phase::after {
+        display: none;
+      }
+      .canvas {
+        grid-template-columns: 1fr;
+      }
+      .component-palette {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .viz-shell {
+        grid-template-columns: 1fr;
+      }
+      .viz-side {
+        max-height: 320px;
+        border-right: 0;
+        border-bottom: 1px solid #32313f;
+      }
+      .camera-grid {
+        grid-template-columns: 1fr;
+      }
+      .timeline {
+        grid-template-columns: 1fr;
+        min-height: 120px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">D</div>
+        <div>
+          <div class="brand-title">数据闭环门户</div>
+          <div class="brand-subtitle">R&D Data Workbench</div>
+        </div>
+      </div>
+
+      <div class="nav-section">
+        <button class="nav-item active" data-page="overview"><span class="nav-icon">◎</span>闭环总览</button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">数据采集 <span class="optional-pill">630可选实现</span></div>
+        <button class="nav-item" data-page="vehicles"><span class="nav-icon">▣</span>采集车辆</button>
+        <button class="nav-item" data-page="edge"><span class="nav-icon">◇</span>边缘设备</button>
+        <button class="nav-item" data-page="spec"><span class="nav-icon">□</span>采集规范</button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">数据资产</div>
+        <button class="nav-item" data-page="clips"><span class="nav-icon">▤</span>切片数据</button>
+        <button class="nav-item" data-page="bags"><span class="nav-icon">▥</span>数采数据</button>
+        <button class="nav-item" data-page="visualization"><span class="nav-icon">▣</span>可视化</button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">数据标注</div>
+        <button class="nav-item" data-page="datasets"><span class="nav-icon">▧</span>送标数据集</button>
+        <button class="nav-item" data-page="tasks"><span class="nav-icon">◴</span>送标任务</button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">数据流水线</div>
+        <button class="nav-item" data-page="pipelineOverview"><span class="nav-icon">☷</span>平台概览</button>
+        <button class="nav-item" data-page="pipelines"><span class="nav-icon">⌁</span>流水线管理</button>
+        <button class="nav-item" data-page="runs"><span class="nav-icon">↻</span>流水线实例</button>
+        <button class="nav-item" data-page="components"><span class="nav-icon">▦</span>组件管理</button>
+        <button class="nav-item" data-page="envs"><span class="nav-icon">⚙</span>环境配置</button>
+        <button class="nav-item" data-page="ray"><span class="nav-icon">▨</span>Ray 集群</button>
+        <button class="nav-item" data-page="monitor"><span class="nav-icon">▥</span>监控大盘</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <div class="breadcrumb" id="breadcrumb">数据闭环门户 / 闭环总览</div>
+        </div>
+        <div class="top-actions">
+          <button class="btn secondary small" id="refreshBtn">刷新</button>
+          <span class="user-chip"><span class="avatar">U</span>研发数据工作台</span>
+        </div>
+      </div>
+
+      <section class="page active" id="overview">
+        <div class="hero">
+          <h1>闭环总览</h1>
+          <p>建设面向智驾研发的数据工作台。2026 年解决“数据燃料”问题，打通数据可采、可看、可处理、可标注、可沉淀、可分发、可回流；2027 年走向规模化运行、数据深入应用和 AI Agent 化提效。</p>
+        </div>
+
+        <div class="section card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">总体目标</h2>
+              <div class="section-subtitle">服务解 Bug 和训模型两条核心链路，门户作为统一入口承接查数据、看数据、发任务、看结果、沉淀资产。</div>
+            </div>
+          </div>
+          <div class="body-pad grid cols-2">
+            <div class="note">
+              <strong>目标一：解 Bug</strong>
+              <div class="flow" style="margin-top:12px">
+                <span class="flow-step">问题</span><span class="flow-arrow">→</span>
+                <span class="flow-step">数据</span><span class="flow-arrow">→</span>
+                <span class="flow-step">定位</span><span class="flow-arrow">→</span>
+                <span class="flow-step">修复</span><span class="flow-arrow">→</span>
+                <span class="flow-step">仿真评测 + 实车验证</span><span class="flow-arrow">→</span>
+                <span class="flow-step">关闭</span>
+              </div>
+            </div>
+            <div class="note">
+              <strong>目标二：训模型</strong>
+              <div class="flow" style="margin-top:12px">
+                <span class="flow-step">场景</span><span class="flow-arrow">→</span>
+                <span class="flow-step">挖掘</span><span class="flow-arrow">→</span>
+                <span class="flow-step">标注</span><span class="flow-arrow">→</span>
+                <span class="flow-step">Dataset</span><span class="flow-arrow">→</span>
+                <span class="flow-step">训练</span><span class="flow-arrow">→</span>
+                <span class="flow-step">回流</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">630 最小闭环</h2>
+              <div class="section-subtitle">6.30 不做大平台，先止血，打通问题数据能回来、研发能看见、链路能沉淀的最小链路。</div>
+            </div>
+          </div>
+          <div class="body-pad">
+            <div class="flow">
+              <span class="flow-step">PingCode / 测试运营打点</span><span class="flow-arrow">→</span>
+              <span class="flow-step">自动切片</span><span class="flow-arrow">→</span>
+              <span class="flow-step">T+1 回传入湖</span><span class="flow-arrow">→</span>
+              <span class="flow-step">PingCode 关联数据</span><span class="flow-arrow">→</span>
+              <span class="flow-step">MCAP 转换</span><span class="flow-arrow">→</span>
+              <span class="flow-step">门户查询 / 在线查看 / 下载</span><span class="flow-arrow">→</span>
+              <span class="flow-step">自动送标 V0</span><span class="flow-arrow">→</span>
+              <span class="flow-step">任务状态沉淀</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">建设路线图</h2>
+              <div class="section-subtitle">按 6.30、9.30、12.31、2027 四个阶段推进。此页仅展示建设节奏，不放业务数据汇总。</div>
+            </div>
+          </div>
+          <div class="body-pad">
+            <div class="roadmap">
+              <article class="phase">
+                <span class="phase-kicker">6.30</span>
+                <h3>先止血，最小闭环跑起来</h3>
+                <p>以 PingCode 问题数据为入口，让研发能查、能看、能下载、能触发处理。</p>
+                <ul>
+                  <li>自动切片与 T+1 回传</li>
+                  <li>MCAP 转换和在线查看</li>
+                  <li>门户基本版</li>
+                  <li>自动送标 V0</li>
+                  <li>核心元数据落库</li>
+                </ul>
+              </article>
+              <article class="phase">
+                <span class="phase-kicker">9.30</span>
+                <h3>再串链，业务过程系统化</h3>
+                <p>把采集、处理、可视化、挖掘、标注和 Dataset 初步串起来。</p>
+                <ul>
+                  <li>采集和处理链路系统化</li>
+                  <li>标注协同可视化</li>
+                  <li>Dataset 概念初步落地</li>
+                  <li>训练 / 仿真数据分发跑通</li>
+                </ul>
+              </article>
+              <article class="phase">
+                <span class="phase-kicker">12.31</span>
+                <h3>后产品化，形成研发数据工作台</h3>
+                <p>高频数据使用动作在门户完成，支撑研发日常数据消费。</p>
+                <ul>
+                  <li>Dataset 分发</li>
+                  <li>近算力缓存和数据预热</li>
+                  <li>训练、仿真、评测结果回流</li>
+                  <li>资产可追溯、可复用</li>
+                </ul>
+              </article>
+              <article class="phase">
+                <span class="phase-kicker">2027</span>
+                <h3>规模化运行 + 数据深度使用</h3>
+                <p>面向更大数据量和更多业务场景，让数据更透明、更智能地被使用。</p>
+                <ul>
+                  <li>算力资源池化</li>
+                  <li>训练 / 仿真 / 评测效率治理</li>
+                  <li>合成数据接入</li>
+                  <li>AI Agent 辅助闭环运营</li>
+                </ul>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="vehicles">
+        <div class="hero compact"><h1>采集车辆 <span class="tag orange">资源允许的情况下可选实现</span></h1><p>车辆台账与采集能力管理，支持按车辆、车型、软件版本和在线状态查询。</p></div>
+        <div class="filters">
+          <div class="field"><label>车辆 ID</label><input class="control" placeholder="DW-L4-001"></div>
+          <div class="field"><label>车辆类型</label><select class="control"><option>全部</option><option>采集车</option><option>测试车</option><option>运营车</option></select></div>
+          <div class="field"><label>软件版本</label><input class="control" placeholder="v2026.06"></div>
+          <div class="filter-actions"><button class="btn">查询</button><button class="btn secondary">重置</button></div>
+        </div>
+        <div class="section card">
+          <div class="section-head"><h2 class="section-title">车辆列表</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>车辆 ID</th><th>车辆类型</th><th>车型</th><th>外参版本</th><th>内参版本</th><th>软件版本</th><th>状态</th><th>最近采集时间</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td>DW-L4-001</td><td>测试车</td><td>J6M</td><td>ext_202606</td><td>cam_202605</td><td>v2026.06.09</td><td><span class="tag green">在线</span></td><td>2026-06-10 09:42</td><td><button class="btn link">详情</button></td></tr>
+                <tr><td>DW-L4-018</td><td>运营车</td><td>J6M</td><td>ext_202605</td><td>cam_202605</td><td>v2026.06.02</td><td><span class="tag gray">离线</span></td><td>2026-06-09 21:12</td><td><button class="btn link">详情</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="edge">
+        <div class="hero compact"><h1>边缘设备 <span class="tag orange">资源允许的情况下可选实现</span></h1><p>运行自动切片的边缘设备列表，展示场地、自动切片数和异常数据统计。</p></div>
+        <div class="filters">
+          <div class="field"><label>设备 ID</label><input class="control" placeholder="edge-001"></div>
+          <div class="field"><label>运营场地</label><select class="control"><option>全部</option><option>北京</option><option>长兴</option></select></div>
+          <div class="field"><label>在线状态</label><select class="control"><option>全部</option><option>在线</option><option>异常</option><option>离线</option></select></div>
+          <div class="filter-actions"><button class="btn">查询</button><button class="btn secondary">重置</button></div>
+        </div>
+        <div class="section card">
+          <div class="section-head"><h2 class="section-title">设备列表</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>设备 ID</th><th>运营场地</th><th>状态</th><th>昨日自动切片数</th><th>异常数据统计</th><th>最近心跳</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td>edge-bj-001</td><td>北京合规机房</td><td><span class="tag green">在线</span></td><td>128</td><td>3 条，GPS 缺失</td><td>2026-06-10 10:20</td><td><button class="btn link">详情</button></td></tr>
+                <tr><td>edge-cx-003</td><td>长兴</td><td><span class="tag orange">异常</span></td><td>42</td><td>9 条，上传失败</td><td>2026-06-10 09:58</td><td><button class="btn link">详情</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="spec">
+        <div class="hero compact"><h1>采集规范 <span class="tag orange">资源允许的情况下可选实现</span></h1><p>预留页面，后续沉淀采集任务规范、路线规范、数据质量要求和异常处理流程。</p></div>
+        <div class="empty"><div><strong>采集规范建设中</strong><br>一期可作为空白页上线，保留后续扩展入口。</div></div>
+      </section>
+
+      <section class="page" id="clips">
+        <div class="hero compact">
+          <h1>切片数据</h1>
+          <p>主键是切片数据包，从数据资产视角管理切片；PingCode 是切片的关联问题信息，可一条切片关联多个 PingCode。</p>
+        </div>
+
+        <div class="filters">
+          <div class="field"><label>切片数据包 bos_object_key / package</label><input class="control table-filter" data-table="clipTable" data-keyword placeholder="clip_20260603_001.mcap"></div>
+          <div class="field"><label>车辆 ID vehicle_ids</label><input class="control table-filter" data-table="clipTable" data-keyword placeholder="DW-L4-001"></div>
+          <div class="field"><label>采集 / 切片时间</label><input class="control" placeholder="2026-06-03 ~ 2026-06-10"></div>
+          <div class="field"><label>路线 route_id</label><input class="control table-filter" data-table="clipTable" data-keyword placeholder="路线 ID / 名称"></div>
+          <div class="field"><label>PingCode 编号 identifier</label><input class="control table-filter" data-table="clipTable" data-keyword placeholder="L4-14595"></div>
+          <div class="field"><label>PingCode 标题 title</label><input class="control table-filter" data-table="clipTable" data-keyword placeholder="支持模糊搜索"></div>
+          <div class="field"><label>PingCode 状态 status</label><select class="control"><option>全部</option><option>打开</option><option>处理中</option><option>已关闭</option></select></div>
+          <div class="field"><label>优先级 priority</label><select class="control"><option>全部</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select></div>
+          <div class="field"><label>L4 模块 module_id</label><select class="control"><option>全部</option><option>感知</option><option>PNC</option><option>定位</option><option>软件</option></select></div>
+          <div class="field"><label>道路类型 road_type_id</label><select class="control"><option>全部</option><option>城市道路</option><option>园区道路</option><option>高速</option></select></div>
+          <div class="field"><label>软件版本 software_version</label><input class="control" placeholder="版本号"></div>
+          <div class="field"><label>标签 tags</label><input class="control" placeholder="功能/系统/NN/PNC/目标"></div>
+          <div class="field"><label>送标状态</label><select class="control"><option>全部</option><option>未送标</option><option>已加入数据集</option><option>加工中</option><option>已送标</option></select></div>
+          <div class="field"><label>BOS 数据格式 bos_data_formats</label><select class="control"><option>全部</option><option>mcap</option><option>bag</option><option>db3</option></select></div>
+          <div class="filter-actions"><button class="btn" data-action="fake-search">查询</button><button class="btn secondary" data-action="reset-filters">重置</button></div>
+        </div>
+
+        <div class="section card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">切片数据包列表</h2>
+              <div class="section-subtitle">一行代表一个切片数据包，BOS object key / URI 是主键视角；PingCode 字段作为关联问题信息展示和筛选。</div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn small" data-action="add-checked" data-kind="clip" data-table="clipTable">加入已勾选</button>
+              <button class="btn secondary small" data-action="open-drawer">查看抽屉箱</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="clipTable">
+              <thead>
+                <tr>
+                  <th>选择</th>
+                  <th>切片数据包</th>
+                  <th>BOS object key</th>
+                  <th>车辆 ID</th>
+                  <th>采集 / 切片时间</th>
+                  <th>路线</th>
+                  <th>数据格式</th>
+                  <th>切片时段</th>
+                  <th>关联 PingCode</th>
+                  <th>PingCode 标题</th>
+                  <th>状态 / 优先级</th>
+                  <th>L4 模块</th>
+                  <th>软件版本</th>
+                  <th>标签</th>
+                  <th>BOS URI / 可视化 / 下载</th>
+                  <th>送标状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-name="clip_20260603_162001_dw-l4-001_001.mcap" data-kind="clip" data-id="clip_20260603_162001_dw-l4-001_001.mcap">
+                  <td><input type="checkbox" class="select-row"></td>
+                  <td><strong>clip_20260603_162001_dw-l4-001_001.mcap</strong></td>
+                  <td class="wrap">autodrive/tiaoshi/sc/20260603/DW-L4-001/clip_001.mcap</td>
+                  <td>DW-L4-001</td>
+                  <td>2026-06-03 16:20:01</td>
+                  <td>长兴-路线 A</td>
+                  <td><span class="tag">mcap</span></td>
+                  <td>16:19:31 - 16:20:31</td>
+                  <td><a href="#">L4-14595</a> <span class="tag gray">+1</span></td>
+                  <td class="wrap">路口左转过程中对侧来车目标漏检；同场景规控急刹</td>
+                  <td><span class="tag orange">处理中</span><span class="tag red">P1</span></td>
+                  <td>感知 / PNC</td>
+                  <td>v2026.06.03</td>
+                  <td><span class="tag">动态感知</span><span class="tag">目标</span></td>
+                  <td><a href="#">BOS</a> / <a href="#" data-action="open-visualization" data-viz-file="clip_20260603_162001_dw-l4-001_001.mcap">可视化</a> / <a href="#">下载</a></td>
+                  <td><span class="tag">未送标</span></td>
+                  <td><button class="btn small add-row">加入抽屉</button></td>
+                </tr>
+                <tr data-name="clip_20260604_091244_dw-l4-018_014.mcap" data-kind="clip" data-id="clip_20260604_091244_dw-l4-018_014.mcap">
+                  <td><input type="checkbox" class="select-row"></td>
+                  <td><strong>clip_20260604_091244_dw-l4-018_014.mcap</strong></td>
+                  <td class="wrap">autodrive/tiaoshi/sc/20260604/DW-L4-018/clip_014.mcap</td>
+                  <td>DW-L4-018</td>
+                  <td>2026-06-04 09:12:44</td>
+                  <td>北京-路线 B</td>
+                  <td><span class="tag">mcap</span></td>
+                  <td>09:12:14 - 09:13:14</td>
+                  <td><a href="#">L4-14602</a></td>
+                  <td class="wrap">施工区域绕行策略异常，车辆低速停滞</td>
+                  <td><span class="tag">打开</span><span class="tag orange">P2</span></td>
+                  <td>PNC</td>
+                  <td>v2026.06.02</td>
+                  <td><span class="tag">PNC</span><span class="tag">自车状态</span></td>
+                  <td><a href="#">BOS</a> / <a href="#" data-action="open-visualization" data-viz-file="clip_20260604_091244_dw-l4-018_014.mcap">可视化</a> / <a href="#">下载</a></td>
+                  <td><span class="tag orange">已加入数据集</span></td>
+                  <td><button class="btn small add-row">加入抽屉</button></td>
+                </tr>
+                <tr data-name="clip_20260605_143518_dw-l4-009_008.bag" data-kind="clip" data-id="clip_20260605_143518_dw-l4-009_008.bag">
+                  <td><input type="checkbox" class="select-row"></td>
+                  <td><strong>clip_20260605_143518_dw-l4-009_008.bag</strong></td>
+                  <td class="wrap">autodrive/tiaoshi/sc/20260605/DW-L4-009/clip_008.bag</td>
+                  <td>DW-L4-009</td>
+                  <td>2026-06-05 14:35:18</td>
+                  <td>园区-路线 C</td>
+                  <td><span class="tag gray">bag</span></td>
+                  <td>14:34:48 - 14:35:48</td>
+                  <td><a href="#">L4-14611</a></td>
+                  <td class="wrap">园区道路定位短时跳变，回放版本待确认</td>
+                  <td><span class="tag gray">待确认</span><span class="tag">P3</span></td>
+                  <td>定位</td>
+                  <td>v2026.05.29</td>
+                  <td><span class="tag">定位</span><span class="tag">道路设施</span></td>
+                  <td><a href="#">BOS</a> / <a href="#" data-action="open-visualization" data-viz-file="clip_20260605_143518_dw-l4-009_008.bag">可视化</a></td>
+                  <td><span class="tag">未送标</span></td>
+                  <td><button class="btn small add-row">加入抽屉</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="bags">
+        <div class="hero compact"><h1>数采数据</h1><p>面向原始数采包的查询和送标入口，不关联 PingCode，抽屉箱中独立记录。</p></div>
+        <div class="filters">
+          <div class="field"><label>bag 名称</label><input class="control table-filter" data-table="bagTable" data-keyword placeholder="bag 名称"></div>
+          <div class="field"><label>车辆 ID</label><input class="control table-filter" data-table="bagTable" data-keyword placeholder="DW-L4-001"></div>
+          <div class="field"><label>采集日期</label><input class="control" placeholder="2026-06-01 ~ 2026-06-10"></div>
+          <div class="field"><label>路线</label><input class="control" placeholder="路线"></div>
+          <div class="field"><label>标签</label><input class="control" placeholder="场景标签"></div>
+          <div class="filter-actions"><button class="btn" data-action="fake-search">查询</button><button class="btn secondary" data-action="reset-filters">重置</button></div>
+        </div>
+        <div class="section card">
+          <div class="section-head">
+            <h2 class="section-title">数采数据列表</h2>
+            <div style="display:flex;gap:8px">
+              <button class="btn small" data-action="add-checked" data-kind="bag" data-table="bagTable">加入已勾选</button>
+              <button class="btn secondary small" data-action="open-drawer">查看抽屉箱</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="bagTable">
+              <thead><tr><th>选择</th><th>bag 名称</th><th>车辆 ID</th><th>采集日期</th><th>路线</th><th>BOS 地址</th><th>数据时长</th><th>数据大小</th><th>标签</th><th>送标状态</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr data-name="DW-L4-001_20260603_153000.bag" data-kind="bag" data-id="DW-L4-001_20260603_153000.bag"><td><input type="checkbox" class="select-row"></td><td>DW-L4-001_20260603_153000.bag</td><td>DW-L4-001</td><td>2026-06-03</td><td>长兴-路线 A</td><td><a href="#">bos://...</a></td><td>18 分钟</td><td>23.4 GB</td><td><span class="tag">路口</span></td><td><span class="tag">未送标</span></td><td><button class="btn small add-row">加入抽屉</button></td></tr>
+                <tr data-name="DW-L4-018_20260604_091200.bag" data-kind="bag" data-id="DW-L4-018_20260604_091200.bag"><td><input type="checkbox" class="select-row"></td><td>DW-L4-018_20260604_091200.bag</td><td>DW-L4-018</td><td>2026-06-04</td><td>北京-路线 B</td><td><a href="#">bos://...</a></td><td>31 分钟</td><td>39.8 GB</td><td><span class="tag">施工</span></td><td><span class="tag">未送标</span></td><td><button class="btn small add-row">加入抽屉</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="visualization">
+        <div class="hero compact">
+          <h1>可视化</h1>
+          <p>用于在线查看指定 BOS 数据包，或加载本地 MCAP 文件。页面参考自动驾驶回放工具布局，支持多相机、3D 点云、轨迹、目标框和 Topic 面板。</p>
+        </div>
+
+        <div class="section card">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">打开数据包</h2>
+              <div class="section-subtitle">前端实现时可对接后端签名 URL、MCAP 服务或本地文件解析能力；此处为交互草图。</div>
+            </div>
+            <button class="btn small" data-action="load-visualization">加载可视化</button>
+          </div>
+          <div class="filters" style="margin:0;border:0;border-radius:0;box-shadow:none">
+            <div class="field">
+              <label>打开方式</label>
+              <select class="control" id="vizSourceType">
+                <option>从数据资产选择</option>
+                <option>BOS / OSS 地址</option>
+                <option>本地 MCAP 文件</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>指定包或对象地址</label>
+              <input class="control" id="vizPackageInput" value="pavaro_record_1_2026-05-18-17:20:29_2026-05-18-17:21:29.mcap" placeholder="bos://... 或 clip_xxx.mcap">
+            </div>
+            <div class="field">
+              <label>本地 MCAP</label>
+              <input class="control" id="vizLocalFile" type="file" accept=".mcap,.bag,.db3">
+            </div>
+            <div class="field">
+              <label>布局模板</label>
+              <select class="control">
+                <option>Drive + Perception + PNC</option>
+                <option>仅 3D 点云</option>
+                <option>多相机回放</option>
+                <option>标注质检</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="viz-shell">
+          <aside class="viz-side">
+            <div class="viz-side-head">
+              <span>面板</span>
+              <span>⋮</span>
+            </div>
+            <div class="viz-tabs">
+              <span class="active">面板</span>
+              <span>Topics</span>
+              <span>告警 <span class="tag red">2</span></span>
+              <span>布局</span>
+            </div>
+            <div class="viz-search">
+              <input id="topicSearch" placeholder="搜索面板设置或 Topic">
+            </div>
+            <div class="viz-accordion">
+              <div class="viz-group">
+                <div class="viz-group-title"><span>3D 面板</span><span>⋮</span></div>
+                <div class="topic-list">
+                  <div class="topic">标题：3D</div>
+                  <div class="topic">显示坐标系：vehicle</div>
+                  <div class="topic">跟随模式：姿态</div>
+                </div>
+              </div>
+              <div class="viz-group">
+                <div class="viz-group-title"><span>场景</span><span>⋮</span></div>
+                <div class="topic-list">
+                  <label class="topic"><input type="checkbox" checked> 目标框 / Object box</label>
+                  <label class="topic"><input type="checkbox" checked> 自车轨迹 / Ego trajectory</label>
+                  <label class="topic"><input type="checkbox" checked> 车道线 / Lane</label>
+                </div>
+              </div>
+              <div class="viz-group">
+                <div class="viz-group-title"><span>Topics</span><span>列出全部</span></div>
+                <div class="topic-list" id="topicList">
+                  <label class="topic active"><input type="checkbox" checked> /data_interface/sensor/front_long_lidar/pointcloud</label>
+                  <label class="topic active"><input type="checkbox" checked> /data_interface/sensor/front_radar</label>
+                  <label class="topic active"><input type="checkbox" checked> /data_interface/sensor/front_long_camera/image_h265compressed</label>
+                  <label class="topic"><input type="checkbox"> /data_interface/sensor/left_lidar/pointcloud</label>
+                  <label class="topic"><input type="checkbox"> /data_interface/sensor/rightrear_wide_camera/image_h265compressed</label>
+                  <label class="topic"><input type="checkbox"> /planning/trajectory</label>
+                  <label class="topic"><input type="checkbox"> /perception/fusion/objects</label>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <div class="viz-main">
+            <div class="viz-topbar">
+              <div></div>
+              <div class="viz-title" id="vizTitle">pavaro_record_1_2026-05-18-17:20:29_2026-05-18-17:21:29.mcap</div>
+              <div class="viz-mem">MEM<br>20.58%</div>
+            </div>
+            <div>
+              <div class="viz-toolbar">
+                <input id="vizPackageMirror" value="pavaro_record_1_2026-05-18-17:20:29_2026-05-18-17:21:29.mcap">
+                <select><option>Drive</option><option>Perception</option><option>PNC</option></select>
+                <select><option>1x</option><option>0.5x</option><option>2x</option></select>
+                <button class="btn small" data-action="load-visualization">加载</button>
+                <button class="btn secondary small" data-action="toggle-play">播放</button>
+                <button class="btn secondary small" data-action="fake-search">保存布局</button>
+              </div>
+              <div class="viz-stage">
+                <div class="camera-grid">
+                  <div class="camera-panel">
+                    <div class="camera-topic"><span>/leftfront_wide_camera...</span><span>2660<br>0.1ms</span></div>
+                    <div class="camera-scene"></div>
+                  </div>
+                  <div class="camera-panel">
+                    <div class="camera-topic"><span>/front_long_camera/image...</span><span>2659<br>0.0ms</span></div>
+                    <div class="camera-scene"></div>
+                  </div>
+                  <div class="camera-panel">
+                    <div class="camera-topic"><span>/rightrear_wide_camera...</span><span>2659<br>0.0ms</span></div>
+                    <div class="camera-scene"></div>
+                  </div>
+                </div>
+                <div class="point-cloud">
+                  <div class="grid-line"></div>
+                  <div class="ego-track"></div>
+                  <div class="object-box"></div>
+                  <div class="object-label">#1<br>62.9m 7.5m/s BAR_TRIANGLE<br>MOVING track 65.8s</div>
+                  <div class="viz-tools">
+                    <button class="viz-tool">⛶</button>
+                    <button class="viz-tool">3D</button>
+                    <button class="viz-tool">⌁</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="timeline">
+              <div id="vizTime">2026-05-18 5:20:36.210 PM CST</div>
+              <div>
+                <div class="time-bar"></div>
+                <div class="play-controls"><span>⏮</span><span id="playState">▷</span><span>⏭</span></div>
+              </div>
+              <div style="text-align:right">Sync off　↻　1x</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="datasets">
+        <div class="hero compact"><h1>送标数据集</h1><p>从抽屉箱生成的数据集合，支持选择数据生产流水线发起送标数据加工。</p></div>
+        <div class="filters">
+          <div class="field"><label>数据集名称</label><input class="control" placeholder="输入名称"></div>
+          <div class="field"><label>数据来源</label><select class="control"><option>全部</option><option>切片数据</option><option>数采数据</option></select></div>
+          <div class="field"><label>状态</label><select class="control"><option>全部</option><option>待加工</option><option>加工中</option><option>成功</option><option>失败</option></select></div>
+          <div class="filter-actions"><button class="btn">查询</button><button class="btn secondary">重置</button></div>
+        </div>
+        <div class="section card">
+          <div class="section-head"><h2 class="section-title">数据集列表</h2></div>
+          <div class="table-wrap">
+            <table id="datasetTable">
+              <thead><tr><th>送标数据集名称</th><th>数据来源</th><th>数据量</th><th>创建人</th><th>创建时间</th><th>加工状态</th><th>关联任务</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td>路口目标漏检送标集</td><td>切片数据</td><td>5</td><td>frontend</td><td>2026-06-10 10:12</td><td><span class="tag">待加工</span></td><td>-</td><td><button class="btn small" data-action="process-dataset">送标数据加工</button></td></tr>
+                <tr><td>施工绕行原始包</td><td>数采数据</td><td>2</td><td>frontend</td><td>2026-06-09 18:41</td><td><span class="tag green">成功</span></td><td>label_task_20260609_001</td><td><button class="btn link">详情</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="tasks">
+        <div class="hero compact"><h1>送标任务</h1><p>展示送标数据集在数据生产流水线上的运行实例、状态、进度和日志入口。</p></div>
+        <div class="section card">
+          <div class="section-head"><h2 class="section-title">任务列表</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>任务 ID</th><th>送标数据集</th><th>数据来源</th><th>数据量</th><th>流水线</th><th>Ray 集群</th><th>执行进度</th><th>状态</th><th>开始时间</th><th>耗时</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td>label_task_20260610_001</td><td>路口目标漏检送标集</td><td>切片数据</td><td>5</td><td>MCAP 转换 + 送标</td><td>local-ray</td><td>68%</td><td><span class="tag">运行中</span></td><td>2026-06-10 10:20</td><td>12m18s</td><td><button class="btn link">日志</button></td></tr>
+                <tr><td>label_task_20260609_001</td><td>施工绕行原始包</td><td>数采数据</td><td>2</td><td>送标数据加工 V0</td><td>gpu-prod</td><td>100%</td><td><span class="tag green">成功</span></td><td>2026-06-09 18:50</td><td>27m36s</td><td><button class="btn link">详情</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="pipelineOverview">
+        <div class="hero compact"><h1>流水线中枢</h1><p>面向自动驾驶数据闭环，将组件、环境、Ray 集群和 DAG 编排统一管理。</p></div>
+        <div class="grid cols-4 section">
+          <div class="metric"><div class="metric-label">组件数量</div><div class="metric-value">73 个</div></div>
+          <div class="metric"><div class="metric-label">今日运行</div><div class="metric-value">48</div></div>
+          <div class="metric"><div class="metric-label">成功率</div><div class="metric-value">97.2%</div></div>
+          <div class="metric"><div class="metric-label">Ray 集群</div><div class="metric-value">4</div></div>
+        </div>
+        <div class="grid cols-2">
+          <div class="card"><div class="section-head"><h2 class="section-title">运行趋势</h2></div><div class="body-pad"><svg viewBox="0 0 640 220" width="100%" height="260" role="img" aria-label="运行趋势"><polyline fill="rgba(25,118,255,.22)" stroke="none" points="0,170 100,150 200,120 300,138 420,80 520,92 640,55 640,220 0,220"></polyline><polyline fill="none" stroke="#1976ff" stroke-width="4" points="0,170 100,150 200,120 300,138 420,80 520,92 640,55"></polyline></svg></div></div>
+          <div class="card"><div class="section-head"><h2 class="section-title">最近运行</h2></div><div class="table-wrap"><table><thead><tr><th>运行 ID</th><th>流水线</th><th>状态</th></tr></thead><tbody><tr><td>RUN-240603-001</td><td>数据切片-训练-评测</td><td><span class="tag">运行中</span></td></tr><tr><td>RUN-240603-002</td><td>DB3 转 MCAP</td><td><span class="tag green">成功</span></td></tr><tr><td>RUN-240603-003</td><td>仿真回归批处理</td><td><span class="tag orange">等待中</span></td></tr></tbody></table></div></div>
+        </div>
+      </section>
+
+      <section class="page" id="pipelines">
+        <div class="hero compact"><h1>流水线管理</h1><p>管理自动驾驶数据处理、训练和评测流水线，新建流水线时进入可视化 DAG 编排。</p></div>
+        <div class="section card">
+          <div class="section-head">
+            <div><h2 class="section-title">流水线列表</h2><div class="section-subtitle">点击“编辑 DAG”查看编排草图。</div></div>
+            <button class="btn" data-action="show-dag">新建流水线</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>流水线名称</th><th>版本</th><th>类型</th><th>状态</th><th>负责人</th><th>更新时间</th><th>操作</th></tr></thead>
+              <tbody><tr><td>计算器测试资源</td><td><span class="tag">v5</span></td><td>手动触发</td><td><span class="tag">草稿</span></td><td>-</td><td>2026/6/9 10:47:33</td><td><button class="btn link">运行</button> <button class="btn link" data-action="show-dag">编辑 DAG</button> <button class="btn link">上线</button></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="section card" id="dagCard" style="display:none">
+          <div class="section-head"><h2 class="section-title">可视化 DAG 编排草图</h2><button class="btn secondary small" data-action="hide-dag">收起</button></div>
+          <div class="canvas">
+            <div class="component-palette"><strong>组件面板</strong><div class="palette-item">自动切片</div><div class="palette-item">MCAP 转换</div><div class="palette-item">送标数据加工</div><div class="palette-item">质量检查</div></div>
+            <div class="dag">
+              <div class="line" style="left:165px;top:82px;width:150px"></div>
+              <div class="line" style="left:370px;top:82px;width:150px"></div>
+              <div class="dag-node" style="left:24px;top:48px"><strong>输入数据集</strong><span>Dataset / Clip list</span></div>
+              <div class="dag-node" style="left:290px;top:48px"><strong>MCAP 转换</strong><span>生成可视化产物</span></div>
+              <div class="dag-node" style="left:552px;top:48px"><strong>送标加工</strong><span>输出标注任务包</span></div>
+            </div>
+            <div class="node-panel"><strong>节点配置</strong><div class="node-prop">运行环境：base-ray-env</div><div class="node-prop">Ray 集群：local-ray</div><div class="node-prop">失败策略：允许重试 2 次</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="runs">
+        <div class="hero compact"><h1>流水线实例</h1><p>查看流水线执行状态、进度、耗时和对应 Ray 集群运行情况。</p></div>
+        <div class="section card"><div class="section-head"><h2 class="section-title">实例列表</h2></div><div class="table-wrap"><table><thead><tr><th>实例编号</th><th>流水线名称</th><th>Ray 集群</th><th>执行进度</th><th>状态</th><th>开始时间</th><th>耗时</th><th>操作</th></tr></thead><tbody><tr><td>pipe_run_20260603162001</td><td>感知数据清洗流水线</td><td>local-ray</td><td>68%</td><td><span class="tag">运行中</span></td><td>2026-06-03 16:20:01</td><td>12m18s</td><td><button class="btn link">日志</button></td></tr><tr><td>pipe_run_20260603154812</td><td>训练样本构建流水线</td><td>gpu-prod</td><td>100%</td><td><span class="tag green">成功</span></td><td>2026-06-03 15:48:12</td><td>27m36s</td><td><button class="btn link">详情</button></td></tr></tbody></table></div></div>
+      </section>
+
+      <section class="page" id="components">
+        <div class="hero compact"><h1>组件管理</h1><p>管理可被 DAG 节点引用的组件和版本包。</p></div>
+        <div class="section card"><div class="section-head"><h2 class="section-title">组件列表</h2><button class="btn small">新建组件</button></div><div class="table-wrap"><table><thead><tr><th>组件 ID</th><th>组件编码</th><th>组件名称</th><th>功能描述</th><th>分组</th><th>标签</th><th>状态</th><th>创建人</th><th>更新时间</th><th>操作</th></tr></thead><tbody><tr><td>6</td><td>component_202606...</td><td>转可视化</td><td>生成在线查看产物</td><td>通用组件</td><td><span class="tag">示例</span></td><td><span class="tag green">启用</span></td><td>frontend</td><td>2026-06-10</td><td><button class="btn link">编辑</button> <button class="btn link">版本</button></td></tr></tbody></table></div></div>
+      </section>
+
+      <section class="page" id="envs">
+        <div class="hero compact"><h1>环境配置</h1><p>管理提交 Ray 任务时使用的环境变量配置和 pip 包配置。</p></div>
+        <div class="section card"><div class="section-head"><h2 class="section-title">环境配置列表</h2><button class="btn small">新建环境</button></div><div class="table-wrap"><table><thead><tr><th>环境编码</th><th>环境名称</th><th>pip 配置量</th><th>状态</th><th>更新人</th><th>更新时间</th><th>操作</th></tr></thead><tbody><tr><td>env_20260603160939411</td><td>测试基础环境变量</td><td>12</td><td><span class="tag green">启用</span></td><td>frontend</td><td>2026-06-03</td><td><button class="btn link">编辑</button></td></tr></tbody></table></div></div>
+      </section>
+
+      <section class="page" id="ray">
+        <div class="hero compact"><h1>Ray 集群</h1><p>维护 Ray 集群资源组、调度配额、熔断保护和流水线访问控制。</p></div>
+        <div class="section card"><div class="section-head"><h2 class="section-title">资源组管理</h2><button class="btn small">新建资源组</button></div><div class="body-pad grid cols-3"><div class="metric"><div><span class="tag">CPU</span><span class="tag green">线上用</span><span class="tag">动态资源组</span></div><div class="metric-value" style="font-size:22px">百度云测试集群</div><div class="metric-label">ray_20260605111050658</div><p><a href="#">https://ray-ui.deepway-inc.com/</a></p><div class="grid cols-3"><div><strong>1000</strong><br><span class="metric-label">Workers</span></div><div><strong>8</strong><br><span class="metric-label">核 CPU</span></div><div><strong>16</strong><br><span class="metric-label">GB 内存</span></div></div></div></div></div>
+      </section>
+
+      <section class="page" id="monitor">
+        <div class="hero compact"><h1>监控大盘</h1><p>聚合业务运行、活跃度、资源使用和后续用量分析。</p></div>
+        <div class="tabs"><button class="tab active">业务监控</button><button class="tab">活跃度监控</button><button class="tab">资源监控</button><button class="tab">用量统计分析</button></div>
+        <div class="grid cols-4 section"><div class="metric"><div class="metric-label">组件数量</div><div class="metric-value">63</div></div><div class="metric"><div class="metric-label">组件版本数量</div><div class="metric-value">416</div></div><div class="metric"><div class="metric-label">流水线数量</div><div class="metric-value">160</div></div><div class="metric"><div class="metric-label">流水线实例总数</div><div class="metric-value">2,037,306</div></div></div>
+        <div class="grid cols-2"><div class="card"><div class="section-head"><h2 class="section-title">实例状态分布</h2></div><div class="body-pad"><svg viewBox="0 0 640 220" width="100%" height="260"><polyline fill="rgba(25,118,255,.26)" points="0,140 100,155 200,95 300,120 420,142 520,150 640,180 640,220 0,220"></polyline><polyline fill="none" stroke="#1976ff" stroke-width="4" points="0,140 100,155 200,95 300,120 420,142 520,150 640,180"></polyline></svg></div></div><div class="card"><div class="section-head"><h2 class="section-title">类型分布</h2></div><div class="body-pad" style="display:grid;place-items:center"><div style="width:190px;height:190px;border-radius:50%;background:conic-gradient(#1976ff 0 28%, #2fc6c9 28% 50%, #f28c54 50% 67%, #d37bff 67% 83%, #7b61ff 83% 93%, #64c837 93% 100%)"></div></div></div></div>
+      </section>
+    </main>
+  </div>
+
+  <button class="drawer-toggle" data-action="open-drawer">抽屉箱 <strong id="drawerCount">0</strong></button>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" data-action="close-drawer"></div>
+
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head">
+      <div>
+        <strong>已选数据抽屉箱</strong>
+        <div class="section-subtitle">切片数据和数采数据独立记录，默认不混合生成数据集。</div>
+      </div>
+      <button class="btn secondary small" data-action="close-drawer">关闭</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-summary">
+        <div class="summary-box">
+          <span class="metric-label">切片数据</span>
+          <strong id="clipSummary">0</strong>
+        </div>
+        <div class="summary-box">
+          <span class="metric-label">数采数据</span>
+          <strong id="bagSummary">0</strong>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-drawer-tab="clip">切片数据 <span id="clipCount">0</span></button>
+        <button class="tab" data-drawer-tab="bag">数采数据 <span id="bagCount">0</span></button>
+      </div>
+      <div id="selectedList"></div>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn secondary" data-action="clear-drawer">清空</button>
+      <button class="btn" data-action="open-create-dataset">生成送标数据集</button>
+    </div>
+  </aside>
+
+  <div class="modal-backdrop" id="datasetModal">
+    <div class="modal">
+      <div class="modal-head"><strong>生成送标数据集</strong></div>
+      <div class="modal-body">
+        <div class="field"><label>数据来源</label><input class="control" id="datasetSource" readonly value="切片数据"></div>
+        <div class="field"><label>选中数据量</label><input class="control" id="datasetSize" readonly value="0"></div>
+        <div class="field"><label>送标数据集名称</label><input class="control" id="datasetName" placeholder="例如：路口目标漏检送标集"></div>
+        <div class="field"><label>备注</label><textarea class="control" rows="3" placeholder="可选"></textarea></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn secondary" data-action="close-modal">取消</button>
+        <button class="btn" data-action="confirm-create-dataset">确认创建</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="processModal">
+    <div class="modal">
+      <div class="modal-head"><strong>送标数据加工</strong></div>
+      <div class="modal-body">
+        <div class="field"><label>当前数据集</label><input class="control" readonly value="路口目标漏检送标集"></div>
+        <div class="field"><label>选择数据生产流水线</label><select class="control"><option>MCAP 转换 + 送标数据加工 V0</option><option>质量检查 + 送标</option><option>仿真回放产物生成</option></select></div>
+        <div class="field"><label>Ray 集群</label><select class="control"><option>local-ray</option><option>gpu-prod</option><option>百度云测试集群</option></select></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn secondary" data-action="close-modal">取消</button>
+        <button class="btn" data-action="confirm-process">创建任务</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">操作成功</div>
+
+  <script>
+    const titles = {
+      overview: "闭环总览",
+      vehicles: "数据采集 / 采集车辆",
+      edge: "数据采集 / 边缘设备",
+      spec: "数据采集 / 采集规范",
+      clips: "数据资产 / 切片数据",
+      bags: "数据资产 / 数采数据",
+      visualization: "数据资产 / 可视化",
+      datasets: "数据标注 / 送标数据集",
+      tasks: "数据标注 / 送标任务",
+      pipelineOverview: "数据流水线 / 平台概览",
+      pipelines: "数据流水线 / 流水线管理",
+      runs: "数据流水线 / 流水线实例",
+      components: "数据流水线 / 组件管理",
+      envs: "数据流水线 / 环境配置",
+      ray: "数据流水线 / Ray 集群",
+      monitor: "数据流水线 / 监控大盘"
+    };
+
+    const selected = { clip: [], bag: [] };
+    let activeDrawerTab = "clip";
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    function switchPage(pageId) {
+      document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
+      document.getElementById(pageId).classList.add("active");
+      document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.page === pageId));
+      document.getElementById("breadcrumb").textContent = "数据闭环门户 / " + titles[pageId];
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function addSelectedFromRow(row) {
+      const kind = row.dataset.kind || "clip";
+      const name = row.dataset.name || row.cells[1]?.innerText || "未命名数据";
+      const id = row.dataset.id || name;
+      if (!selected[kind].some(item => item.id === id)) {
+        selected[kind].push({
+          id,
+          kind,
+          name,
+          meta: Array.from(row.cells).slice(1, 6).map(cell => cell.innerText.trim()).join(" / ")
+        });
+      }
+      row.classList.add("selected");
+      const checkbox = row.querySelector(".select-row");
+      if (checkbox) checkbox.checked = true;
+      activeDrawerTab = kind;
+      updateDrawer();
+      showToast("已加入抽屉箱");
+    }
+
+    function updateDrawer() {
+      const clipCount = selected.clip.length;
+      const bagCount = selected.bag.length;
+      document.getElementById("drawerCount").textContent = clipCount + bagCount;
+      document.getElementById("clipCount").textContent = clipCount;
+      document.getElementById("bagCount").textContent = bagCount;
+      document.getElementById("clipSummary").textContent = clipCount;
+      document.getElementById("bagSummary").textContent = bagCount;
+      document.querySelectorAll("[data-drawer-tab]").forEach(tab => tab.classList.toggle("active", tab.dataset.drawerTab === activeDrawerTab));
+
+      const list = document.getElementById("selectedList");
+      const items = selected[activeDrawerTab];
+      if (!items.length) {
+        list.innerHTML = '<div class="empty" style="min-height:180px"><div>当前 tab 暂无已选数据<br>可在切片数据或数采数据页加入</div></div>';
+        return;
+      }
+      list.innerHTML = items.map((item, index) => `
+        <div class="selected-item">
+          <strong>${item.name}</strong>
+          <p>${item.meta}</p>
+          <button class="btn link" data-remove-index="${index}" data-remove-kind="${item.kind}" data-remove-id="${item.id}">移除</button>
+        </div>
+      `).join("");
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeModals() {
+      document.querySelectorAll(".modal-backdrop").forEach(modal => modal.classList.remove("open"));
+    }
+
+    function openDrawer() {
+      document.getElementById("drawer").classList.add("open");
+      document.getElementById("drawerBackdrop").classList.add("open");
+      updateDrawer();
+    }
+
+    function closeDrawer() {
+      document.getElementById("drawer").classList.remove("open");
+      document.getElementById("drawerBackdrop").classList.remove("open");
+    }
+
+    function removeSelected(kind, id) {
+      selected[kind] = selected[kind].filter(item => item.id !== id);
+      const row = Array.from(document.querySelectorAll(`tr[data-kind="${kind}"]`))
+        .find(rowEl => (rowEl.dataset.id || rowEl.dataset.name) === id);
+      if (row) {
+        row.classList.remove("selected");
+        const checkbox = row.querySelector(".select-row");
+        if (checkbox) checkbox.checked = false;
+      }
+      updateDrawer();
+    }
+
+    function addCheckedRows(tableId, kind) {
+      const rows = Array.from(document.querySelectorAll(`#${tableId} tbody tr`))
+        .filter(row => row.style.display !== "none" && row.querySelector(".select-row")?.checked);
+      if (!rows.length) {
+        showToast("请先勾选要加入抽屉箱的数据");
+        return;
+      }
+      rows.forEach(addSelectedFromRow);
+      activeDrawerTab = kind;
+      openDrawer();
+      showToast(`已加入 ${rows.length} 条数据`);
+    }
+
+    function appendDatasetRow() {
+      const tbody = document.querySelector("#datasetTable tbody");
+      const nameInput = document.getElementById("datasetName");
+      const source = document.getElementById("datasetSource").value;
+      const size = document.getElementById("datasetSize").value;
+      const name = nameInput.value.trim() || `${source}送标数据集-${new Date().toLocaleTimeString("zh-CN", { hour12: false })}`;
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${name}</td>
+        <td>${source}</td>
+        <td>${size}</td>
+        <td>frontend</td>
+        <td>${new Date().toLocaleString("zh-CN", { hour12: false })}</td>
+        <td><span class="tag">待加工</span></td>
+        <td>-</td>
+        <td><button class="btn small" data-action="process-dataset">送标数据加工</button></td>
+      `;
+      tbody.prepend(row);
+      nameInput.value = "";
+      selected[activeDrawerTab] = [];
+      document.querySelectorAll(`tr[data-kind="${activeDrawerTab}"]`).forEach(rowEl => {
+        rowEl.classList.remove("selected");
+        const checkbox = rowEl.querySelector(".select-row");
+        if (checkbox) checkbox.checked = false;
+      });
+      updateDrawer();
+    }
+
+    function setVisualizationPackage(name) {
+      const fileName = name && name.trim() ? name.trim() : "pavaro_record_1_2026-05-18-17:20:29_2026-05-18-17:21:29.mcap";
+      document.getElementById("vizTitle").textContent = fileName;
+      document.getElementById("vizPackageInput").value = fileName;
+      document.getElementById("vizPackageMirror").value = fileName;
+      document.getElementById("vizTime").textContent = fileName.includes("2026-06")
+        ? "2026-06-03 16:20:36.210 CST"
+        : "2026-05-18 5:20:36.210 PM CST";
+    }
+
+    document.addEventListener("click", event => {
+      const nav = event.target.closest(".nav-item[data-page]");
+      if (nav) switchPage(nav.dataset.page);
+
+      const actionEl = event.target.closest("[data-action]");
+      const action = actionEl?.dataset.action;
+      if (action === "open-drawer") {
+        openDrawer();
+      }
+      if (action === "open-visualization") {
+        event.preventDefault();
+        setVisualizationPackage(actionEl.dataset.vizFile || actionEl.closest("tr")?.dataset.name);
+        switchPage("visualization");
+        showToast("已打开数据包可视化");
+      }
+      if (action === "close-drawer") closeDrawer();
+      if (action === "clear-drawer") {
+        selected[activeDrawerTab] = [];
+        document.querySelectorAll(`tr[data-kind="${activeDrawerTab}"]`).forEach(row => {
+          row.classList.remove("selected");
+          const checkbox = row.querySelector(".select-row");
+          if (checkbox) checkbox.checked = false;
+        });
+        updateDrawer();
+      }
+      if (action === "add-checked") addCheckedRows(actionEl.dataset.table, actionEl.dataset.kind);
+      if (action === "open-create-dataset") {
+        if (!selected[activeDrawerTab].length) {
+          showToast("当前 tab 没有已选数据，先加入数据后再生成数据集");
+          return;
+        }
+        document.getElementById("datasetSource").value = activeDrawerTab === "clip" ? "切片数据" : "数采数据";
+        document.getElementById("datasetSize").value = selected[activeDrawerTab].length;
+        openModal("datasetModal");
+      }
+      if (action === "close-modal") closeModals();
+      if (action === "confirm-create-dataset") {
+        appendDatasetRow();
+        closeModals();
+        closeDrawer();
+        switchPage("datasets");
+        showToast("送标数据集已创建，已跳转到数据集列表");
+      }
+      if (action === "process-dataset") openModal("processModal");
+      if (action === "confirm-process") {
+        closeModals();
+        switchPage("tasks");
+        showToast("送标任务已创建，已跳转到任务列表");
+      }
+      if (action === "show-dag") document.getElementById("dagCard").style.display = "block";
+      if (action === "hide-dag") document.getElementById("dagCard").style.display = "none";
+      if (action === "load-visualization") {
+        const localFile = document.getElementById("vizLocalFile").files[0];
+        const mirrorValue = document.getElementById("vizPackageMirror").value;
+        const inputValue = document.getElementById("vizPackageInput").value;
+        setVisualizationPackage(localFile?.name || mirrorValue || inputValue);
+        showToast("可视化视图已加载");
+      }
+      if (action === "toggle-play") {
+        const state = document.getElementById("playState");
+        state.textContent = state.textContent === "▷" ? "Ⅱ" : "▷";
+        showToast(state.textContent === "Ⅱ" ? "开始播放" : "已暂停");
+      }
+      if (action === "fake-search") showToast("已按当前条件筛选，静态原型仅演示交互");
+      if (action === "reset-filters") {
+        actionEl.closest(".filters").querySelectorAll("input").forEach(input => input.value = "");
+        actionEl.closest(".filters").querySelectorAll("select").forEach(select => select.selectedIndex = 0);
+        document.querySelectorAll("tbody tr").forEach(row => row.style.display = "");
+        showToast("筛选条件已重置");
+      }
+
+      const addBtn = event.target.closest(".add-row");
+      if (addBtn) addSelectedFromRow(addBtn.closest("tr"));
+
+      const drawerTab = event.target.closest("[data-drawer-tab]");
+      if (drawerTab) {
+        activeDrawerTab = drawerTab.dataset.drawerTab;
+        updateDrawer();
+      }
+
+      const removeBtn = event.target.closest("[data-remove-index]");
+      if (removeBtn) {
+        removeSelected(removeBtn.dataset.removeKind, removeBtn.dataset.removeId);
+      }
+    });
+
+    document.addEventListener("change", event => {
+      const checkbox = event.target.closest(".select-row");
+      if (checkbox && checkbox.checked) addSelectedFromRow(checkbox.closest("tr"));
+      if (checkbox && !checkbox.checked) {
+        const row = checkbox.closest("tr");
+        row.classList.remove("selected");
+        removeSelected(row.dataset.kind || "clip", row.dataset.id || row.dataset.name);
+      }
+    });
+
+    document.addEventListener("input", event => {
+      const input = event.target.closest(".table-filter[data-keyword]");
+      if (!input) return;
+      const table = document.getElementById(input.dataset.table);
+      const filters = Array.from(document.querySelectorAll(`.table-filter[data-table="${input.dataset.table}"]`)).map(el => el.value.trim().toLowerCase()).filter(Boolean);
+      table.querySelectorAll("tbody tr").forEach(row => {
+        const text = row.innerText.toLowerCase();
+        row.style.display = filters.every(keyword => text.includes(keyword)) ? "" : "none";
+      });
+    });
+
+    document.getElementById("vizLocalFile").addEventListener("change", event => {
+      const file = event.target.files[0];
+      if (file) setVisualizationPackage(file.name);
+    });
+
+    document.getElementById("vizPackageInput").addEventListener("input", event => {
+      document.getElementById("vizPackageMirror").value = event.target.value;
+    });
+
+    document.getElementById("vizPackageMirror").addEventListener("input", event => {
+      document.getElementById("vizPackageInput").value = event.target.value;
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", () => showToast("页面已刷新，静态原型未请求后端"));
+    updateDrawer();
+  </script>
+</body>
+</html>

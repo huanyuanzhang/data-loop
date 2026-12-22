@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.data.collection.dal.mapper.tagging.TagPlanMapper">
+
+    <!-- 原子增减明细冗余计数；GREATEST 兜底防止减到负数。deleted 显式过滤，避免动到已删计划。 -->
+    <update id="updateItemCount">
+        UPDATE dc_tag_plan
+        SET item_count  = GREATEST(0, item_count + #{delta}),
+            update_time = CURRENT_TIMESTAMP
+        WHERE id = #{planId}
+          AND deleted = 0
+    </update>
+
+    <!-- 到期计划批量关闭：date_to 早于当天且仍进行中的，一次性置为已关闭(5)。date_to 为空天然不命中。deleted 显式过滤。 -->
+    <update id="closeExpiredPlans">
+        UPDATE dc_tag_plan
+        SET plan_status = 5,
+            update_time = CURRENT_TIMESTAMP
+        WHERE date_to &lt; #{today}
+          AND plan_status = 2
+          AND deleted = 0
+    </update>
+
+    <!--
+        按车辆 + 业务日期查询进行中计划：
+        - jsonb_exists(vehicle_scope, #{vehicleNo}) 判断 JSONB 数组中是否包含该车辆
+        - date_from / date_to 为空时该端不限制（用 &lt;= / &gt;= 配合空值安全：NULL 比较结果为 NULL 不命中，此处计划均强制非空）
+        - 结果按 id 升序，保证跨计划合并去重时排序稳定
+    -->
+    <select id="selectListByVehicleAndDate"
+            resultType="com.deepway.adc.data.collection.dal.dataobject.tagging.TagPlanDO">
+        SELECT *
+        FROM dc_tag_plan
+        WHERE deleted = 0
+          AND plan_status = 2
+          AND date_from &lt;= #{bizDate}
+          AND date_to &gt;= #{bizDate}
+          AND jsonb_exists(vehicle_scope, #{vehicleNo})
+        ORDER BY id ASC
+    </select>
+
+</mapper>

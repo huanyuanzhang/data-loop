@@ -1,0 +1,69 @@
+// SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
+// SPDX-License-Identifier: MPL-2.0
+
+import { Layout } from "@lichtblick/suite-base/services/ILayoutStorage";
+
+/** MultiAction 类型 */
+export type MultiAction = "delete" | "duplicate" | "revert" | "save";
+
+/** LayoutSelectionState 状态类型 */
+export type LayoutSelectionState = {
+  busy: boolean;
+  error: undefined | Error;
+  online: boolean;
+  lastSelectedId: undefined | string;
+  multiAction: undefined | { action: MultiAction; ids: string[] };
+  selectedIds: string[];
+};
+
+/** LayoutSelectionAction 类型 */
+export type LayoutSelectionAction =
+  | { type: "clear-multi-action" }
+  | { type: "queue-multi-action"; action: MultiAction }
+  | {
+      type: "select-id";
+      id?: string;
+      layouts?: { personal: Layout[]; shared: Layout[] };
+      shiftKey?: boolean;
+      modKey?: boolean;
+    }
+  | { type: "set-busy"; value: boolean }
+  | { type: "set-error"; value: undefined | Error }
+  | { type: "set-online"; value: boolean }
+  | { type: "shift-multi-action" };
+
+/** LayoutActionMenuItem 类型 */
+export type LayoutActionMenuItem =
+  | {
+      type: "item";
+      text: string;
+      secondaryText?: string;
+      key: string;
+      onClick?: (event: React.MouseEvent<HTMLLIElement>) => void;
+      disabled?: boolean;
+      debug?: boolean;
+      "data-testid"?: string;
+    }
+  | {
+      type: "divider";
+      key: string;
+      debug?: boolean;
+    }
+  | {
+      type: "header";
+      key: string;
+      text: string;
+      debug?: boolean;
+    };
+
+/** SignInPromptProps 属性类型 */
+export type SignInPromptProps = {
+  onDismiss?: () => void;
+};
+
+/** UnsavedChangesResolution 类型 */
+export type UnsavedChangesResolution =
+  | { type: "cancel" }
+  | { type: "discard" }
+  | { type: "makePersonal"; name: string }
+  | { type: "overwrite" };

@@ -1,0 +1,23 @@
+# Stack Detection
+
+- Stack: umi-max
+- Framework: Umi Max 4
+- Language: TypeScript
+- Build tool: npm
+- Project type: frontend-app
+- Primary domain: frontend
+- Selected asset domains: common,frontend
+- Has API surface: no
+- Has database access: no
+- Has migrations: no
+- Has async workflows: no
+- Has file storage: no
+- Has tests: yes
+- Source paths: src,config
+- API paths: none
+- Service paths: src/services/ant-design-pro,src/pages/chatbot
+- Data paths: none
+- Migration paths: none
+- Test paths: tests,tests/__mocks__
+- Suggested test command: npm test
+- Suggested verify command: npm run build

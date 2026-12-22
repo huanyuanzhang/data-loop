@@ -1,0 +1,31 @@
+/* Keep the business 3D sidebar scannable when a page also documents a long topic. */
+.rspress-sidebar-item > a[href*="/business/3d-visualization/"] > div {
+  border-bottom: 1px solid var(--rp-c-divider-light);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.rspress-sidebar-item > a[href*="/business/3d-visualization/"] > div > span .sidebar-topic {
+  display: block;
+  margin-top: 2px;
+  color: var(--rp-c-text-3);
+  font-family: var(--rp-font-family-mono);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Topic annotations come from page frontmatter `sidebar_topic`. */
+.rspress-sidebar-item > a[href*="/business/3d-visualization/"] > div > span {
+  display: block;
+}
+
+/* Keep the annotation compact on narrow screens. */
+@media (max-width: 959px) {
+  .rspress-sidebar-item > a[href*="/business/3d-visualization/"] > div > span .sidebar-topic {
+    font-size: 9px;
+  }
+}

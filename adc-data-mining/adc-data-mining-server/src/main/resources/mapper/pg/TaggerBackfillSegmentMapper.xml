@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.TaggerBackfillSegmentMapper">
+
+    <sql id="allColumns">
+        id, task_id, segment_no, seq_from, seq_to, cursor, status, created_at, updated_at
+    </sql>
+
+    <!-- 新建分段：UK(task_id, segment_no) 冲突则忽略（作业行分段重放幂等，§4.5） -->
+    <insert id="insertIgnore" parameterType="com.deepway.adc.datamini.dal.dataobject.TaggerBackfillSegmentDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tagger_backfill_segment
+            (task_id, segment_no, seq_from, seq_to, cursor, status)
+        VALUES
+            (#{taskId}, #{segmentNo}, #{seqFrom}, #{seqTo}, #{cursor}, #{status})
+        ON CONFLICT (task_id, segment_no) DO NOTHING
+    </insert>
+
+    <select id="selectByTaskId" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerBackfillSegmentDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_backfill_segment
+        WHERE task_id = #{taskId}
+        ORDER BY segment_no
+    </select>
+
+    <!-- 下一待跑分段：非 DONE，段间串行取最小 segment_no（FAILED 非终态可续跑） -->
+    <select id="selectNextRunnable" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerBackfillSegmentDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_backfill_segment
+        WHERE task_id = #{taskId}
+          AND status &lt;&gt; 'DONE'
+        ORDER BY segment_no
+        LIMIT 1
+    </select>
+
+    <update id="updateCursor">
+        UPDATE tagger_backfill_segment
+        SET cursor = #{cursor}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE tagger_backfill_segment
+        SET status = #{status}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="countUnfinished" resultType="long">
+        SELECT COUNT(*) FROM tagger_backfill_segment
+        WHERE task_id = #{taskId} AND status &lt;&gt; 'DONE'
+    </select>
+
+</mapper>

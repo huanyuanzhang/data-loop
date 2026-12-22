@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.selectdb.TagScopeMapper">
+
+    <!-- ================================================================== -->
+    <!-- selectAllScopes: 全量读取标签实体范围表（v_tag_code_entity_type）    -->
+    <!-- 由 ETL 自动派生，禁止人工维护；范围表错 → 条件被渲染到错误列/表 → 恒空  -->
+    <!-- 一个标签可能命中多个范围（如 is_clip 与 is_clip_target 同时为 1），   -->
+    <!-- 实际使用的范围由 TagScopeRegistry 按 clip(ego) > target > frame 优先  -->
+    <!-- 次序在内存中判定，此处仅原样拉取标志位                                -->
+    <!-- ================================================================== -->
+    <select id="selectAllScopes" resultType="com.deepway.adc.datamini.dal.mapper.selectdb.dto.TagScopeRow">
+        SELECT tag_code AS tagCode,
+               is_clip AS isClip,
+               is_frame AS isFrame,
+               is_clip_target AS isClipTarget,
+               is_frame_target AS isFrameTarget
+        FROM ${dbs.ads}.v_tag_code_entity_type
+    </select>
+
+</mapper>

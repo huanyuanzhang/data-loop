@@ -1,0 +1,847 @@
+{
+    "0": {
+        "class_name": "Bird",
+        "color_rgb": [
+            165,
+            42,
+            42
+        ],
+        "color_bgr": [
+            42,
+            42,
+            165
+        ]
+    },
+    "1": {
+        "class_name": "Ground Animal",
+        "color_rgb": [
+            0,
+            192,
+            0
+        ],
+        "color_bgr": [
+            0,
+            192,
+            0
+        ]
+    },
+    "2": {
+        "class_name": "Curb",
+        "color_rgb": [
+            196,
+            196,
+            196
+        ],
+        "color_bgr": [
+            196,
+            196,
+            196
+        ]
+    },
+    "3": {
+        "class_name": "Fence",
+        "color_rgb": [
+            190,
+            153,
+            153
+        ],
+        "color_bgr": [
+            153,
+            153,
+            190
+        ]
+    },
+    "4": {
+        "class_name": "Guard Rail",
+        "color_rgb": [
+            180,
+            165,
+            180
+        ],
+        "color_bgr": [
+            180,
+            165,
+            180
+        ]
+    },
+    "5": {
+        "class_name": "Barrier",
+        "color_rgb": [
+            90,
+            120,
+            150
+        ],
+        "color_bgr": [
+            150,
+            120,
+            90
+        ]
+    },
+    "6": {
+        "class_name": "Wall",
+        "color_rgb": [
+            102,
+            102,
+            156
+        ],
+        "color_bgr": [
+            156,
+            102,
+            102
+        ]
+    },
+    "7": {
+        "class_name": "Bike Lane",
+        "color_rgb": [
+            128,
+            64,
+            255
+        ],
+        "color_bgr": [
+            255,
+            64,
+            128
+        ]
+    },
+    "8": {
+        "class_name": "Crosswalk - Plain",
+        "color_rgb": [
+            140,
+            140,
+            200
+        ],
+        "color_bgr": [
+            200,
+            140,
+            140
+        ]
+    },
+    "9": {
+        "class_name": "Curb Cut",
+        "color_rgb": [
+            170,
+            170,
+            170
+        ],
+        "color_bgr": [
+            170,
+            170,
+            170
+        ]
+    },
+    "10": {
+        "class_name": "Parking",
+        "color_rgb": [
+            250,
+            170,
+            160
+        ],
+        "color_bgr": [
+            160,
+            170,
+            250
+        ]
+    },
+    "11": {
+        "class_name": "Pedestrian Area",
+        "color_rgb": [
+            96,
+            96,
+            96
+        ],
+        "color_bgr": [
+            96,
+            96,
+            96
+        ]
+    },
+    "12": {
+        "class_name": "Rail Track",
+        "color_rgb": [
+            230,
+            150,
+            140
+        ],
+        "color_bgr": [
+            140,
+            150,
+            230
+        ]
+    },
+    "13": {
+        "class_name": "Road",
+        "color_rgb": [
+            128,
+            64,
+            128
+        ],
+        "color_bgr": [
+            128,
+            64,
+            128
+        ]
+    },
+    "14": {
+        "class_name": "Service Lane",
+        "color_rgb": [
+            110,
+            110,
+            110
+        ],
+        "color_bgr": [
+            110,
+            110,
+            110
+        ]
+    },
+    "15": {
+        "class_name": "Sidewalk",
+        "color_rgb": [
+            244,
+            35,
+            232
+        ],
+        "color_bgr": [
+            232,
+            35,
+            244
+        ]
+    },
+    "16": {
+        "class_name": "Bridge",
+        "color_rgb": [
+            150,
+            100,
+            100
+        ],
+        "color_bgr": [
+            100,
+            100,
+            150
+        ]
+    },
+    "17": {
+        "class_name": "Building",
+        "color_rgb": [
+            70,
+            70,
+            70
+        ],
+        "color_bgr": [
+            70,
+            70,
+            70
+        ]
+    },
+    "18": {
+        "class_name": "Tunnel",
+        "color_rgb": [
+            150,
+            120,
+            90
+        ],
+        "color_bgr": [
+            90,
+            120,
+            150
+        ]
+    },
+    "19": {
+        "class_name": "Person",
+        "color_rgb": [
+            220,
+            20,
+            60
+        ],
+        "color_bgr": [
+            60,
+            20,
+            220
+        ]
+    },
+    "20": {
+        "class_name": "Bicyclist",
+        "color_rgb": [
+            255,
+            0,
+            0
+        ],
+        "color_bgr": [
+            0,
+            0,
+            255
+        ]
+    },
+    "21": {
+        "class_name": "Motorcyclist",
+        "color_rgb": [
+            255,
+            0,
+            100
+        ],
+        "color_bgr": [
+            100,
+            0,
+            255
+        ]
+    },
+    "22": {
+        "class_name": "Other Rider",
+        "color_rgb": [
+            255,
+            0,
+            200
+        ],
+        "color_bgr": [
+            200,
+            0,
+            255
+        ]
+    },
+    "23": {
+        "class_name": "Lane Marking - Crosswalk",
+        "color_rgb": [
+            200,
+            128,
+            128
+        ],
+        "color_bgr": [
+            128,
+            128,
+            200
+        ]
+    },
+    "24": {
+        "class_name": "Lane Marking - General",
+        "color_rgb": [
+            255,
+            255,
+            255
+        ],
+        "color_bgr": [
+            255,
+            255,
+            255
+        ]
+    },
+    "25": {
+        "class_name": "Mountain",
+        "color_rgb": [
+            64,
+            170,
+            64
+        ],
+        "color_bgr": [
+            64,
+            170,
+            64
+        ]
+    },
+    "26": {
+        "class_name": "Sand",
+        "color_rgb": [
+            230,
+            160,
+            50
+        ],
+        "color_bgr": [
+            50,
+            160,
+            230
+        ]
+    },
+    "27": {
+        "class_name": "Sky",
+        "color_rgb": [
+            70,
+            130,
+            180
+        ],
+        "color_bgr": [
+            180,
+            130,
+            70
+        ]
+    },
+    "28": {
+        "class_name": "Snow",
+        "color_rgb": [
+            190,
+            255,
+            255
+        ],
+        "color_bgr": [
+            255,
+            255,
+            190
+        ]
+    },
+    "29": {
+        "class_name": "Terrain",
+        "color_rgb": [
+            152,
+            251,
+            152
+        ],
+        "color_bgr": [
+            152,
+            251,
+            152
+        ]
+    },
+    "30": {
+        "class_name": "Vegetation",
+        "color_rgb": [
+            107,
+            142,
+            35
+        ],
+        "color_bgr": [
+            35,
+            142,
+            107
+        ]
+    },
+    "31": {
+        "class_name": "Water",
+        "color_rgb": [
+            0,
+            170,
+            30
+        ],
+        "color_bgr": [
+            30,
+            170,
+            0
+        ]
+    },
+    "32": {
+        "class_name": "Banner",
+        "color_rgb": [
+            255,
+            255,
+            128
+        ],
+        "color_bgr": [
+            128,
+            255,
+            255
+        ]
+    },
+    "33": {
+        "class_name": "Bench",
+        "color_rgb": [
+            250,
+            0,
+            30
+        ],
+        "color_bgr": [
+            30,
+            0,
+            250
+        ]
+    },
+    "34": {
+        "class_name": "Bike Rack",
+        "color_rgb": [
+            100,
+            140,
+            180
+        ],
+        "color_bgr": [
+            180,
+            140,
+            100
+        ]
+    },
+    "35": {
+        "class_name": "Billboard",
+        "color_rgb": [
+            220,
+            220,
+            220
+        ],
+        "color_bgr": [
+            220,
+            220,
+            220
+        ]
+    },
+    "36": {
+        "class_name": "Catch Basin",
+        "color_rgb": [
+            220,
+            128,
+            128
+        ],
+        "color_bgr": [
+            128,
+            128,
+            220
+        ]
+    },
+    "37": {
+        "class_name": "CCTV Camera",
+        "color_rgb": [
+            222,
+            40,
+            40
+        ],
+        "color_bgr": [
+            40,
+            40,
+            222
+        ]
+    },
+    "38": {
+        "class_name": "Fire Hydrant",
+        "color_rgb": [
+            100,
+            170,
+            30
+        ],
+        "color_bgr": [
+            30,
+            170,
+            100
+        ]
+    },
+    "39": {
+        "class_name": "Junction Box",
+        "color_rgb": [
+            40,
+            40,
+            40
+        ],
+        "color_bgr": [
+            40,
+            40,
+            40
+        ]
+    },
+    "40": {
+        "class_name": "Mailbox",
+        "color_rgb": [
+            33,
+            33,
+            33
+        ],
+        "color_bgr": [
+            33,
+            33,
+            33
+        ]
+    },
+    "41": {
+        "class_name": "Manhole",
+        "color_rgb": [
+            100,
+            128,
+            160
+        ],
+        "color_bgr": [
+            160,
+            128,
+            100
+        ]
+    },
+    "42": {
+        "class_name": "Phone Booth",
+        "color_rgb": [
+            142,
+            0,
+            0
+        ],
+        "color_bgr": [
+            0,
+            0,
+            142
+        ]
+    },
+    "43": {
+        "class_name": "Pothole",
+        "color_rgb": [
+            70,
+            100,
+            150
+        ],
+        "color_bgr": [
+            150,
+            100,
+            70
+        ]
+    },
+    "44": {
+        "class_name": "Street Light",
+        "color_rgb": [
+            210,
+            170,
+            100
+        ],
+        "color_bgr": [
+            100,
+            170,
+            210
+        ]
+    },
+    "45": {
+        "class_name": "Pole",
+        "color_rgb": [
+            153,
+            153,
+            153
+        ],
+        "color_bgr": [
+            153,
+            153,
+            153
+        ]
+    },
+    "46": {
+        "class_name": "Traffic Sign Frame",
+        "color_rgb": [
+            128,
+            128,
+            128
+        ],
+        "color_bgr": [
+            128,
+            128,
+            128
+        ]
+    },
+    "47": {
+        "class_name": "Utility Pole",
+        "color_rgb": [
+            0,
+            0,
+            80
+        ],
+        "color_bgr": [
+            80,
+            0,
+            0
+        ]
+    },
+    "48": {
+        "class_name": "Traffic Light",
+        "color_rgb": [
+            250,
+            170,
+            30
+        ],
+        "color_bgr": [
+            30,
+            170,
+            250
+        ]
+    },
+    "49": {
+        "class_name": "Traffic Sign (Back)",
+        "color_rgb": [
+            192,
+            192,
+            192
+        ],
+        "color_bgr": [
+            192,
+            192,
+            192
+        ]
+    },
+    "50": {
+        "class_name": "Traffic Sign (Front)",
+        "color_rgb": [
+            220,
+            220,
+            0
+        ],
+        "color_bgr": [
+            0,
+            220,
+            220
+        ]
+    },
+    "51": {
+        "class_name": "Trash Can",
+        "color_rgb": [
+            140,
+            140,
+            20
+        ],
+        "color_bgr": [
+            20,
+            140,
+            140
+        ]
+    },
+    "52": {
+        "class_name": "Bicycle",
+        "color_rgb": [
+            119,
+            11,
+            32
+        ],
+        "color_bgr": [
+            32,
+            11,
+            119
+        ]
+    },
+    "53": {
+        "class_name": "Boat",
+        "color_rgb": [
+            150,
+            0,
+            255
+        ],
+        "color_bgr": [
+            255,
+            0,
+            150
+        ]
+    },
+    "54": {
+        "class_name": "Bus",
+        "color_rgb": [
+            0,
+            60,
+            100
+        ],
+        "color_bgr": [
+            100,
+            60,
+            0
+        ]
+    },
+    "55": {
+        "class_name": "Car",
+        "color_rgb": [
+            0,
+            0,
+            142
+        ],
+        "color_bgr": [
+            142,
+            0,
+            0
+        ]
+    },
+    "56": {
+        "class_name": "Caravan",
+        "color_rgb": [
+            0,
+            0,
+            90
+        ],
+        "color_bgr": [
+            90,
+            0,
+            0
+        ]
+    },
+    "57": {
+        "class_name": "Motorcycle",
+        "color_rgb": [
+            0,
+            0,
+            230
+        ],
+        "color_bgr": [
+            230,
+            0,
+            0
+        ]
+    },
+    "58": {
+        "class_name": "On Rails",
+        "color_rgb": [
+            0,
+            80,
+            100
+        ],
+        "color_bgr": [
+            100,
+            80,
+            0
+        ]
+    },
+    "59": {
+        "class_name": "Other Vehicle",
+        "color_rgb": [
+            128,
+            64,
+            64
+        ],
+        "color_bgr": [
+            64,
+            64,
+            128
+        ]
+    },
+    "60": {
+        "class_name": "Trailer",
+        "color_rgb": [
+            0,
+            0,
+            110
+        ],
+        "color_bgr": [
+            110,
+            0,
+            0
+        ]
+    },
+    "61": {
+        "class_name": "Truck",
+        "color_rgb": [
+            0,
+            0,
+            70
+        ],
+        "color_bgr": [
+            70,
+            0,
+            0
+        ]
+    },
+    "62": {
+        "class_name": "Wheeled Slow",
+        "color_rgb": [
+            0,
+            0,
+            192
+        ],
+        "color_bgr": [
+            192,
+            0,
+            0
+        ]
+    },
+    "63": {
+        "class_name": "Car Mount",
+        "color_rgb": [
+            32,
+            32,
+            32
+        ],
+        "color_bgr": [
+            32,
+            32,
+            32
+        ]
+    },
+    "64": {
+        "class_name": "Ego Vehicle",
+        "color_rgb": [
+            120,
+            10,
+            10
+        ],
+        "color_bgr": [
+            10,
+            10,
+            120
+        ]
+    }
+}

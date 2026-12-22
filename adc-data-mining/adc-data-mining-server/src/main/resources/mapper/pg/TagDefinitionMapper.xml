@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.tag.TagDefinitionMapper">
+
+    <delete id="deleteByCodeListPhysically">
+        DELETE FROM infra_tag_definition
+        WHERE tag_code IN
+        <foreach item="tagDefinitionCode" collection="tagDefinitionCodeList" open="(" separator="," close=")">#{tagDefinitionCode}</foreach>
+    </delete>
+
+    <!-- 按目录物化路径展开该目录及全部子孙目录下的标签编码：category_path 前缀匹配，走 idx_infra_tag_category_path 索引。
+         裸 SQL 不经过 MyBatis-Plus 逻辑删除，手动补 td/tc 的 deleted = 0；不过滤 status，
+         与标签结果分页 TagResultQuery 的既有口径一致，保证历史记录即使标签已下线仍可被目录筛选命中。
+         CONCAT 内参数须显式 CAST AS text：PG 无法推断变长 any 函数中未定型参数的类型。 -->
+    <select id="selectTagCodesByCategoryPath" resultType="java.lang.String">
+        SELECT td.tag_code
+        FROM infra_tag_definition td
+        INNER JOIN infra_tag_category tc ON tc.category_code = td.category_code
+        WHERE (tc.category_path = #{categoryPath} OR tc.category_path LIKE CONCAT(CAST(#{categoryPath} AS text), '.%'))
+          AND td.deleted = 0
+          AND tc.deleted = 0
+    </select>
+
+</mapper>

@@ -1,0 +1,10 @@
+[
+  { "type": "dir", "name": "getting-started", "label": "快速上手", "order": 1 },
+  { "type": "dir", "name": "data-connectivity", "label": "数据接入", "order": 2 },
+  { "type": "dir", "name": "panels", "label": "面板功能", "order": 3 },
+  { "type": "dir", "name": "3d-visualization", "label": "3D 可视化", "order": 4 },
+  { "type": "dir", "name": "playback-and-timeline", "label": "回放与时间轴", "order": 5 },
+  { "type": "dir", "name": "layouts", "label": "布局管理", "order": 6 },
+  { "type": "dir", "name": "extensions", "label": "扩展与 AI 控制", "order": 7 },
+  { "type": "file", "name": "troubleshooting", "label": "常见问题排查", "order": 8 }
+]

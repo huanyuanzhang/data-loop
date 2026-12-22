@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.selectdb.TagStatMapper">
+
+    <select id="selectTagsByClipNos" resultType="com.deepway.adc.datamini.dal.dataobject.TagStatResponseDO">
+        SELECT
+        clip_id,
+        tag_code,
+        tag_value,
+        MAX(tag_name) AS tag_name
+        FROM ${dbs.dws}.v_tag_code_stat_clip_di
+        WHERE clip_id IN
+        <foreach item="id" collection="clipNos" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        GROUP BY clip_id,tag_code,tag_value
+    </select>
+
+    <!-- ================================================================== -->
+    <!-- selectTagGroupsByClipNo: 标签汇总分组清单（GET /clips/tagSummary/byNo） -->
+    <!-- 与 selectTagsByClipNos 是两条独立链路：本语句额外带出 value_type / result_source -->
+    <!-- 并锁定行序，供标签汇总接口决定「展示哪些行 + 行序」。不要合并两者。        -->
+    <!-- value_type 用 MAX() 收敛：同一 tag_code 理论上只有一种类型，取聚合值可防脏   -->
+    <!-- 数据导致的行翻倍。ORDER BY 缺了前端行序会抖。                          -->
+    <!-- excludedTagCodes：统计排除目录（如 cate_clip_metric）展开的叶子 tagCode，-->
+    <!-- 非空时以 NOT IN 过滤；includedTagCodes：统计限定目录展开的叶子 tagCode，   -->
+    <!-- 非空时以 IN 过滤（质量标签汇总）。两者均 #{} 绑定，绝不拼接。              -->
+    <!-- ================================================================== -->
+    <select id="selectTagGroupsByClipNo"
+            resultType="com.deepway.adc.datamini.dal.mapper.selectdb.dto.TagGroupRow">
+        SELECT
+        tag_code        AS tagCode,
+        MAX(tag_name)   AS tagName,
+        MAX(value_type) AS valueType,
+        tag_value       AS tagValue,
+        result_source   AS resultSource
+        FROM ${dbs.dws}.v_tag_code_stat_clip_di
+        WHERE clip_id = #{clipNo}
+        <if test="includedTagCodes != null and includedTagCodes.size() > 0">
+            AND tag_code IN
+            <foreach collection="includedTagCodes" item="includedTagCode"
+                     open="(" separator="," close=")">#{includedTagCode}</foreach>
+        </if>
+        <if test="excludedTagCodes != null and excludedTagCodes.size() > 0">
+            AND tag_code NOT IN
+            <foreach collection="excludedTagCodes" item="excludedTagCode"
+                     open="(" separator="," close=")">#{excludedTagCode}</foreach>
+        </if>
+        GROUP BY tag_code, tag_value, result_source
+        ORDER BY tag_code, tag_value, result_source
+    </select>
+
+    <!-- ================================================================== -->
+    <!-- selectTagGroupsByClipNos: 标签汇总分组清单批量版（GET /clips/tagSummary/batchByNo） -->
+    <!-- 与 selectTagGroupsByClipNo 同源同口径：MAX() 收敛 value_type 防脏数据行翻倍， -->
+    <!-- ORDER BY 稳定行序；多带出 clip_id 供 Java 侧按 clip 分桶。不要合并两者。      -->
+    <!-- excludedTagCodes / includedTagCodes 语义同单 clip 版。                        -->
+    <!-- ================================================================== -->
+    <select id="selectTagGroupsByClipNos"
+            resultType="com.deepway.adc.datamini.dal.mapper.selectdb.dto.TagGroupRow">
+        SELECT
+        clip_id         AS clipNo,
+        tag_code        AS tagCode,
+        MAX(tag_name)   AS tagName,
+        MAX(value_type) AS valueType,
+        tag_value       AS tagValue,
+        result_source   AS resultSource
+        FROM ${dbs.dws}.v_tag_code_stat_clip_di
+        WHERE clip_id IN
+        <foreach item="clipNo" collection="clipNos" open="(" separator="," close=")">
+            #{clipNo}
+        </foreach>
+        <if test="includedTagCodes != null and includedTagCodes.size() > 0">
+            AND tag_code IN
+            <foreach collection="includedTagCodes" item="includedTagCode"
+                     open="(" separator="," close=")">#{includedTagCode}</foreach>
+        </if>
+        <if test="excludedTagCodes != null and excludedTagCodes.size() > 0">
+            AND tag_code NOT IN
+            <foreach collection="excludedTagCodes" item="excludedTagCode"
+                     open="(" separator="," close=")">#{excludedTagCode}</foreach>
+        </if>
+        GROUP BY clip_id, tag_code, tag_value, result_source
+        ORDER BY clip_id, tag_code, tag_value, result_source
+    </select>
+
+    <!-- ================================================================== -->
+    <!-- tagSearchStats: v_tag_code_stat_clip_di 标签统计聚合               -->
+    <!-- 表与字段同 selectTagsByClipNos（clip_id/tag_code/tag_name/tag_value），-->
+    <!-- 无 dt 分区；clipIds 已保证交集语义，stats 无需 tag WHERE 条件。     -->
+    <!-- excludedTagCodes：统计排除目录展开的叶子 tagCode，非空时 NOT IN。   -->
+    <!-- ================================================================== -->
+    <select id="tagSearchStats"
+            resultType="com.deepway.adc.datamini.dal.mapper.selectdb.dto.TagStatsRow">
+        SELECT
+        <choose>
+            <when test="query.groupBy == 'tag_value'">
+                tag_code AS tagCode,
+                tag_name as tagName,
+                tag_value AS tagValue,
+                COUNT(DISTINCT clip_id) AS clipCount
+            </when>
+            <when test="query.groupBy == 'tag_code'">
+                NULL AS tagValue,
+                tag_code AS tagCode,
+                COUNT(DISTINCT clip_id) AS clipCount
+            </when>
+            <otherwise>
+                tag_value AS tagValue,
+                tag_code AS tagCode,
+                COUNT(DISTINCT clip_id) AS clipCount
+            </otherwise>
+        </choose>
+        FROM ${dbs.dws}.v_tag_code_stat_clip_di
+        <where>
+            <if test="query.clipIds != null and query.clipIds.size() > 0">
+                AND clip_id IN
+                <foreach collection="query.clipIds" item="cid" open="(" separator="," close=")">#{cid}</foreach>
+            </if>
+            <if test="excludedTagCodes != null and excludedTagCodes.size() > 0">
+                AND tag_code NOT IN
+                <foreach collection="excludedTagCodes" item="excludedTagCode"
+                         open="(" separator="," close=")">#{excludedTagCode}</foreach>
+            </if>
+            <if test="query.resultSources != null and query.resultSources.size() > 0">
+                AND result_source IN
+                <foreach collection="query.resultSources" item="rs" open="(" separator="," close=")">#{rs}</foreach>
+            </if>
+<!--            <if test="query.groupBy == 'tag_value' and query.groupTags != null and query.groupTags.size() > 0">-->
+<!--                AND tag_code = #{query.groupTags[0]}-->
+<!--            </if>-->
+        </where>
+        <choose>
+            <when test="query.groupBy == 'tag_value'">
+                GROUP BY tag_code, tag_name, tag_value
+            </when>
+            <when test="query.groupBy == 'tag_code'">
+                GROUP BY tag_code
+            </when>
+        </choose>
+        ORDER BY clipCount DESC
+        <!-- limit 仅单次（无分批）查询时生效；分批下推时调用方置 null 关闭 SQL 端截断，
+             聚合后由应用侧按 query.limit 截断（单批 LIMIT 会失真全局 top-N） -->
+        <if test="query.limit != null and query.limit > 0">
+            LIMIT #{query.limit}
+        </if>
+    </select>
+
+    <!-- ================================================================== -->
+    <!-- tagSearchStatsWarehouse: dist-tag 快路径数仓直查（v_tag_code_stat_clip_di 单表） -->
+    <!-- 数仓已新增 entity_vin / clip_start_date（yyyy-MM-dd）维度列：collectTime 派生    -->
+    <!-- 日期闭区间打 clip_start_date，vehicleIds 打 entity_vin IN，clipNo 过滤打      -->
+    <!-- clip_id（长度=60 精确等值，否则 LIKE '%…%'，对齐 tag 查询下推语义），无需 join clip 表； -->
+    <!-- standardizationStatus 由准入门禁保证（数仓仅标准化数据），不渲染 WHERE 条件。  -->
+    <!-- excludedTagCodes：统计排除目录展开的叶子 tagCode，非空时 NOT IN；本语句有    -->
+    <!-- SQL 端 LIMIT，排除必须在 SQL 内完成，否则被排除标签会吃掉 top-N 名额。       -->
+    <!-- ================================================================== -->
+    <select id="tagSearchStatsWarehouse"
+            resultType="com.deepway.adc.datamini.dal.mapper.selectdb.dto.TagStatsRow">
+        SELECT
+        <choose>
+            <when test="query.groupBy == 'tag_value'">
+                tag_code AS tagCode,
+                tag_name AS tagName,
+                tag_value AS tagValue,
+                COUNT(DISTINCT clip_id) AS clipCount
+            </when>
+            <otherwise>
+                NULL AS tagValue,
+                tag_code AS tagCode,
+                COUNT(DISTINCT clip_id) AS clipCount
+            </otherwise>
+        </choose>
+        FROM ${dbs.dws}.v_tag_code_stat_clip_di
+        <where>
+            clip_start_date &gt;= #{query.clipStartDateStart}
+            AND clip_start_date &lt;= #{query.clipStartDateEnd}
+            <if test="query.vehicleIds != null and query.vehicleIds.size() > 0">
+                AND entity_vin IN
+                <foreach collection="query.vehicleIds" item="vin" open="(" separator="," close=")">#{vin}</foreach>
+            </if>
+            <if test="query.clipNoFilter != null and query.clipNoFilter != ''">
+                <choose>
+                    <when test="query.clipNoExact != null and query.clipNoExact">
+                        AND clip_id = #{query.clipNoFilter}
+                    </when>
+                    <otherwise>
+                        AND clip_id LIKE CONCAT('%', #{query.clipNoFilter}, '%')
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="query.clipNos != null and query.clipNos.size() > 0">
+                AND clip_id IN
+                <foreach collection="query.clipNos" item="cn" open="(" separator="," close=")">#{cn}</foreach>
+            </if>
+            <if test="excludedTagCodes != null and excludedTagCodes.size() > 0">
+                AND tag_code NOT IN
+                <foreach collection="excludedTagCodes" item="excludedTagCode"
+                         open="(" separator="," close=")">#{excludedTagCode}</foreach>
+            </if>
+        </where>
+        <choose>
+            <when test="query.groupBy == 'tag_value'">
+                GROUP BY tag_code, tag_name, tag_value
+            </when>
+            <otherwise>
+                GROUP BY tag_code
+            </otherwise>
+        </choose>
+        ORDER BY clipCount DESC
+        <!-- 单次直查（无分批），SQL 端 top-N 截断无跨批失真 -->
+        <if test="query.limit != null and query.limit > 0">
+            LIMIT #{query.limit}
+        </if>
+    </select>
+
+</mapper>

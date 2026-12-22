@@ -1,0 +1,49 @@
+<configuration>
+    <!-- 参考 org/springframework/boot/logging/logback/defaults.xml 配置，优化控制台日志格式 -->
+    <!-- 格式化输出：%d 表示日期，%thread 表示线程名，%-5level：级别从左显示 5 个字符宽度，%msg：日志消息，%n是换行符 -->
+    <springProperty scope="context" name="APP_NAME" source="spring.application.name" defaultValue="adc-data-mining-server"/>
+    <!-- traceId 由 ARMS 探针在运行时写入 MDC（SkyWalking 协议接入，key 为 Skywalking-TraceID），串跨服务全链路 -->
+    <!-- requestId 由 SignatureFilter 写入 MDC，串开放平台单次调用，并以裸名 request-id 注入给后端 -->
+    <property name="CONSOLE_LOG_PATTERN" value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{Skywalking-TraceID}] [%X{requestId}] %highlight(%-5level) %cyan(%logger{50}:%L) - %msg%n"/>
+    <property name="FILE_LOG_PATTERN" value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{Skywalking-TraceID}] [%X{requestId}] %-5level %logger{50}:%L - %msg%n"/>
+    <!-- 控制台 Appender -->
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">　　　　　
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>${CONSOLE_LOG_PATTERN}</pattern>
+        </encoder>
+    </appender>
+
+    <!-- 测试/线上由阿里云 Logtail 采集该文件并写入 SLS；本地环境不启用文件 Appender。 -->
+    <springProfile name="ali-adc-test | ali-adc-online">
+        <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <file>/app/logs/${APP_NAME}.log</file>
+            <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+                <pattern>${FILE_LOG_PATTERN}</pattern>
+            </encoder>
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+                <fileNamePattern>/app/logs/${APP_NAME}.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+                <maxHistory>30</maxHistory>
+                <maxFileSize>10MB</maxFileSize>
+            </rollingPolicy>
+        </appender>
+        <appender name="ASYNC_FILE" class="ch.qos.logback.classic.AsyncAppender">
+            <discardingThreshold>0</discardingThreshold>
+            <queueSize>512</queueSize>
+            <appender-ref ref="FILE"/>
+        </appender>
+    </springProfile>
+
+    <springProfile name="ali-adc-test | ali-adc-online">
+        <root level="INFO">
+            <appender-ref ref="STDOUT"/>
+            <appender-ref ref="ASYNC_FILE"/>
+        </root>
+    </springProfile>
+
+    <springProfile name="!ali-adc-test &amp; !ali-adc-online">
+        <root level="INFO">
+            <appender-ref ref="STDOUT"/>
+        </root>
+    </springProfile>
+
+</configuration>

@@ -1,0 +1,254 @@
+// SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
+// SPDX-License-Identifier: MPL-2.0
+
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/
+
+import { ArrowDownload16Regular, ErrorCircle16Filled } from "@fluentui/react-icons";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import { ButtonBase, CircularProgress, IconButton } from "@mui/material";
+import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { makeStyles } from "tss-react/mui";
+
+import {
+  MessagePipelineContext,
+  useMessagePipeline,
+} from "@lichtblick/suite-base/components/MessagePipeline";
+import Stack from "@lichtblick/suite-base/components/Stack";
+import TextMiddleTruncate from "@lichtblick/suite-base/components/TextMiddleTruncate";
+import WssErrorModal from "@lichtblick/suite-base/components/WssErrorModal";
+import { useWorkspaceActions } from "@lichtblick/suite-base/context/Workspace/useWorkspaceActions";
+import { PlayerPresence } from "@lichtblick/suite-base/players/types";
+
+import { EndTimestamp } from "./EndTimestamp";
+
+const ICON_SIZE = 18;
+
+const useStyles = makeStyles<void, "adornmentError">()((theme, _params, _classes) => ({
+  sourceName: {
+    font: "inherit",
+    fontSize: theme.typography.body2.fontSize,
+    display: "flex",
+    alignItems: "center",
+    gap: theme.spacing(0.5),
+    padding: theme.spacing(1.5),
+    paddingInlineEnd: theme.spacing(0.75),
+    whiteSpace: "nowrap",
+    minWidth: 0,
+  },
+  adornment: {
+    display: "flex",
+    flex: "none",
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+    color: theme.palette.appBar.primary,
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+  },
+  adornmentError: {
+    color: theme.palette.error.main,
+  },
+  spinner: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    left: 0,
+    bottom: 0,
+    margin: "auto",
+  },
+  textTruncate: {
+    maxWidth: "30vw",
+    overflow: "hidden",
+  },
+  iconButton: {
+    padding: 0,
+    position: "relative",
+    zIndex: 1,
+    fontSize: ICON_SIZE - 2,
+
+    "svg:not(.MuiSvgIcon-root)": {
+      fontSize: "1rem",
+    },
+  },
+  textButton: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: theme.spacing(0.25),
+    padding: theme.spacing(0, 0.5),
+    borderRadius: theme.shape.borderRadius,
+    color: "inherit",
+    font: "inherit",
+    fontSize: theme.typography.body2.fontSize,
+    lineHeight: 1,
+  },
+}));
+
+const selectPlayerName = (ctx: MessagePipelineContext) => ctx.playerState.name;
+const selectPlayerPresence = (ctx: MessagePipelineContext) => ctx.playerState.presence;
+const selectPlayerAlerts = (ctx: MessagePipelineContext) => ctx.playerState.alerts;
+const selectSeek = (ctx: MessagePipelineContext) => ctx.seekPlayback;
+
+function getDownloadUrlsFromPage(): string[] {
+  if (typeof window === "undefined") {
+    return [];
+  }
+
+  const pageUrl = new URL(window.location.href);
+  const singleDownloadUrl = pageUrl.searchParams.get("downloadUrl");
+  const rawDownloadUrlList = pageUrl.searchParams.get("downloadUrlList");
+
+  let downloadUrlList: string[] = [];
+  if (rawDownloadUrlList) {
+    try {
+      const parsed = JSON.parse(rawDownloadUrlList);
+      if (Array.isArray(parsed)) {
+        downloadUrlList = parsed.filter((item): item is string => typeof item === "string");
+      }
+    } catch {
+      // Ignore malformed downloadUrlList and fall back to downloadUrl.
+    }
+  }
+
+  return [
+    ...new Set(
+      [singleDownloadUrl, ...downloadUrlList].filter((item): item is string => item != undefined),
+    ),
+  ];
+}
+
+function triggerBrowserDownload(url: string): void {
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+/** DataSource React 组件 */
+export function DataSource(): React.JSX.Element {
+  const { t } = useTranslation("appBar");
+  const { classes, cx } = useStyles();
+
+  const playerName = useMessagePipeline(selectPlayerName);
+  const playerPresence = useMessagePipeline(selectPlayerPresence);
+  const playerAlerts = useMessagePipeline(selectPlayerAlerts) ?? [];
+  const seek = useMessagePipeline(selectSeek);
+
+  const pageBagName =
+    typeof window !== "undefined"
+      ? new URL(window.location.href).searchParams.get("bagName") ?? undefined
+      : undefined;
+  const pageFileName =
+    typeof window !== "undefined"
+      ? new URL(window.location.href).searchParams.get("fileName") ?? undefined
+      : undefined;
+  const pingCodeUrl =
+    typeof window !== "undefined"
+      ? new URL(window.location.href).searchParams.get("pingCodeUrl") ?? undefined
+      : undefined;
+
+  const downloadUrls = getDownloadUrlsFromPage();
+
+  const handleDownloadOrigin = useCallback(() => {
+    if (downloadUrls.length === 0) {
+      return;
+    }
+    downloadUrls.forEach((url) => {
+      triggerBrowserDownload(url);
+    });
+  }, [downloadUrls]);
+  const handleOpenPingCode = useCallback(() => {
+    if (!pingCodeUrl) {
+      return;
+    }
+    window.open(pingCodeUrl, "_blank", "noopener,noreferrer");
+  }, [pingCodeUrl]);
+
+  const { sidebarActions } = useWorkspaceActions();
+
+  // A crude but correct proxy (for our current architecture) for whether connection is live
+  const isLiveConnection = seek == undefined;
+
+  const reconnecting = playerPresence === PlayerPresence.RECONNECTING;
+  const initializing = playerPresence === PlayerPresence.INITIALIZING;
+  const error =
+    playerPresence === PlayerPresence.ERROR ||
+    playerAlerts.some((alert) => alert.severity === "error");
+  const loading = reconnecting || initializing;
+
+  const playerDisplayName =
+    pageFileName ??
+    pageBagName ??
+    (initializing && playerName == undefined ? "Initializing…" : playerName);
+
+  if (playerPresence === PlayerPresence.NOT_PRESENT) {
+    return <div className={classes.sourceName}>{t("noDataSource")}</div>;
+  }
+
+  return (
+    <>
+      <WssErrorModal playerAlerts={playerAlerts} />
+      <Stack direction="row" alignItems="center">
+        <div className={classes.sourceName}>
+          <div className={classes.textTruncate}>
+            <TextMiddleTruncate text={playerDisplayName ?? `<${t("unknown")}>`} />
+          </div>
+          {downloadUrls.length > 0 && (
+            <IconButton
+              color="inherit"
+              className={classes.iconButton}
+              title={t("downloadOriginFile")}
+              aria-label={t("downloadOriginFile")}
+              onClick={handleDownloadOrigin}
+            >
+              <ArrowDownload16Regular />
+            </IconButton>
+          )}
+          {pingCodeUrl && (
+            <ButtonBase
+              className={classes.textButton}
+              title={t("openPingCode")}
+              aria-label={t("openPingCode")}
+              onClick={handleOpenPingCode}
+            >
+              <OpenInNewIcon fontSize="inherit" />
+              <span>PingCode</span>
+            </ButtonBase>
+          )}
+          {isLiveConnection && (
+            <>
+              <span>/</span>
+              <EndTimestamp />
+            </>
+          )}
+        </div>
+        <div className={cx(classes.adornment, { [classes.adornmentError]: error })}>
+          {loading && (
+            <CircularProgress
+              size={ICON_SIZE}
+              color="inherit"
+              className={classes.spinner}
+              variant="indeterminate"
+            />
+          )}
+          {error && (
+            <IconButton
+              color="inherit"
+              className={classes.iconButton}
+              onClick={() => {
+                sidebarActions.left.setOpen(true);
+                sidebarActions.left.selectItem("alerts");
+              }}
+            >
+              <ErrorCircle16Filled />
+            </IconButton>
+          )}
+        </div>
+      </Stack>
+    </>
+  );
+}

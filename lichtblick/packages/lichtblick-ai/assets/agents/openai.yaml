@@ -1,0 +1,4 @@
+interface:
+  display_name: "Lichtblick AI"
+  short_description: "Operate Lichtblick desktop layouts, panels, data sources, playback, and workflows"
+  default_prompt: "Use the Lichtblick AI skill to inspect the running desktop app, connect or open a data source, understand topics, create or configure panels, and drive playback or workspace UI through the bundled CLI workflows."

@@ -1,0 +1,86 @@
+syntax = "proto2";
+
+package diagnose_bridge.msg;
+
+enum DiagnosticStatus
+{
+    DIAG_UNKNOWN = 0;
+    DIAG_NORMAL  = 1;
+    DIAG_WARNING = 2;
+    DIAG_ERROR   = 3;
+    DIAG_PENDING = 4;
+}
+
+enum DiagnosticItemKind
+{
+    ITEM_KIND_UNSPECIFIED = 0;
+    ITEM_STATUS            = 1;
+    ITEM_INFO              = 2;
+}
+
+enum Category
+{
+    SENSOR_VEHICLE  = 0;
+    MODULE_NODE     = 1;
+    SYSTEM_RES      = 2;
+    FUNCTION_STATUS = 3;
+    RECORD          = 4;
+    VEHICLE_INFO    = 5;
+    UNKNOWN         = 6;
+}
+
+enum ItemType
+{
+    // SENSOR_VEHICLE
+    CAMERA = 0;
+    OBU = 1;
+    PBOX = 2;
+    DOMAIN_CONTROL = 3;
+    EBS_VEHICLE_MASS = 4;
+    EHPS = 5;
+
+    // MODULE_NODE
+    CANBUS = 6;
+    MAP = 7;
+    LOCALIZATION = 8;
+    NN = 9;
+    EM = 10;
+    PNC = 11;
+
+    // SYSTEM_RES
+    CPU_STATUS = 12;
+
+    // FUNCTION_STATUS
+    PLATOON = 13;
+    MRC = 14;
+
+    // RECORD
+    RECORD_DATA = 15;
+
+    // SOFT_VERSION
+    SOFTWARE_VERSION = 16;
+
+    TYPE_MAX = 17;
+}
+
+message VehicleDiagnosticSummary
+{
+    optional uint32 schema_version = 1;
+    optional string vehicle_id = 2;
+    repeated DiagnosticItem items = 3;
+    optional string ruleset_version = 4;
+}
+
+message DiagnosticItem
+{
+    required ItemType type = 1;
+    optional string name = 2;
+    optional string soc_id = 3;
+    optional DiagnosticItemKind kind = 4;
+    optional DiagnosticStatus status = 5;
+    optional string value = 6;
+    optional string reason = 7;
+    optional uint64 stamp_us = 8;
+    optional string parent_name = 9;
+    optional Category category = 10;
+}

@@ -1,0 +1,127 @@
+/**
+ * 主题变量
+ * 设计风格：浅色商务 SaaS 风（参考 clip-viewer）
+ *
+ * 变量体系采用 shadcn/ui 命名空间（HSL 色彩空间），
+ * 通过 Tailwind v4 的 @theme inline 暴露为 Tailwind 颜色 token，
+ * 让 bg-background / text-foreground / border-border 等 class 自动生成。
+ *
+ * 媒体区（大图/缩略图/点云画布）保留深色，与 clip-viewer 一致。
+ */
+
+:root {
+  /* 背景色（由浅到深） */
+  --background: 220 24% 96%;            /* #f0f3f8 应用主背景（浅灰蓝） */
+  --foreground: 222 47% 11%;            /* #0f172a 主文字（近黑蓝） */
+
+  --card: 0 0% 100%;                    /* #ffffff 卡片纯白 */
+  --card-foreground: 222 47% 11%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+
+  /* 强调色 - 品牌蓝 */
+  --primary: 218 100% 54%;              /* #165dff 品牌蓝 */
+  --primary-foreground: 0 0% 100%;      /* 白字（在蓝底上） */
+  --primary-hover: 219 92% 45%;         /* #0e4fd6 hover 深蓝 */
+  --primary-soft: 216 100% 96%;         /* #e8f0ff 选中态浅蓝底 */
+  --primary-ink: 218 89% 38%;           /* #0b3eb8 蓝色文字 */
+
+  --secondary: 220 23% 97%;             /* #f7f9fc 次级面板 */
+  --secondary-foreground: 215 25% 27%;  /* #475569 次级文字 */
+
+  --muted: 220 23% 97%;
+  --muted-foreground: 215 25% 40%;      /* #56688a 三级文字 */
+
+  --accent: 216 100% 96%;               /* 选中态浅蓝底 */
+  --accent-foreground: 218 89% 38%;
+
+  --destructive: 4 76% 62%;             /* #e34d59 */
+  --destructive-foreground: 0 0% 100%;
+
+  --success: 160 100% 33%;              /* #00a870 */
+  --warning: 38 92% 50%;
+  --error: 4 76% 62%;
+
+  /* 边框 / 输入 / 焦点环 */
+  --border: 213 27% 88%;                /* #e2e8f0 细边框 */
+  --border-strong: 213 30% 80%;         /* #cdd6e4 强调边框 */
+  --input: 213 27% 88%;
+  --ring: 218 100% 54%;                 /* 焦点环用品牌蓝 */
+
+  /* 画布专用背景（深色 - 媒体区保持深色） */
+  --canvas: 222 47% 9%;                 /* #0b1220 媒体区深色背景 */
+
+  /* 圆角（clip-viewer 风格） */
+  --radius: 0.625rem;                   /* 10px */
+  --radius-sm: 0.375rem;                /* 6px */
+  --radius-md: 0.625rem;                /* 10px */
+  --radius-lg: 0.875rem;                /* 14px */
+
+  /* 字体（clip-viewer 风格） */
+  --font-sans: 'Plus Jakarta Sans', 'PingFang SC', 'Noto Sans SC', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  /* 统一缓动曲线 */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 阴影（极轻） */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 8px 24px rgba(15, 23, 42, 0.08);
+
+  /* 布局尺寸 */
+  --nav-height: 56px;
+  --sidebar-width: 300px;
+  --toolbar-height: 48px;
+}
+
+/**
+ * Tailwind v4 主题映射
+ * 把 shadcn 变量暴露为 Tailwind 颜色 token，
+ * 自动生成 bg-* / text-* / border-* 等 utility class。
+ */
+@theme inline {
+  /* 颜色 token 必须包 hsl()：:root 存的是 HSL 裸分量（如 "0 0% 100%"），
+     直接 var() 引用会生成非法颜色（background-color: 0 0% 100%），
+     浏览器按"计算时无效"回退为透明/继承色。
+     这是下拉面板 bg-popover 透明、border-border 变黑的根因。 */
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  /* 自定义扩展色 */
+  --color-success: hsl(var(--success));
+  --color-warning: hsl(var(--warning));
+  --color-error: hsl(var(--error));
+  --color-canvas: hsl(var(--canvas));
+  --color-border-strong: hsl(var(--border-strong));
+  --color-primary-hover: hsl(var(--primary-hover));
+  --color-primary-soft: hsl(var(--primary-soft));
+  --color-primary-ink: hsl(var(--primary-ink));
+
+  /* 字体 */
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  /* 圆角 */
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+}

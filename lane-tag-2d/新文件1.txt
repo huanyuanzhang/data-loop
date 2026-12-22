@@ -1,0 +1,112 @@
+## 一、页面布局（index.html 三栏结构）
+页面是经典的"左导航 + 中央画布 + 右属性"三栏布局，外加顶部数据栏：
+┌─────────────────────────────────────────────────────────────┐
+│ topbar: 数据路径输入 + 扫描按钮 + 数据集信息徽章            │
+├─────────────────────────────────────────────────────────────┤
+│ top-nav-panel: 子路径切换 / clip 切换 / 底图图层 / 透明度    │
+├──────────┬──────────────────────────────┬───────────────────┤
+│ 左栏      │ 中央画布                      │ 右栏               │
+│ sidebar  │ canvas-column                 │ sidebar           │
+│          │                               │                   │
+│ - Clip   │ - canvas-toolbar (模式/像素/  │ - 首帧相机投影预览 │
+│   导航   │   撤销重做)                   │ - 属性编辑         │
+│ - 显示与 │ - editorCanvas (主画布)       │   (instance_id/    │
+│   锁定   │ - canvas-footer (操作提示)    │    kind/class/     │
+│ - 缩略   │                               │    subclass/color/│
+│   导航   │                               │    orientation)    │
+│ - 对象   │                               │ - 关系标注 Group   │
+│   列表   │                               │ - 对象编辑按钮     │
+│          │                               │   (新建/保存/删除/│
+│          │                               │    加点/切分/缩短) │
+│          │                               │ - 精细位姿调整     │
+│          │                               │   (WASD/QE +步长) │
+│          │                               │ - 快捷键与步长设置 │
+│          │                               │ - 操作说明         │
+└──────────┴──────────────────────────────┴───────────────────┘
+## 二、前端 app.js 模块划分（按职责归类）
+### 1. 全局状态与配置
+- app.js:1 DEFAULT_SETTINGS / createDefaultSettings() ：默认快捷键和步长
+- app.js:46 state ：单一全局 state 对象（clip、选区、视图、history、设置、投影等都在这）
+- app.js:128 dom ：所有 DOM 引用集中注册
+### 2. 数据模型与 payload
+- app.js:299 ensureCollections ：保证 clip payload 里 lane/curb/group 集合齐全
+- app.js:321 getInstances/setInstances ：按 annotationKind（lane 或 curb）取/设当前对象集合
+- app.js:255 getAttrSchema/getAttrLabel ：属性 schema（lane 和 curb 不同）
+- app.js:980 setAnnotationKind / app.js:1012 convertSelectionKind ：切换 lane/curb 类型，并迁移选区
+### 3. 数据集与 clip 加载（网络层）
+- app.js:1975 openDataset / app.js:2003 switchDataset ：打开/切换数据集
+- app.js:2300 loadClip ：加载单个 clip（带请求 id 防竞态）
+- app.js:2215 primeClipCache / app.js:2234 preloadNeighborClipsAndImages ：邻近 clip 预热（左侧进度卡）
+- app.js:2052 primeImageCache / app.js:2073 loadImage ：BEV 底图加载
+- app.js:386-416 trimClipCache/trimImageCache ：LRU 缓存清理
+### 4. 画布渲染
+- app.js:1766 render() ：主渲染入口
+- app.js:1650 drawLane() ：单条 lane 的绘制（选中/活动/锁定/隐藏等样式）
+- app.js:1477 drawBoxSelection() ：框选矩形
+- app.js:1506 drawJunctionPoint() ：路口连接端点高亮
+- app.js:723 renderMiniMap() ：缩略导航图
+- app.js:1391-1405 imageToScreen/screenToImage ：图像↔屏幕坐标换算
+### 5. 选区与命中
+- app.js:1176-1202 getSelectedLanes/getActiveLane/setSelection
+- app.js:2956 findHit ：点击命中检测（lane 和点）
+- app.js:2941 distanceToSegment ：点到线段距离
+- app.js:1616 applyBoxSelection ：框选落定
+- app.js:3021 handleCanvasSelection
+### 6. 画布交互事件
+- app.js:3038 handleCanvasMouseDown ：按下（开始拖点/平移/框选）
+- app.js:3131 handleCanvasMouseMove
+- app.js:3165 handleCanvasMouseUp
+- app.js:3199 handleCanvasDoubleClick ：双击插点 / 双击空白新建 lane
+- app.js:3216 handleCanvasWheel ：滚轮缩放
+### 7. 编辑操作（核心业务）
+- app.js:2510 createLane / app.js:2541 deleteSelectedLanes
+- app.js:2558 appendPoint ：前端/尾端加点
+- app.js:2578 deleteSelectedPoint
+- app.js:2593 trimLane ：缩短前后端
+- app.js:2612 splitSelectedLane ：按点切分
+- app.js:2647 translateSelection / app.js:2671 rotateSelection ：批量平移/旋转
+- app.js:1527 connectJunctionByRect ：连接路口（框选端点合并）
+- app.js:2994 insertPointOnSegment ：双击线段插点
+### 8. 撤销/重做
+- app.js:2389 pushHistory ：提交快照
+- app.js:2418-2437 undo/redo
+- app.js:2438 finalizeMutation ：所有编辑操作的统一收尾（push history + 标记 dirty + 触发自动保存 + 重渲染）
+### 9. 保存与自动保存
+- app.js:2849 saveCurrentClip ：POST /api/clip/{id}/save ，带 revision 乐观锁
+- app.js:543 scheduleAutosave ：1.5s 防抖调度
+### 10. 多人协同
+- app.js:421-491 updatePresenceUI / sendPresenceHeartbeat / startPresencePolling / leavePresence ：心跳+轮询当前数据集有哪些人在线
+### 11. 投影预览
+- app.js:2095 refreshProjectionPreview ：调 /api/projection/{id} 拿 PNG
+- app.js:2191-2214 openProjectionModal/closeProjectionModal ：大图模态框
+### 12. UI 同步刷新
+- app.js:1932 updateManifestUI ：左侧数据集摘要、clip 下拉、子路径下拉
+- app.js:1250 updateLaneList ：右下角对象列表
+- app.js:1270 updateSelectionPanel / app.js:1285 updateAttrInputs ：属性面板表单回填
+- app.js:1074 updateGroupList / app.js:1099 updateGroupControls ：Group 列表
+- app.js:591 updateVisibilityUI / app.js:653 updatePreloadUI / app.js:881 updateHistoryUI
+### 13. 事件绑定与初始化
+- app.js:3234 attachAttrInputHandlers ：属性表单联动
+- app.js:3280 attachCanvasHandlers ：画布事件
+- app.js:3295 attachButtonHandlers ：按钮点击
+- app.js:3422 attachSelectHandlers ：下拉切换
+- app.js:3545 attachKeyboardHandlers ：快捷键
+- app.js:3692 init() ：入口，绑定所有事件 + 加载初始数据
+
+## 三、数据模型核心字段（state.clipPayload）
+加载后 state.clipPayload 长这样（ app.js:299 ensureCollections 保证字段齐全）
+{
+  clip_id, clip_index, image_file,
+  clip_to_aligned_map: { origin_xy, rotation, u_min, u_max, v_min, v_max, meters_per_pixel },
+  aligned_map_to_world: { start_xy, rotation, meters_per_pixel },
+  source_frames: [...],
+  lanes:   { instances: [...], groups: [...] },   // 标注对象 kind='lane'
+  curbs:   { instances: [...], groups: [...] },   // 标注对象 kind='curb'
+  // 注：实例统一用 instances，字段含 instance_id / class / subclass / color / orientation / points_image / type / legacy_color / is_road_boundary
+}
+
+注意：标注对象有 lane 和 curb 两类 （ app.js:255 getAttrSchema 按_kind_ 给不同 schema），通过右侧"标注对象"下拉切换。
+
+
+## 四、后端 API 对接（app.py:810-878）
+前端动作 API 打开数据集 POST /api/dataset/open 切换子数据集 POST /api/dataset/select 加载 clip GET /api/clip/{id} 保存 clip POST /api/clip/{id}/save BEV 底图 GET /api/image/{id}/{layer} 投影预览 GET /api/projection/{id} 在线状态 GET/POST /api/presence*

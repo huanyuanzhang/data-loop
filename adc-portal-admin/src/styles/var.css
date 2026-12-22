@@ -1,0 +1,43 @@
+:root {
+  --login-bg-color: var(--el-bg-color-page);
+  --left-menu-max-width: 240px;
+  --left-menu-min-width: 72px;
+  --left-menu-bg-color: var(--el-bg-color-overlay);
+  --left-menu-bg-light-color: var(--el-bg-color-overlay);
+  --left-menu-bg-active-color: var(--app-menu-selected-bg);
+  --left-menu-text-color: var(--el-text-color-regular);
+  --left-menu-text-active-color: var(--el-color-primary);
+  --left-menu-collapse-bg-active-color: var(--app-menu-selected-bg);
+  --logo-height: 56px;
+  --logo-title-text-color: var(--el-text-color-primary);
+  --top-header-bg-color: var(--el-bg-color-overlay);
+  --top-header-text-color: var(--el-text-color-regular);
+  --top-header-hover-color: var(--el-fill-color-light);
+  --top-tool-border-color: var(--el-border-color);
+  --top-tool-height: 48px;
+  --top-tool-p-x: 12px;
+  --tags-view-height: 45px;
+  --tab-menu-max-width: 80px;
+  --tab-menu-min-width: 30px;
+  --tab-menu-collapse-height: 36px;
+  --app-content-padding: 16px;
+  --app-content-bg-color: var(--el-bg-color-page);
+  --app-footer-height: 0px;
+  --app-surface-radius: 12px;
+  --transition-time-02: 0.2s;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --app-content-padding: 12px;
+    --top-tool-p-x: 4px;
+  }
+}
+
+*,
+:after,
+:before {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.TaggerAuditLogMapper">
+
+    <insert id="insert" parameterType="com.deepway.adc.datamini.dal.dataobject.TaggerAuditLogDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tagger_audit_log
+            (operator, action, target_type, target_id, detail)
+        VALUES
+            (#{operator}, #{action}, #{targetType}, #{targetId}, #{detail})
+    </insert>
+
+</mapper>

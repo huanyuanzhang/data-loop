@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Lichtblick H.265/HEVC 播放开发全过程技术复盘">
+  <title>Lichtblick H.265 播放开发全过程复盘</title>
+  <style>
+    :root{--ink:#172238;--muted:#5d6d84;--line:#d9e2ee;--bg:#f5f8fc;--panel:#fff;--blue:#2563eb;--blue-bg:#eaf2ff;--green:#087f5b;--green-bg:#e6f7ef;--orange:#c2410c;--orange-bg:#fff1e6;--red:#b91c1c;--red-bg:#feeaea;--purple:#6d28d9;--purple-bg:#f1ebff;--shadow:0 9px 28px rgba(30,52,82,.08)}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.72 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}.wrap{max-width:1280px;margin:auto;padding:0 25px}header{color:#fff;padding:54px 0 48px;background:linear-gradient(135deg,#142746,#1f5681 57%,#6d28d9)}.eyebrow{color:#c8ddff;font-size:13px;font-weight:800;letter-spacing:.14em}h1{max-width:1060px;margin:10px 0 15px;font-size:clamp(34px,5vw,60px);line-height:1.08}header p{max-width:1080px;margin:0;color:#e5efff;font-size:19px}.meta{margin-top:17px;color:#c5d6eb;font-size:13px}nav{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line)}nav .wrap{display:flex;gap:19px;overflow-x:auto;padding-top:11px;padding-bottom:11px;white-space:nowrap}nav a{color:var(--blue);font-size:14px;font-weight:750;text-decoration:none}main{padding:34px 0 72px}section{margin-bottom:54px}h2{margin:0 0 14px;font-size:30px;line-height:1.25}h3{margin:24px 0 8px;font-size:20px;line-height:1.35}h4{margin:18px 0 6px;font-size:16px}.lead{max-width:1110px;color:var(--muted);font-size:18px}.callout{margin:18px 0;padding:15px 18px;border-left:4px solid var(--blue);border-radius:9px;background:var(--blue-bg)}.callout.green{border-color:var(--green);background:var(--green-bg)}.callout.orange{border-color:var(--orange);background:var(--orange-bg)}.callout.red{border-color:var(--red);background:var(--red-bg)}.callout.purple{border-color:var(--purple);background:var(--purple-bg)}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.card{padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}.card h3{margin-top:10px}.card p{margin:4px 0;color:var(--muted);font-size:14px}.tag{display:inline-block;padding:3px 10px;border-radius:999px;color:var(--green);background:var(--green-bg);font-size:12px;font-weight:800}.tag.warn{color:var(--orange);background:var(--orange-bg)}.tag.risk{color:var(--red);background:var(--red-bg)}.tag.custom{color:var(--purple);background:var(--purple-bg)}table{width:100%;border-collapse:collapse;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:12px}th,td{padding:11px 13px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}th{color:#334155;background:#edf3fa;font-size:13px}tr:last-child td{border-bottom:0}.timeline{position:relative;display:grid;gap:13px}.timeline:before{content:"";position:absolute;top:12px;bottom:12px;left:95px;width:2px;background:var(--line)}.event{position:relative;display:grid;grid-template-columns:80px 1fr;gap:30px}.date{padding-top:12px;color:var(--blue);font-size:13px;font-weight:800;text-align:right}.event-body{position:relative;padding:13px 17px;background:#fff;border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow)}.event-body:before{content:"";position:absolute;top:17px;left:-37px;width:10px;height:10px;border:3px solid var(--blue);border-radius:50%;background:#fff}.event-body strong{display:block;margin-bottom:3px}.event-body span{color:var(--muted);font-size:14px}.flow{padding:18px;overflow-x:auto;color:#e7efff;background:#17243a;border-radius:12px;font:13px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}.path,code{color:#30445d;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}.flow code{color:#e7efff}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.note{padding:14px 16px;background:#fff;border:1px solid var(--line);border-radius:11px}.note h4{margin-top:0}.note p{margin:4px 0;color:var(--muted);font-size:14px}.score{display:grid;grid-template-columns:220px 1fr;gap:10px 18px;align-items:center;max-width:900px}.score-label{font-weight:750}.bar{height:12px;overflow:hidden;border-radius:99px;background:#e4eaf2}.bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4385ff,#6d28d9)}.small{color:var(--muted);font-size:13px}footer{padding:22px 0 48px;color:var(--muted);border-top:1px solid var(--line);font-size:14px}@media(max-width:850px){.wrap{padding-left:15px;padding-right:15px}.grid,.two{grid-template-columns:1fr}.timeline:before{left:68px}.event{grid-template-columns:56px 1fr;gap:27px}.event-body:before{left:-33px}.score{grid-template-columns:1fr;gap:3px}table{display:block;overflow-x:auto}}@media print{nav{display:none}header{padding:28px 0}.card,.event-body{box-shadow:none}section{break-inside:avoid}}
+  </style>
+</head>
+<body>
+  <header><div class="wrap"><div class="eyebrow">LICHTBLICK · H.265 / HEVC DEVELOPMENT POSTMORTEM</div><h1>H.265 播放开发全过程复盘</h1><p>从最初的 WebCodecs 接入，到 Chrome 私有 VA-API runtime、ffmpeg 转图片、ffmpeg 转 H.264、fMP4/MSE、native VA-API/nativePixmap、Electron Chromium patch、定制 Electron 构建和最终 Linux 安装包交付，完整记录做过什么、为什么做、哪里失败、最终留下了什么。</p><div class="meta">技术复盘版 · 基于仓库截至 2026-09-18 的代码、文档、历史提交和验收记录 · 单文件 HTML，无外部资源依赖</div></div></header>
+  <nav><div class="wrap"><a href="#summary">总览</a><a href="#timeline">时间线</a><a href="#baseline">初始问题</a><a href="#pipeline">完整解析流程</a><a href="#webcodecs">WebCodecs</a><a href="#chrome">Chrome Runtime</a><a href="#x11">X11 为什么失败</a><a href="#ffmpeg">FFmpeg 路线</a><a href="#mp4">MP4/MSE</a><a href="#native">Native VAAPI</a><a href="#electron">Electron 为什么失败</a><a href="#delivery">打包交付</a><a href="#final">最终方案</a><a href="#difficulty">难度评估</a></div></nav>
+
+  <main class="wrap">
+    <section id="summary">
+      <h2>一、结论先行</h2>
+      <p class="lead">H.265 播放不是“把 H.264 的字符串改成 h265”这么简单。真正做下来，问题横跨四层：HEVC 码流协议、浏览器媒体 API、Linux GPU/VA-API 图形栈、Electron/Chromium 构建与发行版 runtime。</p>
+      <div class="callout green"><b>当前已经完成的事情：</b>Linux x64 定制 Electron 的 Chromium WebCodecs + Intel VA-API 主路径已经通过真实现场 GOP 验收：1920×1536 HEVC Main，5 个 access unit 输入、5 帧输出，flush、ImageBitmap 和 WebGL 上传成功；该路径不调用 ffmpeg。</div>
+      <div class="callout orange"><b>开发难度的真实来源：</b>基础 HEVC 解析只是中等难度；最费时间的是“配置看起来支持，但 GPU context、VA surface、渲染输出和持续播放不工作”的问题，以及不同 Ubuntu/GPU/驱动/窗口系统之间的差异。</div>
+      <div class="grid"><div class="card"><span class="tag">协议层</span><h3>HEVC 码流适配</h3><p>SPS、VPS、PPS、NAL type、IRAP、profile/level、hvc1 codec string、Annex-B 和 fMP4 hvcC。</p></div><div class="card"><span class="tag custom">平台层</span><h3>Linux Electron</h3><p>定制 Electron、Chromium GN 参数、六个 Linux/VA-API patch、GPU 进程启动时序和 Intel-only 绑定。</p></div><div class="card"><span class="tag risk">交付层</span><h3>Runtime 与安装</h3><p>Ubuntu 20/22/24 runtime、SHA256、deb postinst、afterPack、dviz wrapper、VA-API 验证和回退。</p></div></div>
+      <h3>历史工作规模</h3><p>Git 历史中可识别出约 41 个与 H.265/HEVC 相关的提交，涉及 WebCodecs、Chrome 启动器、ffmpeg/native bridge、fMP4、Electron patch、runtime、打包和性能治理。相关路径当前约有 9,000 行代码和脚本，不包含 Chromium 源码本身。</p>
+    </section>
+
+    <section id="timeline">
+      <h2>二、实际演进时间线</h2>
+      <div class="timeline">
+        <div class="event"><div class="date">2026-05-20</div><div class="event-body"><strong>HEVC 基础支持进入现有 H.264 播放链路</strong><span><code>1cf13cc</code> 支持 <code>sensor_msgs/Image encoding="h265"</code> 路由；<code>884d755</code> 修正 codec string 的十进制 level 和关键帧等待。初始目标是复用 WebCodecs，不新增大型解码依赖。</span></div></div>
+        <div class="event"><div class="date">2026-05-25</div><div class="event-body"><strong>确认 Linux/Electron 不是普通浏览器问题</strong><span><code>52860bd</code> 记录 H.265 在 Linux Electron 中不能播放。开始从“前端代码”转向 Chromium 编译能力、GPU 进程和 VA-API 运行时排查。</span></div></div>
+        <div class="event"><div class="date">2026-06-30</div><div class="event-body"><strong>尝试 Ubuntu Electron + ffmpeg 原生桥</strong><span><code>bd0ca61</code>、<code>14a7308</code> 开始引入持久化 ffmpeg 解码会话、preload bridge、Electron 端路径探测和桌面 H.265 decoder。</span></div></div>
+        <div class="event"><div class="date">2026-07-07</div><div class="event-body"><strong>先跳过 ffmpeg，继续验证浏览器路线</strong><span><code>00721f9</code> 移除部分 ffmpeg 依赖，说明软件/原生绕行并不是低成本解决方案，开始加强 Chrome 启动器和 VA-API 诊断。</span></div></div>
+        <div class="event"><div class="date">2026-07-10–13</div><div class="event-body"><strong>Chrome H.265 启动器、runtime 和 Linux 图形后端</strong><span><code>4f67d01</code>、<code>7075ef2</code> 完善 X11/Wayland、Intel render node、私有 VA-API runtime、ANGLE GL/Vulkan 参数和安装入口。</span></div></div>
+        <div class="event"><div class="date">2026-07-15–17</div><div class="event-body"><strong>ffmpeg 转 JPEG 的独立 NativeH265Image</strong><span><code>8310f26</code> 曾尝试解码失败时显示上一帧；<code>13c3a45</code> 形成 H.265 → ffmpeg → JPEG → Image panel 的可用绕行，目标是提升 Electron 帧率和兼容性。</span></div></div>
+        <div class="event"><div class="date">2026-07-20</div><div class="event-body"><strong>VA-API 多候选探测</strong><span><code>25218ed</code> 让 Chrome 启动器遍历多个 render node、多个 runtime 和不同 driver 候选，而不是假设第一个 <code>/dev/dri/renderD*</code> 就正确。</span></div></div>
+        <div class="event"><div class="date">2026-07-28</div><div class="event-body"><strong>ffmpeg 输出链路从 JPEG 改为 RGBA/transferable buffer</strong><span><code>f190253</code> 尝试减少 native decoder 延迟、内存和 JPEG/IPC 开销，增加固定 buffer pool、MessagePort 和有序输出消费。</span></div></div>
+        <div class="event"><div class="date">2026-07-29</div><div class="event-body"><strong>尝试 H.265 → H.264 → WebCodecs</strong><span><code>d11cf53</code> 记录为 abandoned WIP：ffmpeg 解码并编码 H.264，再切分 access unit 交给已有 H.264 VideoPlayer。</span></div></div>
+        <div class="event"><div class="date">2026-07-30</div><div class="event-body"><strong>两条新路线：fMP4/MSE 与 native VA-API</strong><span><code>e458a32</code> 增加 H.265 fMP4 muxer 和 DirectH265Video；<code>e68d646</code>、<code>46db2cc</code> 尝试固定 Intel VAAPI，并通过 nativePixmap、DMA-BUF/native addon 和 SharedTexture 传递帧。</span></div></div>
+        <div class="event"><div class="date">2026-07-31</div><div class="event-body"><strong>native 路线复杂度暴露</strong><span><code>a070efa</code> 的提交标题直接记录“ 不好用，算了把 ”；同时继续优化 DirectH265Video 的实时 MSE 队列。</span></div></div>
+        <div class="event"><div class="date">2026-08-04</div><div class="event-body"><strong>转向定制 Electron/Chromium</strong><span><code>dca1a6d</code>、<code>90098ff</code> 接入 Electron 43.2.0 定制产物、六个 Chromium patch、启动 wrapper、HEVC delegate 构建门禁和独立验证器。</span></div></div>
+        <div class="event"><div class="date">2026-08-05–06</div><div class="event-body"><strong>Electron runtime 进入打包和 deb 安装</strong><span><code>75c097a</code>、<code>7c7c22e</code>、<code>d6e5a16</code>、<code>d7edfca</code> 完成包名、Nexus 产物、VA-API 失败回退、Ubuntu 22 runtime 下载和 postinst 集成。</span></div></div>
+        <div class="event"><div class="date">2026-08-12–13</div><div class="event-body"><strong>删除旧 NativeH265Image，治理最终播放稳定性</strong><span><code>eb077da</code> 删除旧 Electron-only 面板；<code>0bc5f51</code> 增加 H.265 连续帧队列、并发上限、背压、timeout reset、内存上限和测试。</span></div></div>
+      </div>
+    </section>
+
+    <section id="baseline">
+      <h2>三、最初的问题：原有 H.264 链路不能直接覆盖 H.265</h2>
+      <p class="lead">Lichtblick 原来已经通过 WebCodecs 支持 H.264，但 H.265 虽然在 schema 中出现，实际没有完整处理。H.265 的区别不只是 codec 名称不同。</p>
+      <table><thead><tr><th>项目</th><th>H.264</th><th>H.265/HEVC</th><th>对实现的影响</th></tr></thead><tbody>
+        <tr><td>NAL header</td><td>1 byte，type = <code>byte &amp; 0x1f</code></td><td>2 bytes，type = <code>(byte[0] &amp; 0x7e) &gt;&gt; 1</code></td><td>不能直接复用 H.264 NAL type 逻辑。</td></tr>
+        <tr><td>SPS</td><td>type 7</td><td>type 33</td><td>必须重新解析 HEVC profile_tier_level 和尺寸字段。</td></tr>
+        <tr><td>随机访问帧</td><td>常见 IDR type 5</td><td>BLA 16–18、IDR 19–20、CRA 21</td><td>reset 后不能只等 type 19/20。</td></tr>
+        <tr><td>codec string</td><td><code>avc1.XXXXXX</code></td><td><code>hvc1.P.C.LXX</code></td><td>Chrome 对 level 和 compatibility flags 的格式非常严格。</td></tr>
+        <tr><td>参考帧</td><td>delta 依赖前序参考帧</td><td>同样依赖，且现场高分辨率帧更大</td><td>不能用 latest-only 粗暴丢掉输入帧。</td></tr>
+      </tbody></table>
+      <h3>最初增加的协议代码</h3><div class="two"><div class="note"><h4><code>packages/den/video/h265/SPS.ts</code></h4><p>从 HEVC SPS 读取 <code>pic_width_in_luma_samples</code>、<code>pic_height_in_luma_samples</code>、conformance window、general profile、tier、level、compatibility flags，并生成浏览器配置所需的 codec。</p></div><div class="note"><h4><code>packages/den/video/h265/H265.ts</code></h4><p>扫描 Annex-B start code，提取 NAL unit，识别 SPS 和 IRAP 关键帧，生成 <code>VideoDecoderConfig</code>。Annex-B start code 可以复用 H.264 的边界思路，但 NAL header 解析不能复用。</p></div></div>
+      <h3>第一次踩到的 codec string 坑</h3><p>现场 SPS 的 compatibility flags 为 <code>0x60000000</code>。最初按字节裁剪会生成 <code>hvc1.1.60.L156</code>，Chrome 不接受；按 RFC 6381 反转 32 位 bit 顺序后应生成 <code>hvc1.1.6.L156</code>。level 必须使用十进制 <code>156</code>，不能写成十六进制 <code>9c</code>。</p>
+    </section>
+
+    <section id="pipeline">
+      <h2>四、完整解析流程：一帧 H.265 到底如何变成屏幕上的图像</h2>
+      <p class="lead">要理解后面为什么 Chrome/Electron 会失败，必须把“解码”拆成多个阶段。H.265 播放不是一个函数调用，而是编码解析、浏览器调度、硬件上下文、解码 surface、图像转换和 GPU 合成的连续链路。</p>
+
+      <h3>4.1 先区分几个容易混淆的对象</h3>
+      <table><thead><tr><th>对象</th><th>它是什么</th><th>它不是什么</th></tr></thead><tbody>
+        <tr><td><b>VideoDecoder</b></td><td>WebCodecs 提供的 JavaScript/浏览器接口，负责接收配置和 EncodedVideoChunk。</td><td>它本身不是硬件解码器，也不保证底层一定使用 GPU。</td></tr>
+        <tr><td><b>GPU context</b></td><td>Chromium GPU/media 路径连接图形设备、视频解码 backend 和资源分配的运行上下文。这里包括可访问 DRM device、VA display、GPU service 和图形后端状态。</td><td>不是浏览器里一个可见的 JavaScript 对象；<code>isConfigSupported()</code> 成功也不代表它已成功创建。</td></tr>
+        <tr><td><b>VA-API</b></td><td>Linux 用户态视频解码接口。Chromium 通过它向 Intel iHD 驱动请求 HEVC profile、创建 decoder context、分配 surface 并提交 picture。</td><td>不是完整的显示系统，也不负责把图像自动画到网页。</td></tr>
+        <tr><td><b>VA surface</b></td><td>VA-API 驱动管理的一块解码输出表面，通常保存 NV12/P010 等 YUV 图像以及硬件解码所需的参考帧。</td><td>不是 RGBA ImageBitmap，也不是可以直接交给 WebGL 的纹理。</td></tr>
+        <tr><td><b>VAImage</b></td><td>把 VA surface 映射成可读/可转换图像的中间对象，驱动可以通过它把 tiled/compressed surface 暴露给 CPU 或图像处理器。</td><td>不是所有驱动都能无条件创建；它可能需要驱动支持相应 fourcc、mapping 和格式转换。</td></tr>
+        <tr><td><b>GBM buffer</b></td><td>Linux 图形内存管理器提供的 buffer，Chromium/ANGLE/DRM 可用它在 GPU 进程和合成路径间交换图像。</td><td>不是 VA surface 的同义词；二者的分配者、格式和映射方式可能不同。</td></tr>
+        <tr><td><b>DMABUF</b></td><td>Linux 跨进程传递 GPU buffer 的 file descriptor 机制，理论上可以避免复制像素。</td><td>传递 fd 不代表接收方一定能 import；GPU、modifier、格式和驱动必须兼容。</td></tr>
+        <tr><td><b>ANGLE/GL</b></td><td>Chromium 将 WebGL/合成请求转换到实际图形后端的路径。当前实测使用 ANGLE + desktop GL/系统 Mesa。</td><td>它不是视频解码 backend；它负责“把解码结果显示出来”，但必须能接收 VAAPI 的输出。</td></tr>
+      </tbody></table>
+
+      <h3>4.2 阶段 A：消息和 Annex-B 码流解析</h3>
+      <div class="flow">MCAP / WebSocket / player message
+  → schema 路由
+  → CompressedVideo { format: "h265", data }
+    或 sensor_msgs/Image { encoding: "h265", data }
+  → 取得稳定 Uint8Array 副本
+  → 扫描 00 00 01 / 00 00 00 01 start code
+  → 切分 access unit 中的 NAL units
+  → 读取 HEVC 两字节 NAL header
+       nal_type = (byte[0] & 0x7e) >> 1
+  → 识别 VPS(32)、SPS(33)、PPS(34)、IRAP(16..21)</div>
+      <p>这里的 access unit 是送给解码器的一组编码数据，通常包含一帧或一个解码时刻所需的多个 NAL。不能把任意一段网络消息都当作完整可独立解码的画面，因为 delta frame 依赖前面的参考图像。</p>
+
+      <h3>4.3 阶段 B：从 SPS 生成浏览器配置</h3>
+      <div class="flow">SPS NAL
+  → 去掉两字节 HEVC NAL header
+  → 移除 emulation-prevention byte 0x03
+  → bit reader 按 HEVC 语法读取：
+       sps_video_parameter_set_id
+       sps_max_sub_layers_minus1
+       profile_tier_level
+         general_profile_space
+         general_tier_flag
+         general_profile_idc
+         general_profile_compatibility_flags
+         general_level_idc
+       chroma_format_idc
+       pic_width_in_luma_samples
+       pic_height_in_luma_samples
+       conformance_window offsets
+  → 得到 codedWidth / codedHeight / displayWidth / displayHeight
+  → 生成 hvc1.P.C.L(codec)
+  → VideoDecoderConfig</div>
+      <p>只有关键帧通常才带 VPS/SPS/PPS。因此初始化、seek 或 decoder reset 后，如果当前输入是 delta，代码必须先等待下一次 IRAP，而不是拿 delta 去 configure 或 decode。</p>
+
+      <h3>4.4 阶段 C：VideoDecoder 配置和硬件能力探测</h3>
+      <div class="flow">VideoDecoder.isConfigSupported(config)
+  → 浏览器检查 codec string / 尺寸 / hardwareAcceleration
+  → 返回 supported
+
+VideoDecoder.configure(config)
+  → renderer 通过 IPC/Chromium media service 请求 decoder
+  → GPU/media process 选择 VAAPI / software backend
+  → 打开 /dev/dri/renderD128
+  → vaGetDisplayDRM()
+  → vaInitialize()
+  → 查询 VAProfileHEVCMain / Main10
+  → vaCreateConfig()
+  → vaCreateContext()
+  → 分配 reference/output VA surfaces</div>
+      <div class="callout orange"><b>最重要的判断：</b><code>isConfigSupported()</code> 只在浏览器配置层成功，并不等于后面的 <code>vaInitialize</code>、<code>vaCreateContext</code> 和 surface 分配成功。之前“supported 但没有首帧”的现象，就是在这几个阶段之间发生了断裂。</div>
+
+      <h3>4.5 阶段 D：每个 access unit 如何提交到 VA-API</h3>
+      <div class="flow">EncodedVideoChunk(key/delta, timestamp, data)
+  → Chromium media decoder
+  → 解析 VPS/SPS/PPS 和 slice header
+  → 将 bitstream 写入 VA buffer
+  → vaBeginPicture(context, surface)
+  → vaRenderPicture(context, parameter/slice buffers)
+  → vaEndPicture(context)
+  → 驱动将 HEVC slice 解码到 output surface
+  → 维护 DPB/reference pictures
+  → 输出完成后触发 VideoFrame callback</div>
+      <p>H.265 的 delta chunk 不是一张独立图片。decoder 内部要保留 DPB（Decoded Picture Buffer）参考帧，所以即使显示层只想要“最新画面”，输入层也不能任意丢掉中间 delta。丢帧必须以 GOP 为边界恢复：清空旧输入、reset decoder、等待新的 IRAP。</p>
+
+      <h3>4.6 阶段 E：为什么 VA surface 还不能直接显示</h3>
+      <div class="flow">VA surface (通常 NV12 / tiled / driver-owned)
+  ├─ 路径 1：VAAPI VideoProc / surface export
+  │    → 图像处理器 → ARGB/RGBA output
+  ├─ 路径 2：VAImage mapping
+  │    → vaDeriveImage / vaGetImage / map
+  │    → 读取 NV12 plane
+  │    → libyuv NV12 → ARGB
+  └─ 路径 3：GBM / DMABUF export
+       → ANGLE/GL import
+       → external/native GPU image
+
+最终
+  → VideoFrame
+  → createImageBitmap()
+  → WebGL texture upload / compositor</div>
+      <p>原先的 <code>kFailedToCreateImageProcessor</code> 就发生在“解码已经有 surface，但 Chromium 不知道如何把它变成 renderer 能消费的图像”这一层。最终通过 VAImage 输入映射、libyuv NV12→ARGB 和可映射 GBM output 组合修复，而不是简单地换一个 codec flag。</p>
+
+      <h3>4.7 阶段 F：GPU context、VA surface 和 WebGL 的关系</h3>
+      <table><thead><tr><th>阶段</th><th>资源</th><th>失败表现</th><th>本项目的验证手段</th></tr></thead><tbody>
+        <tr><td>GPU/media 初始化</td><td>GPU process、DRM fd、VA display</td><td>没有 VA trace、GPU process 启动失败、硬件能力显示异常。</td><td>进程命令行、<code>/dev/dri/renderD*</code>、VAAPI trace。</td></tr>
+        <tr><td>VA decoder 创建</td><td>VAProfile、VAConfig、VAContext</td><td><code>isConfigSupported</code> 成功但没有 <code>vaCreateContext</code> 或首帧。</td><td><code>vaInitialize</code>、<code>vaCreateContext</code>、<code>vaBeginPicture</code> 日志。</td></tr>
+        <tr><td>解码输出</td><td>VA surface / DPB</td><td>首帧成功、后续 delta 失败；或 surface 分配/格式协商失败。</td><td>连续 GOP 输入，检查输入输出帧数。</td></tr>
+        <tr><td>图像转换</td><td>VAImage、GBM、libyuv</td><td><code>kFailedToCreateImageProcessor</code>、黑帧、无法 map。</td><td>检查 VAImage mapping、fourcc、GBM 是否可映射。</td></tr>
+        <tr><td>renderer 显示</td><td>VideoFrame、ImageBitmap、WebGL texture</td><td>VideoFrame 有输出但页面黑屏/纹理不更新。</td><td>独立验证器检查 ImageBitmap 和 WebGL 上传。</td></tr>
+      </tbody></table>
+    </section>
+
+    <section id="webcodecs">
+      <h2>五、路线一：直接使用 WebCodecs</h2>
+      <h3>4.1 目标架构</h3><div class="flow">CompressedVideo(format="h265") 或 sensor_msgs/Image(encoding="h265")
+  → ImageRenderable 识别视频格式
+  → isVideoKeyframe()
+  → H265.IsKeyframe() 扫描 BLA/IDR/CRA
+  → 关键帧中的 SPS 生成 VideoDecoderConfig
+  → VideoPlayer.init()
+  → VideoDecoder.configure({ codec, codedWidth, codedHeight, hardwareAcceleration })
+  → VideoDecoder.decode(EncodedVideoChunk)
+  → VideoFrame
+  → createImageBitmap()
+  → Three.js texture / WebGL</div>
+      <h3>4.2 为什么一开始看起来“已经支持”但实际不能播</h3><p><code>isConfigSupported()</code> 只说明浏览器接受配置对象，不证明实际硬件上下文、surface、picture submit 和帧输出成功。曾出现配置日志为 supported，随后实际 decode 抛出 <code>EncodingError: Decoding error</code>，或只有首帧没有后续输出。</p>
+      <table><thead><tr><th>现象</th><th>实际原因</th><th>修复方式</th></tr></thead><tbody>
+        <tr><td>reset/configure 后第一块是 delta</td><td>现场订阅可能从 GOP 中间开始，第一块没有参考帧。</td><td>初始化或 reset 后跳过 delta，等待下一 IRAP；覆盖 16–21 全部随机访问类型。</td></tr>
+        <tr><td>关键帧后仍然解码错误</td><td>订阅的 <code>latest-per-render-tick</code> 和 renderer latest-only 丢掉了中间参考 delta。</td><td>视频 topic 设置 <code>requiresAllMessages</code>，保留完整有序编码帧；静态图片仍可 latest-only。</td></tr>
+        <tr><td>异步 decode 乱序</td><td>ImageRenderable 的多个异步回调并发调用 <code>decode()</code>，H.265 access unit 顺序被破坏。</td><td>串行提交 chunk，输出回调按 timestamp/sequence 映射。</td></tr>
+        <tr><td>现场 timestamp 全是 0 或倒退</td><td>输入数据时间戳不可靠，WebCodecs 队列收到重复标识。</td><td>保留正常源时间戳；重复/倒退值生成单调递增微秒 timestamp。</td></tr>
+        <tr><td>离线验证成功，UI 仍失败</td><td>MCAP/worker 中的 Uint8Array 可能来自可复用池，await 后底层字节已被覆盖。</td><td>access unit 在入口、任何 await 之前复制，解析、诊断和实际提交使用同一份稳定数据。</td></tr>
+        <tr><td>configure 后 VA context 被销毁</td><td>收到第一 key 时错误地 reset + configure，破坏刚创建的 VA context。</td><td>configure/reset 后只需等待下一块是 key，不要在 key 到达时重复 configure。</td></tr>
+      </tbody></table>
+      <h3>4.3 当前 WebCodecs 队列治理</h3><p>视频解码与静态图像不同：可以丢弃已经完成的旧显示结果，但不能在编码输入阶段只保留最新 delta。当前每个图像可渲染对象有三层上限：</p><ul><li>同时最多 4 个 <code>decodeImage()</code> 任务；</li><li>JS 待处理队列最多 24 帧或 16 MiB；</li><li>WebCodecs 自己的 <code>decodeQueueSize</code> 达到 12 时主动 reset。</li></ul><p>超载恢复流程是：清空待提交编码帧 → reset decoder → 丢弃后续 delta → 等待 IDR/BLA/CRA → 从新 GOP 恢复。浏览器 H.265 等待窗口为 250ms，Electron 强制硬解为 1000ms；H.264 仍保留 30ms。</p>
+    </section>
+
+    <section id="chrome">
+      <h2>六、路线二：Chrome H.265 + 私有 VA-API runtime</h2>
+      <p class="lead">Chrome 能播是一条重要基线：它证明码流、Intel GPU、DRM 权限和某套 VA-API runtime 可以工作。但这条基线也暴露了 Linux 图形栈和 Electron 的差异。</p>
+      <h3>5.1 Chrome 启动器做了什么</h3><div class="flow">install-chrome-h265.sh
+  → 查找 Google Chrome / Chromium
+  → 判断 X11 / Wayland
+  → 枚举 /dev/dri/renderD*
+  → 根据 PCI vendor 选择 Intel/AMD 节点
+  → 遍历管理员显式 runtime、系统 /usr runtime、私有 fallback
+  → vainfo --display drm / ffmpeg VAAPI probe
+  → 确认 HEVC profile 和 VAAPI 初始化
+  → 生成独立 Chrome profile 与 desktop 入口
+  → 使用 PlatformHEVCDecoderSupport + AcceleratedVideoDecodeLinuxGL
+  → 启动页面</div>
+      <ul><li>使用独立 profile，避免修改用户日常 Chrome 配置。</li><li>局域网 HTTP 页面可在受控 profile 中加入 <code>--unsafely-treat-insecure-origin-as-secure</code>，长期仍建议 HTTPS。</li><li>默认 X11 使用 ANGLE + GL；Vulkan 只作为显式诊断后端，因为 Ubuntu 20 的 Vulkan/VAAPI 组合可能破坏 WebGL。</li><li>混合 Intel + NVIDIA 机器同时设置 render node、<code>DRI_PRIME</code>、<code>MESA_VK_DEVICE_SELECT</code> 和 Vulkan ICD，避免 VAAPI 与合成使用不同 GPU。</li><li>失败时记录实际节点、driver、runtime、libva 输出，并输出可复制的诊断命令。</li></ul>
+      <h3>5.2 runtime 为什么不能直接复制一套</h3><p>Ubuntu 20/22 系统自带的 libva 版本可能只有 1.14，而当前 Chrome Linux GPU 进程需要至少 1.17。Jammy/Noble 的库又可能需要更高 glibc，不能把新系统的库直接复制给 Focal。因此 runtime 必须按目标发行版和架构匹配。</p>
+      <div class="flow">runtime/
+  ├── ubuntu-20.04-amd64/
+  ├── ubuntu-22.04-amd64/
+  └── ubuntu-24.04-amd64/
+      └── lib/x86_64-linux-gnu/
+          ├── libva.so.2
+          ├── libva-drm.so.2
+          ├── libva-x11.so.2
+          ├── libigdgmm.so.12
+          └── dri/iHD_drv_video.so</div>
+      <h3>5.3 runtime 的两种生成方式</h3><div class="two"><div class="note"><h4>预编译包提取：推荐路径</h4><p>读取对应仓库的 Packages.gz，解析 Filename/Version/SHA256，下载 Intel media driver、gmmlib、libva、libva-drm、libva-x11 等 deb，用 <code>dpkg-deb -x</code> 解包到私有目录，只保留运行时库，生成 manifest 和 SHA256SUMS。不运行 apt，不写 /usr，不修改 dpkg 数据库。</p></div><div class="note"><h4>源码构建：历史兜底路径</h4><p>历史上使用过 <code>build-chrome-h265-runtime.sh</code> 在目标 Ubuntu 版本上构建 libva/media-driver，适合包源不可用或需要修改驱动的情况。当前交付优先走按版本下载/提取的 runtime；源码构建需要构建工具、libdrm、X11 开发包、源码和对应系统 ABI，维护成本高。</p></div></div>
+      <h3>5.4 Chrome 实测说明</h3><p>2026-07-13 的 Linux X11 实测使用 Google Chrome 150、Intel UHD CML + NVIDIA Quadro T2000、Intel <code>/dev/dri/renderD128</code>、4K HEVC Main。修复 codec string 和实际 configure 配置后，真实输入可以触发 H.265 解码；但只看 <code>isConfigSupported</code> 或 <code>chrome://gpu</code> 仍不足以证明 WebCodecs 真实输出。</p>
+    </section>
+
+    <section id="x11">
+      <h2>七、为什么 Ubuntu X11 下的 Chrome 不能简单理解为“支持硬解”</h2>
+      <p class="lead">准确说法不是“X11 天生不支持 H.265 硬解”。Chrome 在某些 Ubuntu X11 机器上可以硬解；问题是 X11 + Chromium GPU backend + VA-API + 混合显卡 + Mesa/ANGLE 的组合，默认不能保证从 VA surface 一路走到 WebGL。你这次现场遇到的是“硬解能力部分存在，但整条硬件解码到显示链路不稳定/不成立”。</p>
+      <h3>7.1 Chrome 在 X11 上需要同时满足的条件</h3><ol><li>Chrome 二进制本身编译并启用了 HEVC parser/platform decoder。</li><li>WebCodecs 暴露 H.265 配置，并且实际请求 <code>hardwareAcceleration: "prefer-hardware"</code>。</li><li>GPU process 能访问正确的 DRM render node，例如 Intel <code>/dev/dri/renderD128</code>。</li><li>libva、libva-drm、Intel iHD media driver 版本互相匹配，<code>vaInitialize</code> 和 HEVC profile 查询成功。</li><li>Chromium 的 Linux video decode backend 能创建 VA context 和 surface。</li><li>解码输出的 NV12/tiled VA surface 能被 VAImage、libyuv、GBM 或 DMABUF 路径转换。</li><li>ANGLE/GL 或 Vulkan 合成路径使用同一块物理 GPU，并能把输出图像导入 WebGL。</li><li>X11 的 DRI3/GBM 选择不能把显示服务器的 GPU 与 VAAPI 解码 GPU 分开。</li></ol>
+      <h3>7.2 为什么 X11 比想象中更容易出问题</h3><div class="flow">X11 display server
+  → DRI3 / GBM 选择 native GPU
+  → Chromium GPU process 创建 GL/ANGLE context
+  → Chromium media service 打开 VAAPI render node
+  → VAAPI 解码使用 Intel surface
+  → GL/Vulkan compositor 可能选择另一块 GPU
+  → VA surface / DMABUF import 失败或退回 CPU
+  → WebGL 黑帧、花屏、首帧成功后卡顿</div><p>X11 的显示 GPU 和 VAAPI 的视频 GPU 不一定是同一个设备。你现场同时有 Intel 和 NVIDIA，VAAPI 需要 Intel，而 Chromium 默认的 GL/Vulkan/DRI3 路径可能枚举或选择 NVIDIA。即使 HEVC 已经在 Intel surface 中解出来，后面的合成仍可能无法 import 这个 surface 的 modifier/format，或者产生跨 GPU DMABUF 路径。</p>
+      <h3>7.3 这次实际对照出来的后端差异</h3><table><thead><tr><th>配置</th><th>现象</th><th>判断</th></tr></thead><tbody><tr><td>X11 + desktop GL</td><td>GPU process 无法稳定初始化，HEVC 配置可能不再支持。</td><td>当前机器的 desktop GL 初始化链路不适合直接作为 Chrome H.265 默认路径。</td></tr><tr><td>X11 + ANGLE/GL</td><td>在正确绑定 Intel render node 和 runtime 后更稳定。</td><td>当前默认推荐路径；ANGLE 负责图形合成，VAAPI 负责视频解码。</td></tr><tr><td>X11 + ANGLE/Vulkan</td><td>某些组合能输出帧，但 Ubuntu 20 上视频开始后可能破坏 WebGL。</td><td>保留为显式诊断后端，不作为默认交付路径。</td></tr><tr><td>强制软件 WebCodecs</td><td>此 Chrome 返回 unsupported。</td><td>不能指望没有硬件 HEVC 的 Chrome 自动软件解码兜底。</td></tr><tr><td>只加 <code>LIBVA_DRIVER_NAME=iHD</code></td><td>可能仍加载错误节点、错误 runtime 或无法完成 context。</td><td>必须同时绑定 render node、driver path、GPU backend 和实际初始化验证。</td></tr></tbody></table>
+      <h3>7.4 为什么“chrome://gpu 显示 Decode hevc main”也不够</h3><p><code>chrome://gpu</code> 或 GPU feature status 主要描述浏览器认为某能力可用，并不等于某个 WebCodecs access unit 已经经历了 <code>vaBeginPicture → vaRenderPicture → vaEndPicture → VideoFrame</code>。本项目最终要求用真实 GOP、VAAPI trace、输出帧数、ImageBitmap 和 WebGL 上传联合验收。</p>
+      <div class="callout red"><b>结论：</b>Ubuntu X11 Chrome 不是“代码里开个硬解开关就能用”。在不受控机器上，X11 H.265 硬解属于 best-effort；需要专用启动参数、正确的 VAAPI runtime、GPU 绑定和现场验证。产品不能把“Chrome 版本支持 H.265”直接等同于“这台 Ubuntu X11 机器能稳定播放”。</div>
+    </section>
+
+    <section id="ffmpeg">
+      <h2>八、路线三：ffmpeg 解码、转图片、转 RGBA、转 H.264</h2>
+      <p class="lead">ffmpeg 路线的初衷是绕过 Electron Chromium 不带 HEVC delegate 的问题。它确实能让系统 ffmpeg 接管 H.265，但代价是增加进程、IPC、颜色转换、队列和硬件后端管理。</p>
+      <h3>6.1 早期设计：持久化 ffmpeg 子进程</h3><div class="flow">ImageRenderable / NativeH265Image
+  → preload bridge
+  → 持久化 ffmpeg 子进程
+       stdin: H.265 Annex-B
+       stdout: JPEG 或 raw RGBA
+  → renderer
+  → ImageBitmap
+  → Three.js texture</div><p>早期 MPV/FFmpeg 方案草案计划让 ffmpeg 常驻，通过 stdin 输入 Annex-B，stdout 输出固定尺寸 rawvideo。关键困难是“输入一帧后，什么时候能从 stdout 对应读出一帧”：B-frame reorder、ffmpeg buffering、超时、进程异常和 stdout 帧边界都必须自己维护。</p>
+      <h3>6.2 ffmpeg 后端探测</h3><table><thead><tr><th>优先级</th><th>后端</th><th>探测/命令</th><th>实际代价</th></tr></thead><tbody><tr><td>1</td><td>NVDEC/cuvid</td><td><code>hevc_cuvid</code>，需要 NVIDIA 驱动和实际 HEVC 样本探测。</td><td>只适用于 NVIDIA 环境，且与 Intel VAAPI 路线不同。</td></tr><tr><td>2</td><td>VA-API</td><td><code>-hwaccel vaapi -hwaccel_device /dev/dri/renderD128</code>，需要动态链接到宿主 libva/iHD。</td><td>静态 ffmpeg 往往无法使用宿主硬件驱动；render node、驱动和权限必须匹配。</td></tr><tr><td>3</td><td>Software</td><td>libavcodec HEVC，<code>-threads auto</code>。</td><td>兼容性最好但高分辨率 CPU 成本和延迟不可接受。</td></tr></tbody></table>
+      <h3>6.3 H.265 → JPEG → 图片</h3><div class="flow">H.265 access unit
+  → ffmpeg decode
+  → scale（例如限制到最大 320px）
+  → mjpeg/JPEG encode
+  → contextBridge 或 MessagePort
+  → Blob URL / ImageBitmap
+  → &lt;img&gt; 或 Three.js texture</div><p>这条路线形成了 <code>NativeH265Image</code> 面板。它把 H.265 播放问题降级成普通 JPEG 显示，兼容性好，容易绕过 Electron 的 HEVC 解码限制；但每帧都经历 H.265 解码和 JPEG 编码，且 JPEG 还要跨 IPC，再由 renderer 解码。</p><ul><li>通过最大宽度和 JPEG quality 限制 IPC 数据量。</li><li>使用 JPEG SOI/EOI marker 处理 image2pipe 帧边界。</li><li>H.265 输入仍需持续送入 ffmpeg，不能因为 renderer 只要最新图片就丢掉参考 delta。</li><li>renderer 只保留有限 pending request，过时的 JPEG 输出直接丢弃。</li></ul>
+      <div class="callout orange"><b>实际判断：</b>“转成 JPEG 后播放”解决了浏览器 HEVC 兼容问题，但把问题转成了 CPU、内存拷贝、IPC 和延迟问题；帧率提升并不等于整体链路更简单。</div>
+      <h3>6.4 H.265 → RGBA → ImageBitmap</h3><div class="flow">H.265
+  → ffmpeg VAAPI/NVDEC/software decode
+  → 可选硬件 scale
+  → hwdownload
+  → NV12 → RGBA
+  → 固定大小 transferable ArrayBuffer pool
+  → MessagePort
+  → ImageData
+  → ImageBitmap
+  → WebGL</div><p>后续尝试取消 JPEG 编解码，改成 raw RGBA。preload 使用三块可转移 ArrayBuffer 组成固定 buffer pool；renderer 消费后归还，buffer 不足时丢弃显示结果而不是阻塞 ffmpeg 输出线程。</p><ul><li>优点：移除 JPEG encoder/decoder、Blob URL 和大块 contextBridge 返回值。</li><li>仍然存在：VA surface 到可见内存的下载、NV12→RGBA、ArrayBuffer 传输、ImageData/ImageBitmap 构造。</li><li>本质上不是 DMA-BUF/共享纹理零拷贝，只是把传输成本变得可控。</li></ul>
+      <h3>6.5 H.265 → H.264 → WebCodecs</h3><div class="flow">H.265
+  → ffmpeg decode
+  → ffmpeg encode H.264
+  → 解析 H.264 SPS / AUD / access unit
+  → H.264 VideoPlayer
+  → WebCodecs VideoFrame
+  → ImageBitmap</div><p><code>d11cf53</code> 记录了这条 abandoned WIP。它试图复用成熟的 H.264 WebCodecs 路径，避免让 Electron 直接处理 HEVC。为此还需要维护 H.264 输出缓冲、AUD 边界、flush timer、H.264 keyframe、SPS 解析和异步 feed。</p><p>最终放弃原因：H.265 解码加 H.264 编码形成双重编解码；实时延迟、CPU 使用、输出缓冲、时间戳和异常恢复都变复杂。它是可行的兼容技术，但不适合作为当前实时播放主链路。</p>
+      <h3>6.6 ffmpeg 路线最终保留情况</h3><table><thead><tr><th>组件</th><th>状态</th><th>说明</th></tr></thead><tbody><tr><td><code>NativeH265Decoder.ts</code></td><td><span class="tag warn">历史兼容代码</span></td><td>仍能看到 ffmpeg 持久化 session、cuvid/vaapi/software 选择、transferable frame port，但不属于当前 Image/3D 主路径。</td></tr><tr><td><code>DesktopH265Decoder.ts</code></td><td><span class="tag warn">历史兼容桥</span></td><td>曾承担 ffmpeg 输出和 ImageBitmap 转换，当前不再作为 Electron H.265 主解码器。</td></tr><tr><td><code>NativeH265Image</code></td><td><span class="tag risk">已删除</span></td><td>旧的 Electron-only 图片面板在 <code>eb077da</code> 中移除。</td></tr><tr><td>ffmpeg 主路径</td><td><span class="tag risk">已退出</span></td><td>当前验收明确要求 Chromium VA-API，不把软件/ffmpeg 回退冒充为硬解成功。</td></tr></tbody></table>
+    </section>
+
+    <section id="mp4">
+      <h2>九、路线四：H.265 裸流封装 fMP4，再交给 MSE/&lt;video&gt;</h2>
+      <h3>7.1 为什么做 MP4 路线</h3><p>WebCodecs 适合 Image/3D 面板，但如果只是独立播放一张相机画面，Three.js texture、ImageBitmap 和每帧纹理上传都是额外成本。因此做了 <code>DirectH265Video</code>：H.265 走浏览器媒体元素，JPEG 直接走图片元素。</p><div class="flow">H.265 Annex-B access unit
+  → H265Fmp4Muxer
+  → 首次收齐 VPS/SPS/PPS
+  → ftyp + moov + hvcC init segment
+  → 每帧 moof + mdat
+  → MediaSource / SourceBuffer
+  → HTMLVideoElement
+
+JPEG frame
+  → Blob URL
+  → HTMLImageElement</div>
+      <h3>7.2 自实现 muxer 做了什么</h3><ul><li>切分 Annex-B start code 和 NAL unit。</li><li>提取 VPS type 32、SPS type 33、PPS type 34。</li><li>从 SPS 生成 hvcC，包括 profile、compatibility flags、level 和参数集数组。</li><li>生成 ftyp、mvhd、tkhd、mdhd、hdlr、vmhd、dinf、stsd、hvc1、hvcC 等 box。</li><li>为每帧生成 moof/mdat，并将微秒 timestamp 转成 90kHz timescale。</li><li>等待包含 VPS/SPS/PPS 的关键帧后建立媒体会话。</li></ul>
+      <h3>7.3 MSE 实时播放的额外工程</h3><table><thead><tr><th>问题</th><th>处理方式</th></tr></thead><tbody><tr><td>SourceBuffer 正在 updating</td><td>维护 JS segment queue，updateend 后继续 flush。</td></tr><tr><td>输入速度高于 append 速度</td><td>最多保留有限 segment，积压时最多合并 4 个 fragment append。</td></tr><tr><td>缓冲区无限增长</td><td>保持约 4 秒窗口；落后 live edge 过多时跳到最近约 2 秒位置。</td></tr><tr><td>QuotaExceededError</td><td>先 trim 老 buffer，仍失败时清理或丢弃旧 segment。</td></tr><tr><td>seek</td><td>销毁旧 MediaSource/SourceBuffer/muxer，等待下一组参数集重新建链。</td></tr><tr><td>HTMLMediaElement.error</td><td>这是终态错误；不能继续向旧 SourceBuffer append，必须销毁会话、等待下一个 VPS/SPS/PPS。</td></tr><tr><td>全局暂停</td><td>读取 RenderState 的 <code>isPlaying</code>，禁止 sourceopen/updateend 自动 play，恢复时显式 play。</td></tr></tbody></table>
+      <div class="callout green"><b>保留原因：</b>DirectH265Video 适合“只看视频”的低开销场景；Image/3D 路径适合需要 Three.js、3D overlay、标注和统一渲染生命周期的场景。两条路径不是互相替代，而是按显示需求分工。</div>
+    </section>
+
+    <section id="native">
+      <h2>十、路线五：native VA-API、nativePixmap、DMA-BUF 和 SharedTexture</h2>
+      <p class="lead">ffmpeg 仍然有 CPU/内存交接，所以又尝试直接把 Intel VA-API 的 surface 传到 renderer，目标是减少 NV12→RGBA 和跨进程复制。</p>
+      <h3>8.1 目标链路</h3><div class="flow">H.265 access unit
+  → preload/native decoder service
+  → Intel VA-API surface
+  → nativePixmap / DMA-BUF / GBM
+  → native addon
+  → MessagePort / SharedTexture
+  → VideoFrame 或 ImageBitmap
+  → Three.js/WebGL</div>
+      <h3>8.2 实际增加的内容</h3><ul><li>固定 Intel render node，并对 VAAPI 设备进行初始化探测。</li><li>增加 <code>packages/intel-h265-decoder</code> native addon、binding.gyp 和 C++ addon。</li><li>增加 preload 的 <code>IntelH265DecoderService</code>、native addon wrapper、SharedTexture/lease 传输。</li><li>定义 session、generation、frame token、sequence、timestamp、pixel format 和 recoverable error。</li><li>renderer 侧增加 native frame port、frame handling queue、关键帧等待和 native backpressure。</li><li>尝试让 VA surface 以 NV12/P010 或 VideoFrame 形式抵达 renderer，减少 RGB 复制。</li></ul>
+      <h3>8.3 为什么没有成为主路径</h3><table><thead><tr><th>维度</th><th>问题</th></tr></thead><tbody><tr><td>构建</td><td>native addon 绑定 Electron ABI、C++ 编译环境和 electron-builder 打包，维护成本远高于纯 TypeScript。</td></tr><tr><td>驱动</td><td>VA-API、GBM、DRM、DMA-BUF、Mesa、ANGLE、WebGL 对 driver/GPU 组合敏感。</td></tr><tr><td>生命周期</td><td>VA surface、pixmap、frame lease、MessagePort 和 renderer 消费必须严格配对，泄漏或提前释放都会导致黑帧/崩溃。</td></tr><tr><td>回压</td><td>native 队列满时不能随便丢 delta；需要阻塞等待 release 或 reset 到下一关键帧。</td></tr><tr><td>诊断</td><td>失败可能发生在 decode、surface export、跨进程传输、WebGL import 任一层，复现和现场定位困难。</td></tr></tbody></table><div class="callout red"><b>最终判断：</b>native 路线理论上有更低拷贝的上限，但为此引入了一个新的跨 ABI、跨驱动、跨进程媒体系统。当前项目选择把复杂度投入 Chromium/VA-API 主路径，删除旧 NativeH265Image，保留兼容代码作为历史参考。</div>
+    </section>
+
+    <section id="electron-failure">
+      <h2>十一、为什么普通 Electron 不能硬解：不是“没加开关”，而是能力链不完整</h2>
+      <p class="lead">普通 Electron 失败有三类原因，而且它们会叠加：二进制没有编译进 HEVC 能力，GPU/media 子进程没有在正确环境中创建 VA context，以及即使解码成功，输出 surface 也无法稳定进入 renderer/WebGL。</p>
+      <h3>11.1 第一层：普通 Electron 的 Chromium 二进制可能根本没有 HEVC delegate</h3>
+      <div class="flow">普通 node_modules/electron
+  → Electron 自带 Chromium/libffmpeg
+  → 开源发行版通常没有项目需要的 proprietary HEVC 组合
+  → 可能没有 enable_hevc_parser_and_hw_decoder
+  → 可能没有 enable_platform_hevc
+  → 可能没有编译 H265VaapiVideoDecoderDelegate
+
+运行时追加 --enable-features=...
+  → 只能打开已经编译进二进制的代码
+  → 不能把缺失的 parser/delegate/source patch 动态补进去</div>
+      <p>因此普通 Electron 可以出现非常迷惑的状态：JavaScript 接口存在，<code>isConfigSupported()</code> 也可能返回 supported，但实际 Chromium media backend 没有可以接收 HEVC 的完整硬件实现。解决办法不是继续堆 feature flag，而是重新构建 Electron/Chromium，并对产物做 delegate 和符号门禁。</p>
+      <h3>11.2 第二层：Electron 和 Chrome 加载的 runtime 不同</h3>
+      <div class="flow">Chrome（已验证环境）
+  → 私有 libva/iHD runtime
+  → VAEntrypointVideoProc / VA context 可用
+  → surface 输出可继续处理
+
+普通 Electron（初始环境）
+  → 系统 /usr/lib/.../iHD_drv_video.so
+  → profile 可能可见，但输出能力/entrypoint 不匹配
+  → Chromium 退回 CPU libyuv 或 image processor 失败
+  → 首帧可见、后续卡顿、CPU/GPU 占用高</div>
+      <p>Electron 进程即使和 Chrome 使用同一台机器，也不一定继承 Chrome 启动器的 <code>LD_LIBRARY_PATH</code>、<code>LIBVA_DRIVERS_PATH</code>、<code>LIBVA_DRIVER_NAME</code> 和 <code>LIBVA_DRM_DEVICE</code>。而且这些变量必须在 GPU/media 子进程创建之前设置；在主进程 <code>app.whenReady()</code> 或 <code>ready</code> 之后设置往往已经太晚。</p>
+      <h3>11.3 第三层：Electron 的 GPU context 和 X11/GBM 初始化时序不同</h3>
+      <p>Electron 的 GPU 进程可能在 renderer 主 bundle 初始化前创建。Chromium 在 X11 上查询 native pixmap、GBM runtime properties、DRI3 fd 和 GL backend 的顺序如果不稳定，就可能得到“当前不支持 native pixmap”或选错 render node 的永久状态。后续 JavaScript 再调用 <code>VideoDecoder</code> 无法修复已经创建错误的 GPU context。</p>
+      <h3>11.4 第四层：解码成功也可能卡在输出映射</h3>
+      <div class="flow">Electron VA decoder
+  → HEVC picture submit 成功
+  → VA surface 有内容
+  → Chromium 尝试 VideoProc / image processor
+  → 驱动没有匹配 output format 或 VAImage mapping
+  → kFailedToCreateImageProcessor
+  → 没有可交给 VideoFrame/ImageBitmap 的输出</div>
+      <p>所以这次必须补 Chromium patch，增加 VAImage mapping、libyuv NV12→ARGB 和可映射 GBM output。只修应用层 TypeScript 无法解决这个阶段的问题。</p>
+      <h3>11.5 为什么 Electron 不能像 ffmpeg 那样“直接调用硬解”</h3>
+      <p>ffmpeg 路线是应用自己选择后端和输出格式：可以打开 <code>/dev/dri/renderD128</code>，用 <code>hwaccel vaapi</code>，再主动 <code>hwdownload</code> 到 NV12/RGBA。Electron WebCodecs 则必须遵守 Chromium 的 GPU process、media service、SharedImage、VideoFrame 和 compositor 资源模型。它不能只因为系统有 ffmpeg 或 VAAPI 就自动继承 ffmpeg 的完整输出链路。</p>
+      <table><thead><tr><th>问题层</th><th>普通 Electron 的“看起来可用”信号</th><th>实际需要补齐的东西</th></tr></thead><tbody><tr><td>编译</td><td>Electron 能启动，VideoDecoder 存在</td><td>HEVC parser、platform decoder、VAAPI delegate、Chrome branding 和相关 patch。</td></tr><tr><td>配置</td><td><code>isConfigSupported=true</code></td><td>真实 <code>vaInitialize</code>、<code>vaCreateContext</code> 和 profile/surface。</td></tr><tr><td>运行时</td><td>系统里存在 iHD_drv_video.so</td><td>匹配 Ubuntu/GPU 的 libva/iHD，且从 GPU process 创建前加载。</td></tr><tr><td>显示</td><td><code>video_decode=enabled</code></td><td>VA surface 到 VAImage/libyuv/GBM/VideoFrame/WebGL 的完整输出路径。</td></tr><tr><td>应用</td><td>离线验证器能出一帧</td><td>真实订阅不丢 GOP、异步调用有序、过载有界、seek 可恢复。</td></tr></tbody></table>
+      <div class="callout orange"><b>因此最终没有选择“普通 Electron + ffmpeg 自动 fallback”作为主验收标准：</b>那会把“Chromium 硬解失败”隐藏成“某种软件或 native 路径还能显示”，无法确认真正的 GPU/VA-API 链路是否已经打通，也会带来不可控的性能和部署差异。</div>
+    </section>
+
+    <section id="electron">
+      <h2>十二、路线六：定制 Electron / Chromium patch 构建</h2>
+      <h3>9.1 普通 Electron 为什么不够</h3><p>普通 <code>node_modules/electron</code> 可以启动，也可能让 <code>VideoDecoder.isConfigSupported</code> 返回 supported，但它不一定编译进项目需要的 HEVC parser、platform decoder 和 Linux VA-API delegate。启动 feature flag 只能开启已有能力，不能补充没有编译进二进制的能力。</p>
+      <h3>9.2 固定构建参数</h3><div class="flow">Electron: v43.2.0
+Chromium: 150.0.7871.129
+target: Linux x64
+build: Release / official / component-disabled
+
+proprietary_codecs=true
+ffmpeg_branding="Chrome"
+enable_hevc_parser_and_hw_decoder=true
+enable_platform_hevc=true
+use_vaapi=true
+angle_enable_gl=true
+chrome_pgo_phase=0
+override_electron_version="43.2.0"</div><p>源码快照没有正常 Electron git tag，所以必须显式设置 <code>override_electron_version</code>，否则会产生 <code>v0.0.0-no-git-tag-found</code>，electron-builder 也无法稳定匹配产物。</p>
+      <h3>9.3 六个 Chromium Linux patch</h3><table><thead><tr><th>Patch</th><th>改动目的</th><th>解决的实际问题</th></tr></thead><tbody><tr><td><code>0001-synchronous-x11-gbm-init</code></td><td>同步 X11 GBM 初始化</td><td>SharedImageFactory 查询运行时属性时，异步 GBM 探测可能尚未完成，导致 native pixmap 永久被判断为不可用。</td></tr><tr><td><code>0004-fallback-x11-gbm-to-render-node</code></td><td>X11 GBM 回退到指定 render node</td><td>DRI3 返回的 fd 可能不是 VAAPI 使用的节点，导致解码和合成跨 GPU。</td></tr><tr><td><code>0007-fallback-to-libyuv-for-vaapi-output</code></td><td>VAAPI 输出回退 libyuv</td><td>驱动没有可用 VideoProc output format 时，仍能把 NV12 转成 ARGB。</td></tr><tr><td><code>0008-use-mappable-gbm-output</code></td><td>输出使用可映射 GBM buffer</td><td>解码 surface 可以存在，但 renderer 无法读取输出图像。</td></tr><tr><td><code>0011-map-vaapi-libyuv-input</code></td><td>增加 VAImage 输入映射</td><td>tiled VA surface 不能直接交给 libyuv，需要先通过 VAAPI mapper 变成可读 VAImage。</td></tr><tr><td><code>0012-create-vaapi-image-mapping-wrapper</code></td><td>封装 VAImage mapping</td><td>不要求驱动必须提供 VideoProc entrypoint 或额外 codec 配置，扩大可用驱动范围。</td></tr></tbody></table>
+      <h3>9.4 构建产物门禁</h3><p>构建脚本不是只执行 <code>gn gen</code> 和 <code>ninja electron:electron_dist_zip</code>。它还会：</p><ol><li>检查六个 patch 文件存在，并用 <code>git apply --check</code> 或 reverse check 判断是否可应用。</li><li>检查 <code>h265_vaapi_video_decoder_delegate.o</code> 是否生成。</li><li>检查 object 中的 <code>H265VaapiVideoDecoderDelegate</code> 标记。</li><li>检查最终 Electron 中的 <code>VaapiVideoDecoder</code> 和 HEVC 字符串。</li><li>生成 <code>manifest.txt</code>，记录 Electron/Chromium commit、GN args、patch 列表、构建时间和 hash。</li><li>生成 <code>SHA256SUMS</code>；本地或 Nexus 拉取时必须同时校验 zip、manifest 和 checksum。</li></ol><div class="callout orange"><b>为什么要有门禁：</b>普通 Electron zip 外观上也是一个可执行文件。如果没有 manifest、delegate 和 patch 校验，很容易把“没有 HEVC 能力的普通 Electron”误打进安装包，直到现场才发现只有首帧或完全不能播。</div>
+      <h3>9.5 Chromium runtime feature 的反直觉问题</h3><p>当前 Chromium 150 只应该打开：</p><div class="flow">PlatformHEVCDecoderSupport
+VaapiIgnoreDriverChecks
+AcceleratedVideoDecodeLinuxGL</div><p>曾经以为兼容性开关 <code>VaapiVideoDecoder</code>、<code>AcceleratedVideoDecoder</code> 也应该一起打开，但对同一份样本的对照发现，额外打开旧开关后可能仍然 supported，却不创建 VA-API context，也没有首帧。因此 Chromium feature flag 不是越多越好，必须和具体版本的真实 trace 一起验证。</p>
+    </section>
+
+    <section id="delivery">
+      <h2>十三、runtime 加入 Electron、deb 安装和生产 launcher</h2>
+      <h3>10.1 为什么环境变量必须在 Electron 启动前设置</h3><p>Electron 的 GPU/media 子进程可能在主进程 <code>ready</code> 之前创建。此时再在 JavaScript 中设置 <code>LD_LIBRARY_PATH</code>、<code>LIBVA_DRIVERS_PATH</code> 已经太晚，GPU 进程可能早已加载系统 iHD，后续退回 CPU 图像转换。</p><div class="flow">yarn desktop:start / installed dviz
+  → 选择定制 Electron
+  → 查找可访问 Intel render node
+  → 先让系统 libva 自动选择核显驱动
+  → vainfo --display drm 验证 HEVC VLD
+  → 系统失败时选择匹配 Ubuntu 的私有 runtime
+  → 仅对私有 fallback 设置 LD_LIBRARY_PATH / LIBVA_DRIVER_NAME / LIBVA_DRIVERS_PATH
+  → 设置 LIBVA_DRM_DEVICE / DRI_PRIME / Mesa / GLVND
+  → LD_PRELOAD Electron libEGL.so/libGLESv2.so
+  → exec Electron
+  → GPU/media/renderer 子进程继承完整环境</div>
+      <h3>10.2 afterPack 做了什么</h3><ul><li>只对 Linux x64 处理私有 Intel VA-API runtime。</li><li>构建机为 Ubuntu 且存在匹配的已验证 bundle 时，复制到 <code>resources/vaapi/ubuntu-&lt;version&gt;-amd64</code> 作为离线/快速启动兜底；Debian 构建机或 bundle 缺失时跳过构建期内置。</li><li>对内置 runtime 做 manifest、架构和文件完整性检查。</li><li>将原 Electron binary 重命名为 <code>dviz.bin</code>，生成同名 <code>dviz</code> shell wrapper。</li><li>wrapper 负责 CWD 安全、chrome-sandbox、ANGLE preload、Intel GPU 选择和 VA-API fallback。</li><li>先清除 private loader 覆盖并验证系统自动选择的驱动；系统具备 HEVC VLD 时直接使用。</li><li>系统 VA-API 失败后才验证并注入私有 iHD；全部候选失败时由主进程显示硬解依赖问题。</li></ul>
+      <h3>10.3 deb 安装阶段</h3><div class="flow">sudo apt install ./dviz-*.deb
+  → apt 补齐 vainfo/libva2/libva-drm2/libva-x11-2/libgbm1/libdrm2/curl/ca-certificates
+  → postinst 读取目标机 Ubuntu VERSION_ID
+  → 下载对应 runtime 的 Packages.gz 和 deb
+  → 校验 SHA256
+  → dpkg-deb -x 到 /opt/Dviz/resources/vaapi/
+  → 创建 manifest.txt / SHA256SUMS
+  → 用户启动 /opt/Dviz/dviz
+  → launcher 再次实际验证 VAAPI</div><p>安装时不访问 Nexus；Nexus 只用于开发阶段获取定制 Electron zip。runtime 下载失败不会把 deb 安装直接变成不可安装，但 launcher 会回退系统 VAAPI 并输出明确告警。</p>
+      <h3>10.4 sandbox 和打包产物的额外问题</h3><p>zip 解压不保留 <code>chrome-sandbox</code> 的 root-owned/4755 权限，曾出现 SUID sandbox helper 配置错误。开发启动器优先复用已有合法 helper，没有时可追加 <code>--no-sandbox</code>；生产环境优先使用安装后的正确 helper。这个问题本身与 H.265 无关，但会改变 GPU 进程和最终验证结果，因此必须纳入 H.265 交付流程。</p>
+    </section>
+
+    <section id="rootcause">
+      <h2>十四、关键根因链：为什么 Chrome 可以，Electron 最初不可以</h2>
+      <div class="flow">Chrome 可播放
+  → 说明样本和 Intel GPU 基本有效
+  → Chrome 使用经过验证的私有 libva/iHD runtime
+  → Electron 初始加载系统 iHD
+  → 系统 runtime 缺少可用 VAEntrypointVideoProc
+  → Chromium 退回 CPU libyuv NV12→ARGB
+  → 首帧可能成功，但持续播放卡顿/高占用
+
+即使 runtime 修好：
+  → 普通 Electron 仍可能没有编译 HEVC delegate
+  → 定制 Electron 仍可能选择错误 GPU/render node
+  → ImageRenderable 仍可能丢参考帧或并发提交乱序
+  → 所以必须同时修：二进制、runtime、GPU 设备、输入序列和渲染队列</div>
+      <table><thead><tr><th>层次</th><th>不能用什么判断</th><th>必须看什么</th></tr></thead><tbody><tr><td>编译能力</td><td>Electron 能启动</td><td>GN args、patch manifest、delegate object、最终 binary marker。</td></tr><tr><td>API 配置</td><td><code>isConfigSupported().supported</code></td><td>实际 VA context、picture submit、连续 output frame。</td></tr><tr><td>硬件解码</td><td><code>video_decode=enabled</code></td><td>VAAPI trace、实际使用的 render node、驱动路径。</td></tr><tr><td>渲染成功</td><td>VideoFrame 已输出</td><td>ImageBitmap 转换和 WebGL texture 上传。</td></tr><tr><td>应用可用</td><td>单帧 smoke test</td><td>连续 GOP、seek、过载、暂停恢复、媒体错误和内存上界。</td></tr></tbody></table>
+    </section>
+
+    <section id="final">
+      <h2>十五、当前最终架构与验收结果</h2>
+      <h3>12.1 Image/3D 主路径</h3><div class="flow">CompressedVideo(format="h265") / Image(encoding="h265")
+  → 视频订阅保留连续编码帧
+  → ImageRenderable 有界队列
+  → H265.IsKeyframe / ParseDecoderConfig
+  → VideoPlayer
+  → VideoDecoder(hardwareAcceleration="prefer-hardware")
+  → 定制 Chromium HEVC VA-API delegate
+  → Intel iHD / /dev/dri/renderD128
+  → VAImage mapping + libyuv NV12→ARGB
+  → VideoFrame / ImageBitmap
+  → Three.js texture / WebGL</div>
+      <h3>12.2 独立直播放路径</h3><div class="flow">H.265 topic
+  → DirectH265Video / playbackBackend=auto
+  → NVIDIA 或非 boot_vga AMD 独显 → X11 child window + mpv（nvdec-copy/vaapi-copy）
+  → 纯 Intel/集成显卡 → Chromium WebCodecs + VA-API
+  → 能力不足或显式 browser → H265Fmp4Muxer → MSE → HTMLVideoElement
+
+JPEG topic
+  → image/jpeg Blob URL
+  → HTMLImageElement</div>
+      <p>auto 的判定来自 capability IPC 对可访问 DRM render node 的扫描，而不是“安装了 mpv 就默认使用 mpv”。显式 native 仍用于诊断，显式 browser 用于兼容和性能对照；两条路径的 GPU 环境互相隔离。</p>
+      <h3>现场资源对比（sk）</h3><p>在 Intel-only 的 <code>sk</code> 上，单路 H.265、同一窗口/布局/倍速，各采样 10 秒得到以下端到端结果：</p><table><thead><tr><th>路径</th><th>renderer CPU</th><th>GPU process CPU</th><th>播放进程 CPU</th><th>进程 CPU 合计</th><th>进程 RSS 合计</th></tr></thead><tbody><tr><td>native MPV（<code>vaapi-copy</code>）</td><td>68.6%</td><td>18.4%</td><td>23.0%</td><td>112.6%</td><td>约 1.83 GiB</td></tr><tr><td>Chromium VA-API</td><td>60.1%</td><td>19.3%</td><td>—</td><td>80.8%</td><td>约 1.70 GiB</td></tr></tbody></table><div class="callout blue"><b>解读：</b>该样本中 Chromium VA-API 的进程 CPU 约低 28%，所以纯 Intel/集成显卡不应默认强制 MPV。这个结论只适用于该机器、数据和布局；<code>vaapi-copy</code>/<code>nvdec-copy</code> 的帧回拷、视频尺寸、3D 面板和驱动版本都需要重新测量。</div>
+      <h3>12.3 已完成的真实验收</h3><table><thead><tr><th>验收项</th><th>结果</th><th>说明</th></tr></thead><tbody><tr><td>输入样本</td><td>1920×1536 HEVC Main</td><td>真实现场保存 GOP，不是只用虚构配置。</td></tr><tr><td>WebCodecs</td><td>5 入 5 出</td><td>连续 access unit 输出成功。</td></tr><tr><td>flush</td><td>成功</td><td>解码器可以完成队列排空。</td></tr><tr><td>VA-API</td><td>成功</td><td>trace 出现 context、begin/render/end picture。</td></tr><tr><td>GPU</td><td>Intel Mesa</td><td>WebGL 实测 renderer 为 Intel Mesa UHD CML GT2；不能只看 app.getGPUInfo 的 active 枚举。</td></tr><tr><td>ImageBitmap</td><td>成功</td><td>VideoFrame 到 ImageBitmap 转换完成。</td></tr><tr><td>WebGL</td><td>成功</td><td>纹理上传成功，解决原先 image processor/映射问题。</td></tr><tr><td>ffmpeg</td><td>未调用</td><td>当前主路径是 Chromium VA-API，不是 ffmpeg 软件或 native bridge。</td></tr></tbody></table>
+      <h3>12.4 当前保留和删除</h3><table><thead><tr><th>保留</th><th>不再作为主路径/已删除</th></tr></thead><tbody><tr><td>HEVC SPS/NAL parser、VideoPlayer WebCodecs、DirectH265Video、fMP4 muxer、Chrome launcher、Electron launcher、runtime installer、Electron patch、真实 GOP validator、videoFrameQueue。</td><td>普通 Electron 直接 HEVC、ffmpeg JPEG 主链路、ffmpeg H.264 转码主链路、nativePixmap/native addon 主链路、旧 NativeH265Image 面板。</td></tr></tbody></table>
+    </section>
+
+    <section id="difficulty">
+      <h2>十六、开发难度与维护成本评估</h2>
+      <div class="score"><div class="score-label">HEVC NAL/SPS 解析</div><div class="bar"><i style="width:38%"></i></div><div class="score-label">WebCodecs 接入</div><div class="bar"><i style="width:54%"></i></div><div class="score-label">fMP4/MSE 实时播放</div><div class="bar"><i style="width:68%"></i></div><div class="score-label">ffmpeg/native 绕行</div><div class="bar"><i style="width:79%"></i></div><div class="score-label">Linux VA-API/GPU</div><div class="bar"><i style="width:92%"></i></div><div class="score-label">Electron/Chromium patch 构建</div><div class="bar"><i style="width:97%"></i></div><div class="score-label">runtime/安装/现场回退</div><div class="bar"><i style="width:95%"></i></div></div><p class="small">这是工程复杂度相对示意，不是工时承诺。</p>
+      <table><thead><tr><th>目标</th><th>难度</th><th>原因</th><th>适合的产品策略</th></tr></thead><tbody><tr><td>某台支持 HEVC 的浏览器播放</td><td><span class="tag">中等</span></td><td>主要是 SPS/NAL、codec string、关键帧等待和 WebCodecs。</td><td>适合受控开发机或 Safari/Windows 等已有 HEVC 能力的平台。</td></tr><tr><td>Linux Chrome 播放</td><td><span class="tag warn">高</span></td><td>依赖 Chrome 版本、VAAPI、Mesa、render node、X11/Wayland、混合显卡和 runtime。</td><td>提供专用启动器、硬件白名单和 H.264 兜底。</td></tr><tr><td>Linux Electron 开发版播放</td><td><span class="tag risk">很高</span></td><td>需要定制 Chromium 能力，还要在 GPU/media 子进程生成前注入 runtime。</td><td>固定 Electron 版本和构建产物，禁止静默回退普通 Electron。</td></tr><tr><td>Linux Electron 生产包稳定交付</td><td><span class="tag risk">极高</span></td><td>增加 Ubuntu ABI、deb/postinst、sandbox、launcher、驱动失败回退、现场诊断和升级维护。</td><td>只在 GPU/OS 环境可控时承诺 H.265 硬解；持续保留 H.264/转码路径。</td></tr></tbody></table>
+      <div class="callout purple"><b>最终对外结论：</b>这项工作已经从“支持一种视频编码格式”演变成“维护一条依赖 Chromium、Linux 图形栈、Intel 驱动和发行版 ABI 的视频基础设施”。如果要求覆盖任意 Linux 机器，最大的成本不是再写一个 decoder，而是长期维护兼容矩阵和现场诊断能力。</div>
+    </section>
+
+    <section id="risks">
+      <h2>十七、当前边界和后续风险</h2>
+      <ul><li>当前主要保证范围是 Linux x64、Intel GPU、可访问的 DRM render node、可用 iHD 驱动和受控 Ubuntu 20/22/24。</li><li>Chromium/Electron 升级会重新触发 GN 参数、patch、feature flag、VA-API trace 和真实 GOP 验收。</li><li>Linux X11 的 Chrome/Electron H.265 受 GPU 后端和混合显卡影响，Wayland 或 Intel-only 受控环境更容易稳定。</li><li>私有 runtime 必须与目标 Ubuntu ABI 匹配；“文件存在”不等于 <code>vaInitialize</code> 能成功。</li><li>当前 MVP 不完整处理 B-frame 重排；MPEG-TS 等带复杂重排的输入需要额外验证。</li><li>普通 Web 客户端不能无条件承诺 H.265；产品上仍应优先考虑 H.264 流、服务端转码或原生播放器。</li><li>最终验收必须同时验证编译产物、实际硬件 context、连续输出、ImageBitmap、WebGL、seek、过载和安装后启动。</li></ul>
+      <div class="callout red"><b>一句话总结：</b>真正困难的不是“把 H.265 解出来”，而是让它在正确的 Chromium、正确的 VA-API runtime、正确的 GPU、正确的输入序列和正确的安装环境里，持续、可诊断、可恢复地解出来。</div>
+    </section>
+
+    <section id="sources"><h2>十五、仓库资料入口</h2><table><thead><tr><th>资料</th><th>作用</th></tr></thead><tbody><tr><td><code>docs/features/h265/README.md</code></td><td>当前 H.265 架构、验收状态、文件清单和文档路由。</td></tr><tr><td><code>docs/features/h265/impl-h265.md</code></td><td>HEVC parser、WebCodecs、Chrome 实测、MSE 和播放背压细节。</td></tr><tr><td><code>docs/features/h265/impl-electron-fix.md</code></td><td>Electron GPU、VA-API 初始化、feature flag、输入时序和现场排查记录。</td></tr><tr><td><code>docs/features/h265/impl-troubleshooting.md</code></td><td>2026-08-03 至 08-05 的 Electron 硬解排查和交付回归。</td></tr><tr><td><code>docs/features/h265/impl-linux-hevc.md</code></td><td>当前 Electron WebCodecs 主路径和旧 ffmpeg 兼容桥说明。</td></tr><tr><td><code>docs/features/h265/impl-mpv-decoder-plan.md</code></td><td>早期持久化 ffmpeg/MPV 绕行方案草案。</td></tr><tr><td><code>electron-private/README.md</code></td><td>定制 Electron 43.2.0、Chromium 150、GN 参数、patch、产物回传和安装说明。</td></tr><tr><td><code>runtime/README.md</code></td><td>Chrome VA-API runtime bundle、Ubuntu 版本匹配、下载提取和源码构建兜底。</td></tr></tbody></table></section>
+  </main>
+  <footer><div class="wrap">Lichtblick H.265/HEVC 开发全过程复盘 · 生成日期：2026-09-18 · 单文件 HTML，可直接发送、打印或另存为 PDF。</div></footer>
+</body>
+</html>

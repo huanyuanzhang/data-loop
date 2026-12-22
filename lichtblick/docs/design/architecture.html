@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lichtblick 当前架构与数据流</title>
+  <style>
+    :root{--ink:#172033;--muted:#5d6b82;--line:#dce4ef;--paper:#fff;--bg:#f4f7fb;--blue:#2563eb;--teal:#0f766e;--orange:#c2410c;--violet:#6d28d9;--shadow:0 10px 26px rgba(38,57,86,.07)}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}.wrap{max-width:1240px;margin:auto;padding:0 28px}
+    header{background:linear-gradient(135deg,#15233f,#194e70 62%,#0f766e);color:#fff;padding:42px 0 40px}header .eyebrow{color:#a7d6ff;font-size:13px;letter-spacing:.12em;font-weight:700}h1{font-size:clamp(32px,4.5vw,52px);line-height:1.16;margin:10px 0 12px}header p{color:#dbeafe;max-width:900px;margin:0}.meta{color:#b9d7ee;font-size:14px;margin-top:17px}nav{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}.navin{display:flex;gap:22px;overflow:auto;white-space:nowrap;padding:12px 28px}.navin a{font-size:14px;font-weight:650}main{padding:30px 0 80px}h2{font-size:28px;line-height:1.25;margin:0 0 16px}h3{font-size:20px;margin:25px 0 8px}.lead{font-size:18px;color:var(--muted);max-width:1000px}.layer{display:grid;grid-template-columns:170px 1fr;gap:18px;align-items:stretch;margin:12px 0}.layer-label{border-radius:13px;padding:16px;color:#fff;font-weight:750;display:flex;align-items:center}.layer-content{background:#fff;border:1px solid var(--line);border-radius:13px;padding:16px 19px;box-shadow:var(--shadow)}.layer-content strong{display:block}.layer-content span{color:var(--muted);font-size:14px}.vehicle{background:#2563eb}.source{background:#0f766e}.player{background:#475569}.process{background:#c2410c}.panel{background:#6d28d9}.cloud{background:#334155}.connector{height:16px;border-left:2px solid #aab8ca;margin-left:84px}.card-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:18px 0 30px}.card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px;box-shadow:var(--shadow)}.card h3{margin:0 0 5px}.card p{margin:0;color:var(--muted);font-size:14px}.pill{display:inline-block;background:#e7efff;color:#1d4ed8;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-bottom:8px}.pill.orange{background:#ffedd5;color:#c2410c}.pill.green{background:#dff7ee;color:#047857}.pill.violet{background:#ede9fe;color:#6d28d9}.panel-box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin:18px 0 28px;box-shadow:var(--shadow)}table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);overflow:hidden}th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:11px 13px;font-size:14px}th{background:#eef4fb}tr:last-child td{border-bottom:0}.code-flow{background:#162338;color:#dceafe;border-radius:12px;padding:18px 20px;overflow:auto;white-space:pre-wrap;font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}.note{border-left:4px solid var(--blue);background:#eef5ff;padding:12px 16px;border-radius:8px;color:#334155;margin:16px 0}.warn{border-left-color:var(--orange);background:#fff7ed}.owner-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.owner{background:#fff;border:1px solid var(--line);border-radius:13px;padding:18px}.owner h3{margin:0 0 6px}.owner ul{margin:7px 0 0;padding-left:20px;color:var(--muted);font-size:14px}footer{border-top:1px solid var(--line);padding:22px 0 45px;color:var(--muted);font-size:14px}@media(max-width:850px){.wrap{padding:0 17px}.layer{grid-template-columns:1fr;gap:7px}.layer-label{min-height:45px}.connector{margin-left:25px}.card-grid,.owner-grid{grid-template-columns:1fr}.navin{padding-left:17px}}
+  </style>
+</head>
+<body>
+  <header><div class="wrap"><div class="eyebrow">LICHTBLICK · ARCHITECTURE</div><h1>当前架构与数据流</h1><p>从车端、仿真端和云端提供的输入开始，说明它们怎样进入 Lichtblick，经过哪些处理，最后怎样被 3D、Image、Plot、Map、Raw、Status 等内置 Panel 使用。</p><div class="meta">更新时间：2026-07-22　·　主阅读对象：产品、测试、车端、云端、运营和使用者</div></div></header>
+  <nav><div class="navin wrap"><a href="./index.html">总览首页</a><a href="./visualization-platform-design.html">总体设计</a><a href="./project-change-inventory.html">项目改动总台账</a><a href="./overlay-diagnostics-boundary.html">Overlay/调试边界</a><a href="#input">输入</a><a href="#processing">公共处理</a><a href="#panels">Panel</a><a href="#boundary">责任边界</a></div></nav>
+  <main class="wrap">
+    <section>
+      <h2>一张图看懂当前架构</h2>
+      <p class="lead">不同数据源的入口不同，但进入 Player 后尽量走同一套时间线、schema、订阅和 Panel 机制。展示前的处理分成“通用处理”和“业务展示适配”两类：前者供多个 Panel 复用，后者只在特定 Panel 或 renderable 内完成。</p>
+      <div class="layer"><div class="layer-label vehicle">车端 / 仿真端</div><div class="layer-content"><strong>产生事实数据</strong><span>传感器、底盘、定位、标定、感知、规划、控制、诊断；可以实时发送，也可以先录制。</span></div></div>
+      <div class="connector"></div>
+      <div class="layer"><div class="layer-label source">接入层</div><div class="layer-content"><strong>MCAP · EBAG · Bag · DB3 · Foxglove WS · Rosbridge</strong><span>本地文件、远程文件 URL、实时 bridge 和仿真数据都被包装成可被应用消费的数据源。</span></div></div>
+      <div class="connector"></div>
+      <div class="layer"><div class="layer-label player">Player 层</div><div class="layer-content"><strong>读取、解码、时间线、回放和订阅</strong><span>Worker 承担重读写/解码，Player 管理消息、播放状态、Seek、时间范围和缓存。</span></div></div>
+      <div class="connector"></div>
+      <div class="layer" id="processing"><div class="layer-label process">公共处理层</div><div class="layer-content"><strong>schema → alias → 用户脚本 → Message Pipeline → Converter</strong><span>在 Panel 看到数据前，可能经过类型解码、字段路径提取、topic 别名、用户派生 topic、消息裁剪、时间/坐标处理和标准消息转换。</span></div></div>
+      <div class="connector"></div>
+      <div class="layer" id="panels"><div class="layer-label panel">Panel / Renderable</div><div class="layer-content"><strong>把数据变成视图</strong><span>3D 场景、图像、地图、曲线、诊断、车辆状态、原始消息、表格、状态变化、发布/服务和布局管理。</span></div></div>
+      <div class="connector"></div>
+      <div class="layer"><div class="layer-label cloud">布局与云端</div><div class="layer-content"><strong>共享视图、权限、任务和历史资产</strong><span>本地 IndexedDB、远程 Layout、登录、默认布局、自动化入口；录制任务和标注闭环仍需要云端系统补齐。</span></div></div>
+    </section>
+
+    <section id="input">
+      <h2>1. 三端输入如何接入</h2>
+      <div class="card-grid">
+        <div class="card"><span class="pill green">车端实时</span><h3>Foxglove WebSocket / data socket</h3><p>控制面负责握手、订阅、发布、服务、参数和能力声明；二进制面承载高流量传感器数据。Worker 接收和解码，主线程接收已整理的消息状态。</p></div>
+        <div class="card"><span class="pill green">仿真实时</span><h3>bridge / Rosbridge</h3><p>仿真端只要提供兼容的 topic、schema 和时间，就可以复用实时 Player、Publish、CallService、Parameters、Teleop 和所有实时 Panel。</p></div>
+        <div class="card"><span class="pill">车端录制</span><h3>MCAP / EBAG / Bag / DB3</h3><p>本地或远程录制通过文件型 DataSource 进入 IterablePlayer。MCAP/EBAG protobuf 依赖 FDS；DB3 依赖标准 ROS2 定义和自定义消息 JSON。</p></div>
+      </div>
+      <div class="code-flow">实时：车端或仿真 bridge → WebSocket Player → PlayerState / subscribe → Panel
+文件：本地文件或 URL → DataSourceFactory → Worker 读取/解码 → IterablePlayer → 时间线/Seek → Panel
+共同结果：topic + schema + message + receiveTime + message/header timestamp → 公共处理层</div>
+      <div class="note">远程 EBAG 使用 Range、缓存和 lazy index；远程 DB3 当前仍主要是全量下载，因为 SQLite/sql.js 不能像 EBAG 一样直接做 Range 随机读取。这是接入层差异，不是 Panel 差异。</div>
+    </section>
+
+    <section>
+      <h2>2. 数据经过什么处理后才显示</h2>
+      <div class="panel-box">
+        <div class="code-flow">原始 topic / 原始 schema
+  → schema 解码（protobuf FDS 或 ROS2 msg 定义）
+  → topic alias（统一历史命名）
+  → User Script（可选：生成虚拟 topic）
+  → Message Pipeline（订阅、字段裁剪、时间组织）
+  → Message Converter（按目标 schema 生成展示消息）
+  → Panel 自己的业务组合 / 坐标变换 / 过期处理
+  → 绘制、表格、曲线、状态或原始消息</div>
+        <p class="muted">原始事件不会因为转换而消失。Raw Messages 仍可查看原始 topic；转换结果主要是为了让标准 Panel 能够消费。对于红绿灯、收费站这类跨 topic 结果，前端会生成带有来源说明的合成展示数据。</p>
+      </div>
+      <table><thead><tr><th>处理位置</th><th>做什么</th><th>例子</th><th>是否改变车端事实</th></tr></thead><tbody>
+        <tr><td>车端 / 仿真端</td><td>采集、算法计算、控制、标定、录制</td><td>感知障碍物、当前车道、TLR 识别颜色</td><td>不适用：这是事实来源</td></tr>
+        <tr><td>云端</td><td>文件保存、检索、权限、任务、标注、审计</td><td>录制任务、兴趣时间段、跨车辆查询</td><td>不应被前端临时推断替代</td></tr>
+        <tr><td>前端公共层</td><td>解码、别名、字段读取、转换、时间和坐标适配</td><td>TransForms → FrameTransforms；Radar → PointCloud2</td><td>不改变原始消息</td></tr>
+        <tr><td>前端 Panel</td><td>为当前视图组合、阈值、颜色、icon、过期和交互</td><td>车道 + 定位 + TLR → 红绿灯显示</td><td>是展示派生，不冒充权威状态</td></tr>
+      </tbody></table>
+    </section>
+
+    <section id="schema">
+      <h2>3. schema 和消息转换层</h2>
+      <div class="card-grid">
+        <div class="card"><span class="pill violet">MCAP / EBAG</span><h3>FDS 动态解码</h3><p>管理约 281 个自定义 proto 和 12 个外部 stub，生成带 import 的 FileDescriptorSet；运行时按 schema 名称动态解码。</p></div>
+        <div class="card"><span class="pill violet">ROS2 DB3（已废弃）</span><h3>遗留自定义 msg 容错</h3><p>custom-ros2-msgs.json 仅为历史文件保留；标准 ROS2 定义仍可用，后续 proto 和可视化无需维护该产物。</p></div>
+        <div class="card"><span class="pill">用户可见</span><h3>Schema 类型展示</h3><p>Topic 设置中可以展开查看 schema type，并由 SHOW_SCHEMA_TYPE_NAME 控制信息密度，帮助判断哪个 Panel 可以消费该 topic。</p></div>
+      </div>
+      <table><thead><tr><th>原始数据</th><th>展示目标</th><th>进入哪些视图</th><th>转换目的</th></tr></thead><tbody>
+        <tr><td>TFMessage</td><td>foxglove.FrameTransforms</td><td>3D / Transform Tree</td><td>接入通用坐标树</td></tr>
+        <tr><td>sensorparam TransForms</td><td>foxglove.FrameTransforms</td><td>3D / Image</td><td>提供相机和传感器外参</td></tr>
+        <tr><td>sensorparam TransForms</td><td>sensor_msgs/CameraInfo</td><td>Image / 3D Image</td><td>提供 K、P、R、D 内参</td></tr>
+        <tr><td>DeepwayRadarObsArray</td><td>sensor_msgs/PointCloud2</td><td>3D 点云/雷达</td><td>把雷达业务结构转成通用点云</td></tr>
+        <tr><td>EM/NN/OCC/预测/雷达/挂车等障碍物</td><td>visualization_msgs/MarkerArray</td><td>3D</td><td>统一 box、label、速度、轨迹和颜色</td></tr>
+        <tr><td>车道、轨迹、Planning、ReferenceLines、Routing</td><td>visualization_msgs/MarkerArray</td><td>3D</td><td>统一画线、停止线、路径和路由</td></tr>
+        <tr><td>定位/GPS</td><td>foxglove.LocationFix / PoseInFrame</td><td>Map / BMap / 3D</td><td>统一地图和场景定位入口</td></tr>
+        <tr><td>Planning / Control</td><td>lichtblick.PlanningDebugPlots / ControlDebugPlots</td><td>Plot / DynamicCharts</td><td>把调试量组织成可绘制曲线</td></tr>
+      </tbody></table>
+      <div class="note warn">一个重要边界：转换是“按需生成展示消息”，不是把原始 topic 改写掉。/pnc/control 的 CDR 偏移属于消息定义版本差异，前端字段读取逻辑无法可靠修复，需要车端/录制协议统一。</div>
+    </section>
+
+    <section>
+      <h2>4. 跨 topic 的业务可视化</h2>
+      <div class="card-grid">
+        <div class="card"><span class="pill orange">红绿灯</span><h3>位置、当前车道、颜色三方合并</h3><p><b>/perception/em/lanes</b> 的 roadmark_type=5 给出空间锚点；<b>/localization/output</b> 给出当前 lane id；<b>/perception/nn/tlr</b> 给出颜色。匹配后输出 traffic_light_anchors 与 traffic_light_state。</p></div>
+        <div class="card"><span class="pill orange">收费站</span><h3>锚点和抬杆状态合并</h3><p><b>/perception/em/lanes</b> 的 roadmark_type=301 给出收费杆锚点；<b>/perception/nn/tan</b> 提供 visible/raised。匹配后输出 toll_gate_anchors 与 toll_gate_state。</p></div>
+        <div class="card"><span class="pill">内外参</span><h3>相机图像和坐标关系合并</h3><p><b>/tf</b>、<b>/tf_static</b>、sensorparam 外参进入 FrameTransforms；sensorparam 内参进入 CameraInfo；Image/3D Image 据此做相机选择、投影和配准。</p></div>
+      </div>
+      <p class="muted">红绿灯和收费站目前属于前端展示派生：适合做可视化验证，但权威业务状态、置信度、版本和异常原因仍应由车端或云端提供正式契约。</p>
+    </section>
+
+    <section id="panels">
+      <h2>5. Panel 如何消费数据</h2>
+      <table><thead><tr><th>Panel / 能力</th><th>主要输入</th><th>Panel 内处理</th><th>已经解决的问题</th></tr></thead><tbody>
+        <tr><td>3D</td><td>MarkerArray、PointCloud、LaserScan、Image、CameraInfo、TF、Pose、专用感知消息</td><td>坐标变换、namespace、颜色/标签、过期隐藏、场景交互；障碍物、车道、红绿灯和收费杆使用各自 renderable。</td><td>自定义感知和交通要素可以在同一场景中观察。</td></tr>
+        <tr><td>Image / DirectH265Video</td><td>Image、压缩视频、H265、CameraInfo、Annotation</td><td>Image/3D 走 WebCodecs；H.265 裸流或 JPEG 帧可通过 DirectH265Video 直播放；同时支持相机配准和标注。</td><td>按展示场景选择 Three.js 或独立播放路径。</td></tr>
+        <tr><td>Map / BMap</td><td>LocationFix、Pose</td><td>百度 SDK、代理加载、坐标转换、轨迹。</td><td>国内地图和业务坐标可以复用统一定位消息。</td></tr>
+        <tr><td>Plot / DynamicCharts</td><td>字段路径、Planning/Control plot schema、*.charts</td><td>订阅数值、时间戳选择、相对起始时间绘图、polygon、动态多列；实时 CPU 图可按消息时间戳跟随。</td><td>固定曲线无法覆盖动态 PNC 图表、bridge 时间与消息时间不一致等问题得到处理。</td></tr>
+        <tr><td>Diagnostic / StatusPanel</td><td>诊断、心跳、底盘、定位、感知、PNC、资源、版本、车辆参数</td><td>按最新消息、接收时间、topic 存在性聚合为故障/预警/正常/待接入，并提供详情。</td><td>车辆使用者可以先看健康总览，不必理解十多个原始 topic。</td></tr>
+        <tr><td>RawMessages / RawMessagesVirtual</td><td>原始 topic 和字段路径</td><td>字段树展开；Virtual 版本用虚拟列表降低 DOM 压力。</td><td>既能核对原始事实，也缓解大消息树卡顿。</td></tr>
+        <tr><td>SensorFrequency / TopicGraph</td><td>topic、schema、接收时间、连接关系</td><td>统计频率、显示断流和 topic/schema 图关系。</td><td>从“有没有 topic”扩展到“是否持续、是否连通”。</td></tr>
+        <tr><td>Publish / CallService / Parameters / Teleop</td><td>bridge 能力声明和实时连接</td><td>按服务端声明提供下发消息、调用服务、参数和遥操作入口。</td><td>支持实时诊断和操作；录制任务/标注仍需外部任务系统协作。</td></tr>
+        <tr><td>Tab / UserScriptEditor / AI Control</td><td>布局、数据源、topic/schema、Panel settings tree</td><td>组织视图；脚本生成虚拟 topic；AI/CLI 可枚举和编排 Panel。</td><td>从手动打开 Panel 走向可复用布局和自动化工作流。</td></tr>
+      </tbody></table>
+    </section>
+
+    <section id="debug-boundary">
+      <h2>6. Overlay、调试信息和诊断应该怎样收敛</h2>
+      <div class="card-grid">
+        <div class="card"><span class="pill green">可以留前端</span><h3>通用字段 Overlay</h3><p>从一个 topic 的一个 message path 读取字段，做 raw/enum、颜色、icon、行列、位置和个性化。它不产生新的业务事实。</p></div>
+        <div class="card"><span class="pill orange">应移到后端</span><h3>Legacy 调试 Overlay</h3><p>当前 chassis/planning/control/safety 别名实际组合定位、底盘、感知、PSM、内外参和交通信息，包含跨 topic 同步、历史统计、阈值和枚举解释。</p></div>
+        <div class="card"><span class="pill orange">应移到后端</span><h3>StatusPanel 健康判定</h3><p>topic 存在不能证明进程健康；前端拿不到磁盘、抑制码、MRC 和算法上下文，不能把普通数据流推断成车辆正常。</p></div>
+      </div>
+      <table><thead><tr><th>展示结果</th><th>当前前端组合</th><th>目标后端 topic</th><th>前端最终职责</th></tr></thead><tbody>
+        <tr><td>Chassis / Planning / Control / Safety Overlay</td><td>多 topic、lane/车辆 ID 匹配、历史偏差、固定 THW/安全距离、error bitmask 和颜色规则</td><td><span class="mono">/vehicle/debug_overlay</span>：按 group 给 typed value、severity、valid、reason、source、version</td><td>筛选、格式化、颜色/icon、布局、显示缺失原因</td></tr>
+        <tr><td>StatusPanel</td><td>约 16 个 topic、topic 存在性、最近消息间隔、CPU 90/98 阈值、pending 占位</td><td><span class="mono">/vehicle/diagnostic_summary</span> 或标准 <span class="mono">/diagnostics</span> 扩展</td><td>按 check 展示状态、值、原因和依赖</td></tr>
+        <tr><td>红绿灯 / 收费杆 3D</td><td>EM lanes + localization + TLR/TAN 做前端匹配</td><td><span class="mono">/vehicle/traffic_control_state</span>：位置、lane、状态、置信度、有效期</td><td>只渲染对象并隐藏过期对象</td></tr>
+      </tbody></table>
+      <div class="note warn">前端没有诊断 topic 时，应显示“诊断数据未提供 / 无法判定”。不应把字段缺失显示成 0/false，也不应使用上一次有效值冒充当前状态。详细拆解见 <a href="./overlay-diagnostics-boundary.html">Overlay 与调试信息边界</a>。</div>
+    </section>
+
+    <section id="cloud">
+      <h2>7. 车端、云端和前端分别负责什么</h2>
+      <table><thead><tr><th>事情</th><th>车端 / 仿真端</th><th>云端</th><th>前端</th></tr></thead><tbody>
+        <tr><td>车辆事实</td><td>主责：算法、状态、时间戳、坐标和标定</td><td>存储和检索</td><td>展示和核对</td></tr>
+        <tr><td>录制数据</td><td>产生 MCAP/EBAG/DB3 等文件或实时流</td><td>资产、权限、任务、索引</td><td>打开、回放、Seek、性能展示</td></tr>
+        <tr><td>schema / 版本</td><td>发布版本和兼容口径</td><td>管理版本和分发</td><td>解码、别名、兼容展示，并提示不兼容</td></tr>
+        <tr><td>红绿灯/收费站</td><td>提供权威识别、位置、置信度、业务状态和有效期</td><td>保存结果和版本</td><td>只渲染结构化对象</td></tr>
+        <tr><td>Overlay / 诊断</td><td>同周期计算、健康判定、缺失依赖和版本</td><td>保存、检索、任务关联和离线补算</td><td>只展示和个性化</td></tr>
+        <tr><td>阈值、icon、字段映射</td><td>提供语义、枚举和默认建议</td><td>未来应提供版本化配置中心</td><td>当前主要由 Panel/布局/代码配置消费</td></tr>
+        <tr><td>下发录制、打标、兴趣段</td><td>执行录制和回传状态</td><td>任务、保存、审核、审计</td><td>发起任务、选择时间段、显示结果</td></tr>
+      </tbody></table>
+    </section>
+
+    <section id="boundary">
+      <h2>8. 当前架构边界和下一步</h2>
+      <div class="card-grid">
+        <div class="card"><span class="pill green">已经具备</span><h3>统一接入</h3><p>多种录制格式和实时 bridge 都可进入同一套 Player/Panel 机制；自定义 schema 可解析并被转换。</p></div>
+        <div class="card"><span class="pill green">已经具备</span><h3>展示体系</h3><p>3D、地图、图像、曲线、诊断、车辆状态、Raw、布局、登录和部分自动化能力已经形成组合。</p></div>
+        <div class="card"><span class="pill orange">待治理</span><h3>平台化配置</h3><p>icon、阈值、字段映射、Overlay、跨 Panel 派生数据缓存、任务/标注/审计还没有完全统一。</p></div>
+        <div class="card"><span class="pill orange">需要车端</span><h3>权威状态契约</h3><p>车辆健康、红绿灯/收费站置信度、内外参版本和标定质量需要有版本化输入。</p></div>
+        <div class="card"><span class="pill orange">需要云端</span><h3>任务闭环</h3><p>录制指令、停止任务、仿真任务、兴趣时间段、打标保存、审核和跨车辆历史索引。</p></div>
+        <div class="card"><span class="pill violet">详细台账</span><h3><a href="./project-change-inventory.html">查看每项改动</a></h3><p>包括当前工作区未提交的 Plot 时间戳跟随、默认布局版本、AppBar 时间格式和 threepro 类型兼容改动。</p></div>
+      </div>
+      <div class="note">Foxglove/Lichtblick 插件适合扩展 Panel、消息转换、数据源、主题和操作入口；它不能替代车端事实生产、云端任务系统或权限审计。插件可以把“已定义的数据”变成新视图，但不能可靠地补齐缺失的车辆状态协议。</div>
+    </section>
+  </main>
+  <footer><div class="wrap">返回 <a href="./index.html">总览首页</a>　·　继续阅读 <a href="./project-change-inventory.html">项目改动总台账</a></div></footer>
+</body>
+</html>

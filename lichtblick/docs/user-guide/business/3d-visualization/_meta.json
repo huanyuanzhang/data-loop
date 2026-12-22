@@ -1,0 +1,7 @@
+[
+  { "type": "file", "name": "ego-model", "label": "自车模型（ego_model）", "order": 1 },
+  { "type": "dir", "name": "data-interface", "label": "传感器", "order": 2 },
+  { "type": "dir", "name": "perception", "label": "感知(perception)", "order": 3 },
+  { "type": "dir", "name": "pnc", "label": "规划与控制(PNC)", "order": 4 },
+  { "type": "dir", "name": "common", "label": "3D 基础与公共能力", "order": 5 }
+]

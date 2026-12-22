@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.TaggerTaggingTaskMapper">
+
+    <sql id="allColumns">
+        id, task_type, trigger_mode, status, batch_size, dispatch_timeout_sec,
+        tagger_id, target_version, rate_limit, end_reason, paused_by, paused_at,
+        created_by, created_at, updated_at, finished_at
+    </sql>
+
+    <insert id="insert" parameterType="com.deepway.adc.datamini.dal.dataobject.TaggerTaggingTaskDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tagger_tagging_task
+            (task_type, trigger_mode, status, batch_size, dispatch_timeout_sec, created_by)
+        VALUES
+            (#{taskType}, #{triggerMode}, #{status}, #{batchSize}, #{dispatchTimeoutSec}, #{createdBy})
+    </insert>
+
+    <select id="selectById" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerTaggingTaskDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_tagging_task
+        WHERE id = #{id}
+    </select>
+
+    <!-- 当前开放的攒批实例（全局同时至多一个，uk_tagger_tagging_task_open_realtime 部分唯一索引兜底并发建行） -->
+    <select id="selectOpenRealtime" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerTaggingTaskDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_tagging_task
+        WHERE task_type = 'REALTIME'
+          AND status = 'READY'
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <!-- 状态机 CAS 推进（READY→RUNNING 关窗 / RUNNING→终态收尾）；影响行数 0 = 并发竞争失败 -->
+    <update id="updateStatusCas">
+        UPDATE tagger_tagging_task
+        SET status = #{toStatus}, updated_at = NOW()
+        WHERE id = #{id}
+          AND status = #{fromStatus}
+    </update>
+
+    <!-- 收尾清点（置终态 + finished_at） -->
+    <update id="finish">
+        UPDATE tagger_tagging_task
+        SET status = #{toStatus}, finished_at = NOW(), updated_at = NOW()
+        WHERE id = #{id}
+          AND status = #{fromStatus}
+    </update>
+
+    <!-- ============ 补扫作业行 D-04/D-05/D-06 ============ -->
+
+    <!-- 插入作业行（建行即 RUNNING，携带 tagger/target_version/rate_limit） -->
+    <insert id="insertJobTask" parameterType="com.deepway.adc.datamini.dal.dataobject.TaggerTaggingTaskDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tagger_tagging_task
+            (task_type, trigger_mode, status, batch_size, dispatch_timeout_sec,
+             tagger_id, target_version, rate_limit, created_by)
+        VALUES
+            (#{taskType}, #{triggerMode}, #{status}, #{batchSize}, #{dispatchTimeoutSec},
+             #{taggerId}, #{targetVersion}, #{rateLimit}, #{createdBy})
+    </insert>
+
+    <!-- 暂停：CAS RUNNING → PAUSED，记录操作人与时间（D-05） -->
+    <update id="pause">
+        UPDATE tagger_tagging_task
+        SET status = 'PAUSED', paused_by = #{pausedBy}, paused_at = NOW(), updated_at = NOW()
+        WHERE id = #{id}
+          AND status = 'RUNNING'
+    </update>
+
+    <!-- 恢复：CAS PAUSED → RUNNING，保留最近一次暂停留痕（D-05；是否暂停以 status 为准，不以 paused_at 非空判定） -->
+    <update id="resume">
+        UPDATE tagger_tagging_task
+        SET status = 'RUNNING', updated_at = NOW()
+        WHERE id = #{id}
+          AND status = 'PAUSED'
+    </update>
+
+    <!-- 人工结束：CAS PAUSED → CLOSED，落结束原因与收尾时间（D-05；CLOSED 仅由 PAUSED 进入） -->
+    <update id="close">
+        UPDATE tagger_tagging_task
+        SET status = 'CLOSED', end_reason = #{endReason}, finished_at = NOW(), updated_at = NOW()
+        WHERE id = #{id}
+          AND status = 'PAUSED'
+    </update>
+
+    <!-- 带结束原因收尾（D-06 版本落后终结）：CAS fromStatus → toStatus -->
+    <update id="finishWithReason">
+        UPDATE tagger_tagging_task
+        SET status = #{toStatus}, end_reason = #{endReason}, finished_at = NOW(), updated_at = NOW()
+        WHERE id = #{id}
+          AND status = #{fromStatus}
+    </update>
+
+    <!-- 某 (tagger, target_version) 未终结作业行（排队承接判定，D-04） -->
+    <select id="selectOpenJobs" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerTaggingTaskDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_tagging_task
+        WHERE task_type &lt;&gt; 'REALTIME'
+          AND tagger_id = #{taggerId}
+          AND target_version = #{targetVersion}
+          AND status IN ('RUNNING', 'PAUSED')
+        ORDER BY id
+    </select>
+
+    <!-- 处于 RUNNING 的作业行（补扫调度器巡检推进） -->
+    <select id="selectRunningJobs" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerTaggingTaskDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_tagging_task
+        WHERE task_type &lt;&gt; 'REALTIME'
+          AND status = 'RUNNING'
+        ORDER BY id
+        LIMIT #{limit}
+    </select>
+
+    <!-- ============ 管理端作业行分页列表 ============ -->
+
+    <!-- 作业行分页过滤条件：固定排除 REALTIME 实例行（列表页只面向补扫作业行） -->
+    <sql id="jobPageConditions">
+        WHERE task_type &lt;&gt; 'REALTIME'
+        <if test="statuses != null and statuses.size() > 0">
+            AND status IN
+            <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        </if>
+        <if test="taggerId != null">
+            AND tagger_id = #{taggerId}
+        </if>
+        <if test="targetVersion != null and targetVersion != ''">
+            AND target_version = #{targetVersion}
+        </if>
+        <if test="taskTypes != null and taskTypes.size() > 0">
+            AND task_type IN
+            <foreach collection="taskTypes" item="t" open="(" separator="," close=")">#{t}</foreach>
+        </if>
+    </sql>
+
+    <!-- 作业行分页列表（创建时间倒序，同秒创建以 id 兜底保证稳定序） -->
+    <select id="selectJobPage" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerTaggingTaskDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_tagging_task
+        <include refid="jobPageConditions"/>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 作业行分页总数（与 selectJobPage 同条件，不带分页） -->
+    <select id="selectJobPageCount" resultType="long">
+        SELECT COUNT(*)
+        FROM tagger_tagging_task
+        <include refid="jobPageConditions"/>
+    </select>
+
+</mapper>

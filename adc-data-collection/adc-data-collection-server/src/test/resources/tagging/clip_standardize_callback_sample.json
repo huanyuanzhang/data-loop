@@ -1,0 +1,2566 @@
+{
+  "event_type": "pipeline_item_finished",
+  "pipeline_id": "289e672a-cc28-4931-ab18-bb3dec852cbd",
+  "pipeline_name": "clip_standardize",
+  "pipeline_instance_id": 93877,
+  "instance_code": "pipe_run_20260917151952978",
+  "task_instance_id": 118369,
+  "pipeline_task_id": 118369,
+  "shard_instance_id": null,
+  "node_id": "node-2",
+  "node_name": "clip_standardize",
+  "component_id": 16,
+  "component_version_id": 86,
+  "component_version": "1.0.5",
+  "item_key": "clip_E2521_1454_20260805_20260805161554978_20260805161624978",
+  "message_key": "pipeline_289e672acc284931ab18bb3dec852cbd_instance_93877_task_118369_item_clip_E2521_1454_20260805_20260805161554978_20260805161624978",
+  "status": "SUCCEEDED",
+  "attempt": 1,
+  "started_at_ms": 1789629920315,
+  "finished_at_ms": 1789630467082,
+  "inputs": {
+    "clip_no": "clip_E2521_1454_20260805_20260805161554978_20260805161624978",
+    "work_dir": null,
+    "clip_path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/",
+    "keep_work_dir": false,
+    "topic_profile": null,
+    "expected_end_ns": null,
+    "max_output_bytes": 21474836480,
+    "expected_start_ns": null,
+    "alignment_profiles": [
+      "annotation_10hz",
+      "label_10hz"
+    ],
+    "parsed_storage_format": "hybrid"
+  },
+  "outputs": {
+    "clip_no": "clip_E2521_1454_20260805_20260805161554978_20260805161624978",
+    "artifacts": [
+      {
+        "name": "front_long_camera",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/camera/front_long_camera",
+        "type": "parsed.camera",
+        "end_ns": 1785917784931573730,
+        "format": "tar",
+        "checksum": "6cece0601d22c9f3e7ebdba6a21a96aca967c430c58d9af6cb0ef40a13e1bd81",
+        "metadata": {
+          "topic": "/data_interface/sensor/front_long_camera/image_h265compressed",
+          "index_file": "index.parquet",
+          "frame_count": 449,
+          "frequency_hz": 14.966667,
+          "index_format": "parquet",
+          "message_type": "sensor_msgs.msg.Image",
+          "payload_file": "payload.tar",
+          "schema_sha256": "2bd15b7ab50cff463fc38c81ceef46750b8165c688fc6c6abc298761ec5ed99b",
+          "time_range_ns": [
+            1785917754998389485,
+            1785917784931573730
+          ],
+          "payload_format": "jpg",
+          "storage_format": "tar",
+          "row_group_count": 1,
+          "failed_frame_count": 0,
+          "payload_size_bytes": 463523840
+        },
+        "start_ns": 1785917754998389485,
+        "size_bytes": 463565950
+      },
+      {
+        "name": "front_short_camera",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/camera/front_short_camera",
+        "type": "parsed.camera",
+        "end_ns": 1785917784940739687,
+        "format": "tar",
+        "checksum": "cea166dd8b2caf6c9d231a03968b52fdb3231773b62103703a0d1008f1c8e383",
+        "metadata": {
+          "topic": "/data_interface/sensor/front_short_camera/image_h265compressed",
+          "index_file": "index.parquet",
+          "frame_count": 448,
+          "frequency_hz": 14.935164,
+          "index_format": "parquet",
+          "message_type": "sensor_msgs.msg.Image",
+          "payload_file": "payload.tar",
+          "schema_sha256": "e14f44ca9b3856b5b050424288547968e0622847427aff5f782d448a78615d75",
+          "time_range_ns": [
+            1785917755011372011,
+            1785917784940739687
+          ],
+          "payload_format": "jpg",
+          "storage_format": "tar",
+          "row_group_count": 1,
+          "failed_frame_count": 0,
+          "payload_size_bytes": 115896320
+        },
+        "start_ns": 1785917755011372011,
+        "size_bytes": 115939083
+      },
+      {
+        "name": "front_wide_camera",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/camera/front_wide_camera",
+        "type": "parsed.camera",
+        "end_ns": 1785917784954827086,
+        "format": "tar",
+        "checksum": "e6ac0a102e30ab65c1f129db7b87b413d03b3f88e3020d4e1c829bccc15d5870",
+        "metadata": {
+          "topic": "/data_interface/sensor/front_wide_camera/image_h265compressed",
+          "index_file": "index.parquet",
+          "frame_count": 450,
+          "frequency_hz": 15.000046,
+          "index_format": "parquet",
+          "message_type": "sensor_msgs.msg.Image",
+          "payload_file": "payload.tar",
+          "schema_sha256": "325f7f78c98e9903dada0269ad3df7d73b2e09c020418df0f37c852d9ad02a32",
+          "time_range_ns": [
+            1785917755021585092,
+            1785917784954827086
+          ],
+          "payload_format": "jpg",
+          "storage_format": "tar",
+          "row_group_count": 1,
+          "failed_frame_count": 0,
+          "payload_size_bytes": 345026560
+        },
+        "start_ns": 1785917755021585092,
+        "size_bytes": 345068601
+      },
+      {
+        "name": "left_short_camera",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/camera/left_short_camera",
+        "type": "parsed.camera",
+        "end_ns": 1785917784957805530,
+        "format": "tar",
+        "checksum": "3039be88c7b0675cbe5868c8969c1231d37867630b43eecc55372baf86f54e2f",
+        "metadata": {
+          "topic": "/data_interface/sensor/left_short_camera/image_h265compressed",
+          "index_file": "index.parquet",
+          "frame_count": 449,
+          "frequency_hz": 14.966946,
+          "index_format": "parquet",
+          "message_type": "sensor_msgs.msg.Image",
+          "payload_file": "payload.tar",
+          "schema_sha256": "551d3bfb547a7aec68ce17f3cca6993cec68abff713c0b498acc454a47d0faca",
+          "time_range_ns": [
+            1785917755025179085,
+            1785917784957805530
+          ],
+          "payload_format": "jpg",
+          "storage_format": "tar",
+          "row_group_count": 1,
+          "failed_frame_count": 0,
+          "payload_size_bytes": 119336960
+        },
+        "start_ns": 1785917755025179085,
+        "size_bytes": 119379036
+      },
+      {
+        "name": "leftfront_wide_camera",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/camera/leftfront_wide_camera",
+        "type": "parsed.camera",
+        "end_ns": 1785917784937241469,
+        "format": "tar",
+        "checksum": "e10e4e30ab075852d1eb9e5fb4fdb980b473fab703f393c79a316c3d1057dbd8",
+        "metadata": {
+          "topic": "/data_interface/sensor/leftfront_wide_camera/image_h265compressed",
+          "index_file": "index.parquet",
+          "frame_count": 450,
+          "frequency_hz": 15.000238,
+          "index_format": "parquet",
+          "message_type": "sensor_msgs.msg.Image",
+          "payload_file": "payload.tar",
+          "schema_sha256": "60a1c6ffc4fd8e02cfb796068106cea6db6258908fc0b81f79c025a1c5ed3454",
+          "time_range_ns": [
+            1785917755004382299,
+            1785917784937241469
+          ],
+          "payload_format": "jpg",
+          "storage_format": "tar",
+          "row_group_count": 1,
+          "failed_frame_count": 0,
+          "payload_size_bytes": 119080960
+        },
+        "start_ns": 1785917755004382299,
+        "size_bytes": 119123215
+      },
+      {
+        "name": "leftrear_wide_camera",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/camera/leftrear_wide_camera",
+        "type": "parsed.camera",
+        "end_ns": 1785917784962893596,
+        "format": "tar",
+        "checksum": "8f51fd9bef07613c393415723e0c8a3b0a0702ec11d77d140cda44850a30366b",
+        "metadata": {
+          "topic": "/data_interface/sensor/leftrear_wide_camera/image_h265compressed",
+          "index_file": "index.parquet",
+          "frame_count": 449,
+          "frequency_hz": 14.965946,
+          "index_format": "parquet",
+          "message_type": "sensor_msgs.msg.Image",
+          "payload_file": "payload.tar",
+          "schema_sha256": "911392775d7e3d3d97ac59b9f3b4d3f569e03430cd79e6bed7df94e416afc07c",
+          "time_range_ns": [
+            1785917755028266554,
+            1785917784962893596
+          ],
+          "payload_format": "jpg",
+          "storage_format": "tar",
+          "row_group_count": 1,
+          "failed_frame_count": 0,
+          "payload_size_bytes": 112486400
+        },
+        "start_ns": 1785917755028266554,
+        "size_bytes": 112530367
+      },
+      {
+        "name": "right_short_camera",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/camera/right_short_camera",
+        "type": "parsed.camera",
+        "end_ns": 1785917784933321676,
+        "format": "tar",
+        "checksum": "dcd94189bc5e81a3a1ac090ad6c7399ab306107c09b19fea010669b77bbc0b43",
+        "metadata": {
+          "topic": "/data_interface/sensor/right_short_camera/image_h265compressed",
+          "index_file": "index.parquet",
+          "frame_count": 449,
+          "frequency_hz": 14.966855,
+          "index_format": "parquet",
+          "message_type": "sensor_msgs.msg.Image",
+          "payload_file": "payload.tar",
+          "schema_sha256": "40f7949b5e6cadc8ae8ab3f5ae82849c9b3de5130efdde2eac99fdb75f6630fb",
+          "time_range_ns": [
+            1785917755000514106,
+            1785917784933321676
+          ],
+          "payload_format": "jpg",
+          "storage_format": "tar",
+          "row_group_count": 1,
+          "failed_frame_count": 0,
+          "payload_size_bytes": 133652480
+        },
+        "start_ns": 1785917755000514106,
+        "size_bytes": 133694615
+      },
+      {
+        "name": "rightfront_wide_camera",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/camera/rightfront_wide_camera",
+        "type": "parsed.camera",
+        "end_ns": 1785917784920632600,
+        "format": "tar",
+        "checksum": "0b550335b29f0bf13b82b4a9a7f46387fa302a2a42e0816c4dc0c86e14405f8a",
+        "metadata": {
+          "topic": "/data_interface/sensor/rightfront_wide_camera/image_h265compressed",
+          "index_file": "index.parquet",
+          "frame_count": 448,
+          "frequency_hz": 14.933233,
+          "index_format": "parquet",
+          "message_type": "sensor_msgs.msg.Image",
+          "payload_file": "payload.tar",
+          "schema_sha256": "ebaa6a7582cf9f3d204ffda3a0e4331b0adf1472a32b4e4f460f1435469c7905",
+          "time_range_ns": [
+            1785917754987394780,
+            1785917784920632600
+          ],
+          "payload_format": "jpg",
+          "storage_format": "tar",
+          "row_group_count": 1,
+          "failed_frame_count": 0,
+          "payload_size_bytes": 162324480
+        },
+        "start_ns": 1785917754987394780,
+        "size_bytes": 162367197
+      },
+      {
+        "name": "rightrear_wide_camera",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/camera/rightrear_wide_camera",
+        "type": "parsed.camera",
+        "end_ns": 1785917784944377756,
+        "format": "tar",
+        "checksum": "9aa76d6ac3e8e9be49bc6d7b364dec4216b337c2ccc71e3a6a599949a1f1bb8c",
+        "metadata": {
+          "topic": "/data_interface/sensor/rightrear_wide_camera/image_h265compressed",
+          "index_file": "index.parquet",
+          "frame_count": 449,
+          "frequency_hz": 14.965303,
+          "index_format": "parquet",
+          "message_type": "sensor_msgs.msg.Image",
+          "payload_file": "payload.tar",
+          "schema_sha256": "b03392a213d8de318c11bdaa059a0a5b71c93a18f8dda8ff34b0b200f746aa77",
+          "time_range_ns": [
+            1785917755008465916,
+            1785917784944377756
+          ],
+          "payload_format": "jpg",
+          "storage_format": "tar",
+          "row_group_count": 1,
+          "failed_frame_count": 0,
+          "payload_size_bytes": 184586240
+        },
+        "start_ns": 1785917755008465916,
+        "size_bytes": 184629569
+      },
+      {
+        "name": "front_long_lidar",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/lidar/front_long_lidar",
+        "type": "parsed.lidar",
+        "end_ns": 1785917784925116000,
+        "format": "tar",
+        "checksum": "542adea2b2d79d1c48b49876518a3e796f4517e1978cf4b434c3a9730070855d",
+        "metadata": {
+          "topic": "/data_interface/sensor/front_long_lidar/pointcloud",
+          "index_file": "index.parquet",
+          "frame_count": 300,
+          "frequency_hz": 10.000735,
+          "index_format": "parquet",
+          "message_type": "sensor_msgs.msg.PointCloud2",
+          "payload_file": "payload.tar",
+          "schema_sha256": "1423763b47872d2d652ad3390db15cd7160c6954cd7feedf4fd25e111c868c21",
+          "time_range_ns": [
+            1785917755027314000,
+            1785917784925116000
+          ],
+          "payload_format": "pcd",
+          "storage_format": "tar",
+          "row_group_count": 1,
+          "failed_frame_count": 0,
+          "payload_size_bytes": 611502080
+        },
+        "start_ns": 1785917755027314000,
+        "size_bytes": 611535353
+      },
+      {
+        "name": "left_lidar",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/lidar/left_lidar",
+        "type": "parsed.lidar",
+        "end_ns": 1785917784957217000,
+        "format": "tar",
+        "checksum": "94e9d3da8dfa490743b12a2dc646afabbf5abcdf5982a24c3199bb04d97a7a57",
+        "metadata": {
+          "topic": "/data_interface/sensor/left_lidar/pointcloud",
+          "index_file": "index.parquet",
+          "frame_count": 300,
+          "frequency_hz": 10.000001,
+          "index_format": "parquet",
+          "message_type": "sensor_msgs.msg.PointCloud2",
+          "payload_file": "payload.tar",
+          "schema_sha256": "e0c05e1ab91d1ba0b1f5f28b84b8850e42c3dc4809ed06446b0dc4fdf6006fe7",
+          "time_range_ns": [
+            1785917755057221000,
+            1785917784957217000
+          ],
+          "payload_format": "pcd",
+          "storage_format": "tar",
+          "row_group_count": 1,
+          "failed_frame_count": 0,
+          "payload_size_bytes": 822599680
+        },
+        "start_ns": 1785917755057221000,
+        "size_bytes": 822631966
+      },
+      {
+        "name": "right_lidar",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/lidar/right_lidar",
+        "type": "parsed.lidar",
+        "end_ns": 1785917784957369000,
+        "format": "tar",
+        "checksum": "95964e6436ddae4740df9e9e6b069adceb00706bdd9cab778f6f5557fcc8b2ae",
+        "metadata": {
+          "topic": "/data_interface/sensor/right_lidar/pointcloud",
+          "index_file": "index.parquet",
+          "frame_count": 300,
+          "frequency_hz": 10.000004,
+          "index_format": "parquet",
+          "message_type": "sensor_msgs.msg.PointCloud2",
+          "payload_file": "payload.tar",
+          "schema_sha256": "839ce4d332fae4b069db5b0cb931bb10aefca4b67b92be3e43d22b98d2c61a54",
+          "time_range_ns": [
+            1785917755057380000,
+            1785917784957369000
+          ],
+          "payload_format": "pcd",
+          "storage_format": "tar",
+          "row_group_count": 1,
+          "failed_frame_count": 0,
+          "payload_size_bytes": 889999360
+        },
+        "start_ns": 1785917755057380000,
+        "size_bytes": 890032110
+      },
+      {
+        "name": "Frequency/Master0",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/Frequency/Master0/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784230085221,
+        "format": "parquet",
+        "checksum": "da772397e949e140b836686567610d0be7a7ec3f92c915135ca807319438c8a8",
+        "metadata": {
+          "topic": "Frequency/Master0",
+          "data_file": "data.parquet",
+          "frame_count": 30,
+          "frequency_hz": 0.999924,
+          "message_type": "apollo.os.computing.FrequencyMessage",
+          "primary_file": "data.parquet",
+          "schema_sha256": "41b45c5e965897a086690925c7c8738c8c1904210f3677a1b4209e603f0b97cf",
+          "time_range_ns": [
+            1785917755227887856,
+            1785917784230085221
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755227887856,
+        "size_bytes": 50526
+      },
+      {
+        "name": "Latency/Master",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/Latency/Master/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784916670383,
+        "format": "parquet",
+        "checksum": "c99aa1e43c2cd963b428349cb6e6a76dbd1c83b8c25b551d1038193e24ae2b9d",
+        "metadata": {
+          "topic": "Latency/Master",
+          "data_file": "data.parquet",
+          "frame_count": 299,
+          "frequency_hz": 9.954379,
+          "message_type": "apollo.os.computing.LatencyMasterMessage",
+          "primary_file": "data.parquet",
+          "schema_sha256": "7791ff8e55c337e6493ebc4283319d3a0b2706dd9ce2145768e9187626797089",
+          "time_range_ns": [
+            1785917754980095369,
+            1785917784916670383
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754980095369,
+        "size_bytes": 23801
+      },
+      {
+        "name": "app_version",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/app_version/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784402368323,
+        "format": "parquet",
+        "checksum": "0f31142e299a1e0d5d6cabe9efd57a579368c66967aef61f081eec8b5057adcc",
+        "metadata": {
+          "topic": "/app_version",
+          "data_file": "data.parquet",
+          "frame_count": 30,
+          "frequency_hz": 0.999907,
+          "message_type": "std_msgs.msg.String",
+          "primary_file": "data.parquet",
+          "schema_sha256": "ede6a211a7521a5a795a1fb1caf574251b38a15897698bf35041e8c51a4f7cae",
+          "time_range_ns": [
+            1785917755399657085,
+            1785917784402368323
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755399657085,
+        "size_bytes": 9246
+      },
+      {
+        "name": "camera_sync_info",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/camera_sync_info/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784961726723,
+        "format": "parquet",
+        "checksum": "5cd7c9c937d0c20b5a621c5a260d7403cd94bec855114d63e4d760172c8d69b7",
+        "metadata": {
+          "topic": "/camera_sync_info",
+          "data_file": "data.parquet",
+          "frame_count": 1493,
+          "frequency_hz": 49.781588,
+          "message_type": "driver_msgs.msg.SyncTopicSeq",
+          "primary_file": "data.parquet",
+          "schema_sha256": "3acb9ac6a3e99d533575d50da44dfd567ebabf355b3733a2d423b0032a7fd77c",
+          "time_range_ns": [
+            1785917754990806849,
+            1785917784961726723
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754990806849,
+        "size_bytes": 99886
+      },
+      {
+        "name": "cpu_resmon",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/cpu_resmon/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784357371882,
+        "format": "parquet",
+        "checksum": "f2fc77265c3e55c518be89eb8ba3f5b2469b63b065787475229f07c1cfa14177",
+        "metadata": {
+          "topic": "/cpu_resmon",
+          "data_file": "data.parquet",
+          "frame_count": 30,
+          "frequency_hz": 0.999466,
+          "message_type": "resmon_rviz_msgs.msg.OverlayText",
+          "primary_file": "data.parquet",
+          "schema_sha256": "4ea15b2ec9d25ac438dfd40ddd55c80f40970254ba184ba0e2215d92ba7a31d0",
+          "time_range_ns": [
+            1785917755341864268,
+            1785917784357371882
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755341864268,
+        "size_bytes": 12243
+      },
+      {
+        "name": "data_interface/chassis/chassis_info",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/data_interface/chassis/chassis_info/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784967476992,
+        "format": "parquet",
+        "checksum": "8198f994a0f63044a286fd4bb668ccb7941b71fdc0ca3e9987cd2fc4b9b655d8",
+        "metadata": {
+          "topic": "/data_interface/chassis/chassis_info",
+          "data_file": "data.parquet",
+          "frame_count": 2810,
+          "frequency_hz": 93.675734,
+          "message_type": "chassis_msgs.msg.ChassisInfo",
+          "primary_file": "data.parquet",
+          "schema_sha256": "c357cacc74289121f73de3dd0be4a3fb21a01c2813a95807e763712f732aa64d",
+          "time_range_ns": [
+            1785917754981056000,
+            1785917784967476992
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754981056000,
+        "size_bytes": 356160
+      },
+      {
+        "name": "data_interface/chassis/vehicle_body",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/data_interface/chassis/vehicle_body/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784967792128,
+        "format": "parquet",
+        "checksum": "2b80bf5602d50ed589f11041e1d8ff220e8cdd6704dbc0c427f148d4d15bbffe",
+        "metadata": {
+          "topic": "/data_interface/chassis/vehicle_body",
+          "data_file": "data.parquet",
+          "frame_count": 1475,
+          "frequency_hz": 49.17216,
+          "message_type": "chassis_msgs.msg.VehicleBodyInfo",
+          "primary_file": "data.parquet",
+          "schema_sha256": "a98fa311e14e3d4948fadc116dc581003324940e6ae32346ac7611540348fb1f",
+          "time_range_ns": [
+            1785917754991480064,
+            1785917784967792128
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754991480064,
+        "size_bytes": 118350
+      },
+      {
+        "name": "data_interface/hucomm/hu_req",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/data_interface/hucomm/hu_req/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784967792896,
+        "format": "parquet",
+        "checksum": "0405c84794db30f89511cfa10a39a42443bb9b3189a8a81b4b72744801ebf89a",
+        "metadata": {
+          "topic": "/data_interface/hucomm/hu_req",
+          "data_file": "data.parquet",
+          "frame_count": 1474,
+          "frequency_hz": 49.138799,
+          "message_type": "chassis_msgs.msg.HuCommInfoReq",
+          "primary_file": "data.parquet",
+          "schema_sha256": "3b8139a801fb4ce2112b1cf48434e8c2ce026f99f36d35e32ca68437638057b9",
+          "time_range_ns": [
+            1785917754991480064,
+            1785917784967792896
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754991480064,
+        "size_bytes": 91248
+      },
+      {
+        "name": "data_interface/sensor/front_radar",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/data_interface/sensor/front_radar/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784872488466,
+        "format": "parquet",
+        "checksum": "0aa5b607b32451ea40cfd3827c43d691e179945b2a293f9fb7364b642d87f43b",
+        "metadata": {
+          "topic": "/data_interface/sensor/front_radar",
+          "data_file": "data.parquet",
+          "frame_count": 190,
+          "frequency_hz": 6.352039,
+          "message_type": "canbus_sensor_msgs.msg.DeepwayRadarObsArray",
+          "primary_file": "data.parquet",
+          "schema_sha256": "31e3607a1251d5edcc01daf49f96e2abf5091b7eec4c65de72d739baac43054e",
+          "time_range_ns": [
+            1785917755118264236,
+            1785917784872488466
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755118264236,
+        "size_bytes": 629742
+      },
+      {
+        "name": "data_interface/sensor/gps_data",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/data_interface/sensor/gps_data/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784922683321,
+        "format": "parquet",
+        "checksum": "67b0cfa848a0fedad08cc97bced4b523ba58e8bfa65057cd2afc95d240e24c99",
+        "metadata": {
+          "topic": "/data_interface/sensor/gps_data",
+          "data_file": "data.parquet",
+          "frame_count": 149,
+          "frequency_hz": 4.954875,
+          "message_type": "canbus_sensor_msgs.msg.SensorGps",
+          "primary_file": "data.parquet",
+          "schema_sha256": "872d053382b02800026b1963dde5de4c618af2586d0e2983777aebfb6ff93a74",
+          "time_range_ns": [
+            1785917755053110383,
+            1785917784922683321
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755053110383,
+        "size_bytes": 49703
+      },
+      {
+        "name": "data_interface/sensor/imu_data",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/data_interface/sensor/imu_data/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784972750602,
+        "format": "parquet",
+        "checksum": "4cd5ebd7da8b9b32270f850f2f47d16d955e41b7f4052b95e42d9e82c0ba302e",
+        "metadata": {
+          "topic": "/data_interface/sensor/imu_data",
+          "data_file": "data.parquet",
+          "frame_count": 2995,
+          "frequency_hz": 99.837231,
+          "message_type": "canbus_sensor_msgs.msg.SensorImu",
+          "primary_file": "data.parquet",
+          "schema_sha256": "2e0747ddd01b1658362419f522efb1ceffcccf4894b0a7c505ca4de1ac12cb98",
+          "time_range_ns": [
+            1785917754983938012,
+            1785917784972750602
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754983938012,
+        "size_bytes": 600771
+      },
+      {
+        "name": "data_interface/sensor/ins_data",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/data_interface/sensor/ins_data/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784974301175,
+        "format": "parquet",
+        "checksum": "670c09edc18457a99ffe042c149171c2ccb43069421af997d8f58fc0df455cd2",
+        "metadata": {
+          "topic": "/data_interface/sensor/ins_data",
+          "data_file": "data.parquet",
+          "frame_count": 2995,
+          "frequency_hz": 99.832346,
+          "message_type": "canbus_sensor_msgs.msg.SensorIns",
+          "primary_file": "data.parquet",
+          "schema_sha256": "a8452dd7652098d739c9c023e62ca41b72649b2449834f022ba747c27d42b937",
+          "time_range_ns": [
+            1785917754984021262,
+            1785917784974301175
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754984021262,
+        "size_bytes": 596199
+      },
+      {
+        "name": "data_interface/sensor/ins_imu_data",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/data_interface/sensor/ins_imu_data/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784974346224,
+        "format": "parquet",
+        "checksum": "27c2af5575cdbde3ecccb0ce405cb0588ee7192146fec605efc7225d85f41e0c",
+        "metadata": {
+          "topic": "/data_interface/sensor/ins_imu_data",
+          "data_file": "data.parquet",
+          "frame_count": 2995,
+          "frequency_hz": 99.832317,
+          "message_type": "canbus_sensor_msgs.msg.SensorImu",
+          "primary_file": "data.parquet",
+          "schema_sha256": "21d7cf85c0a8565a3e916cf3ecbcc5abf78684115c7deeb85b1bf792137d92a0",
+          "time_range_ns": [
+            1785917754984057687,
+            1785917784974346224
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754984057687,
+        "size_bytes": 559756
+      },
+      {
+        "name": "data_interface/sensor/leftfront_radar",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/data_interface/sensor/leftfront_radar/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784925649791,
+        "format": "parquet",
+        "checksum": "c4ea54146bc58d639e59d8112c8c95ea19efd491de26a44271430152a54d9267",
+        "metadata": {
+          "topic": "/data_interface/sensor/leftfront_radar",
+          "data_file": "data.parquet",
+          "frame_count": 413,
+          "frequency_hz": 13.777682,
+          "message_type": "canbus_sensor_msgs.msg.DeepwayRadarObsArray",
+          "primary_file": "data.parquet",
+          "schema_sha256": "4adb23494481a07e1907ed2bbe23917c15c4c2879d3242d1ff19b79043586356",
+          "time_range_ns": [
+            1785917755022216690,
+            1785917784925649791
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755022216690,
+        "size_bytes": 304094
+      },
+      {
+        "name": "data_interface/sensor/leftrear_radar",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/data_interface/sensor/leftrear_radar/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784911000668,
+        "format": "parquet",
+        "checksum": "1f643f1e11567dc5c3c13a2ea779179aa03a109e2a2fcb31f21d67e4e2418c30",
+        "metadata": {
+          "topic": "/data_interface/sensor/leftrear_radar",
+          "data_file": "data.parquet",
+          "frame_count": 451,
+          "frequency_hz": 15.039932,
+          "message_type": "canbus_sensor_msgs.msg.DeepwayRadarObsArray",
+          "primary_file": "data.parquet",
+          "schema_sha256": "dc6befce66ae9f6e237dbc9ba1c331b4302e94626d7d74d27c72f76cb7b2e8f0",
+          "time_range_ns": [
+            1785917754990652374,
+            1785917784911000668
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754990652374,
+        "size_bytes": 200499
+      },
+      {
+        "name": "data_interface/sensor/rightfront_radar",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/data_interface/sensor/rightfront_radar/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784922119897,
+        "format": "parquet",
+        "checksum": "d3d7f0197a49e49b81c1ef953988b73a4a14bb2208b6335e7ed87537d2beb2e3",
+        "metadata": {
+          "topic": "/data_interface/sensor/rightfront_radar",
+          "data_file": "data.parquet",
+          "frame_count": 412,
+          "frequency_hz": 13.7281,
+          "message_type": "canbus_sensor_msgs.msg.DeepwayRadarObsArray",
+          "primary_file": "data.parquet",
+          "schema_sha256": "d07aefcf706b8b8147abd0554c46e52c3f722ae9b3f96df96647350d8cc000fb",
+          "time_range_ns": [
+            1785917754983526338,
+            1785917784922119897
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754983526338,
+        "size_bytes": 218641
+      },
+      {
+        "name": "data_interface/sensor/rightrear_radar",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/data_interface/sensor/rightrear_radar/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784920169676,
+        "format": "parquet",
+        "checksum": "aeb0cc83d1fe885fc176fe17a14ac1f25024d31b7c01c663219422bad348f9a8",
+        "metadata": {
+          "topic": "/data_interface/sensor/rightrear_radar",
+          "data_file": "data.parquet",
+          "frame_count": 441,
+          "frequency_hz": 14.705214,
+          "message_type": "canbus_sensor_msgs.msg.DeepwayRadarObsArray",
+          "primary_file": "data.parquet",
+          "schema_sha256": "eca70c0a9207f3c1308e4546e4cb49f4e2ecac1a93b207c024b657e7c49e46c5",
+          "time_range_ns": [
+            1785917754998810209,
+            1785917784920169676
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754998810209,
+        "size_bytes": 242120
+      },
+      {
+        "name": "diagnosis_output",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/diagnosis_output/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784941834110,
+        "format": "parquet",
+        "checksum": "b5f18bef050927e6208dd1388158b69c55eb8cfabc27f381406e577ddf79e2c0",
+        "metadata": {
+          "topic": "/diagnosis_output",
+          "data_file": "data.parquet",
+          "frame_count": 598,
+          "frequency_hz": 19.925417,
+          "message_type": "chassis_msgs.msg.DiagnosisOutput",
+          "primary_file": "data.parquet",
+          "schema_sha256": "4b76137310375515f9745d445d2af827965428be36ebaf25b292a6adb9b1c63e",
+          "time_range_ns": [
+            1785917754980101594,
+            1785917784941834110
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754980101594,
+        "size_bytes": 49612
+      },
+      {
+        "name": "gps_data_flag",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/gps_data_flag/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784923276870,
+        "format": "parquet",
+        "checksum": "84902316b15d1baaa99a96e3880086054d6f9f7a780e85fe4e877c214905811e",
+        "metadata": {
+          "topic": "/gps_data_flag",
+          "data_file": "data.parquet",
+          "frame_count": 69,
+          "frequency_hz": 4.986487,
+          "message_type": "std_msgs.msg.Bool",
+          "primary_file": "data.parquet",
+          "schema_sha256": "471f4e74ea4c3b9a5e10fbebe2dcdd437228cfb3e6137800fd21e3e257d4c99a",
+          "time_range_ns": [
+            1785917771286421704,
+            1785917784923276870
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917771286421704,
+        "size_bytes": 10149
+      },
+      {
+        "name": "gps_offset_data",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/gps_offset_data/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784922683321,
+        "format": "parquet",
+        "checksum": "030c3fcdca06443cd6a2042be83101dd95e79acb0547a6520b7da501ee71c122",
+        "metadata": {
+          "topic": "/gps_offset_data",
+          "data_file": "data.parquet",
+          "frame_count": 149,
+          "frequency_hz": 4.954875,
+          "message_type": "canbus_sensor_msgs.msg.SensorGps",
+          "primary_file": "data.parquet",
+          "schema_sha256": "daf854b67a7b29521d242a8e32d1b5fb4f30ba5ca08adf164a65dcba7a502e5f",
+          "time_range_ns": [
+            1785917755053110383,
+            1785917784922683321
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755053110383,
+        "size_bytes": 49875
+      },
+      {
+        "name": "hmi/vehicle_config",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/hmi/vehicle_config/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784410372558,
+        "format": "parquet",
+        "checksum": "75d5c5ef011b8d0708feab6a7027c1e69127be4dddde7c747c8f5176806375e4",
+        "metadata": {
+          "topic": "/hmi/vehicle_config",
+          "data_file": "data.parquet",
+          "frame_count": 30,
+          "frequency_hz": 0.999898,
+          "message_type": "hmi_msgs.msg.HmiVehicleConfig",
+          "primary_file": "data.parquet",
+          "schema_sha256": "b563302363c9fc010ca1307e69fe84c5327fa08185e103c0f434bc0bc90f8957",
+          "time_range_ns": [
+            1785917755407400296,
+            1785917784410372558
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755407400296,
+        "size_bytes": 11993
+      },
+      {
+        "name": "hmi_interface/cmd",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/hmi_interface/cmd/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784925534591,
+        "format": "parquet",
+        "checksum": "4ed34c0ae10e08c4673b9785e16819e4a93df52e083cf18aa14b846825509c40",
+        "metadata": {
+          "topic": "/hmi_interface/cmd",
+          "data_file": "data.parquet",
+          "frame_count": 589,
+          "frequency_hz": 19.664519,
+          "message_type": "hmi_msgs.msg.HmiCmd",
+          "primary_file": "data.parquet",
+          "schema_sha256": "d962cf9050d920f3bec19b4ec6b0b4282c2a3e3f2924956efaf4af8528d57858",
+          "time_range_ns": [
+            1785917755023964862,
+            1785917784925534591
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755023964862,
+        "size_bytes": 35776
+      },
+      {
+        "name": "hmi_interface/data",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/hmi_interface/data/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784944761030,
+        "format": "parquet",
+        "checksum": "60680d6a63f11145e79f3e046e6b46539f14ac9e4bd25700cedd339edc5e5ef8",
+        "metadata": {
+          "topic": "/hmi_interface/data",
+          "data_file": "data.parquet",
+          "frame_count": 300,
+          "frequency_hz": 9.991861,
+          "message_type": "hmi_msgs.msg.HmiData",
+          "primary_file": "data.parquet",
+          "schema_sha256": "4bec903ff11ccd427012b8664c2c6262df8478c3cdf6cf6997c84f97c00b8e0d",
+          "time_range_ns": [
+            1785917755020406169,
+            1785917784944761030
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755020406169,
+        "size_bytes": 85364
+      },
+      {
+        "name": "imu_data_flag",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/imu_data_flag/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784973381251,
+        "format": "parquet",
+        "checksum": "c008f5e27d2f93aceaa529ded9e1d83ae4d722434491a0f40aebc67a4ace3394",
+        "metadata": {
+          "topic": "/imu_data_flag",
+          "data_file": "data.parquet",
+          "frame_count": 2995,
+          "frequency_hz": 99.836294,
+          "message_type": "std_msgs.msg.Bool",
+          "primary_file": "data.parquet",
+          "schema_sha256": "4d7eb1c5c9bfbd3a069286e00547e7888891daefb867a3b6e25e52200db270a9",
+          "time_range_ns": [
+            1785917754984287311,
+            1785917784973381251
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754984287311,
+        "size_bytes": 96227
+      },
+      {
+        "name": "imu_offset_data",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/imu_offset_data/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784972750602,
+        "format": "parquet",
+        "checksum": "cf1406c50dbf95983b8cdee8c4bb2ff127f3031a4f3f456f24bff6cd911e748e",
+        "metadata": {
+          "topic": "/imu_offset_data",
+          "data_file": "data.parquet",
+          "frame_count": 2995,
+          "frequency_hz": 99.837231,
+          "message_type": "canbus_sensor_msgs.msg.SensorImu",
+          "primary_file": "data.parquet",
+          "schema_sha256": "e4cb72de2bd40a70f87c19f07640ef6a92733c3cccc968f98295801015c07721",
+          "time_range_ns": [
+            1785917754983938012,
+            1785917784972750602
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754983938012,
+        "size_bytes": 637858
+      },
+      {
+        "name": "ins_offset_data",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/ins_offset_data/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784974301175,
+        "format": "parquet",
+        "checksum": "15359bb737e68f2cc44ced474eb7254fd5bdf4e772a9662c356e7b53e090eb63",
+        "metadata": {
+          "topic": "/ins_offset_data",
+          "data_file": "data.parquet",
+          "frame_count": 2995,
+          "frequency_hz": 99.832346,
+          "message_type": "canbus_sensor_msgs.msg.SensorIns",
+          "primary_file": "data.parquet",
+          "schema_sha256": "c8939993600e01112aee847d1e277281aa4e0c0468885ccb3896e5637be82ed3",
+          "time_range_ns": [
+            1785917754984021262,
+            1785917784974301175
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754984021262,
+        "size_bytes": 607515
+      },
+      {
+        "name": "localization/inner/debugeskf",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/localization/inner/debugeskf/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784921115174,
+        "format": "parquet",
+        "checksum": "e4c78f81c107510a724bce6edf4aadaad50c9a4d4b10d6ff3bbc9199180553ac",
+        "metadata": {
+          "topic": "/localization/inner/debugeskf",
+          "data_file": "data.parquet",
+          "frame_count": 299,
+          "frequency_hz": 9.956761,
+          "message_type": "localization_msgs.msg.DebugEskfs",
+          "primary_file": "data.parquet",
+          "schema_sha256": "f554a67e2a3482091cb715e1796cbdec1df248e79b13b7febc44432ed15c42e7",
+          "time_range_ns": [
+            1785917754991703222,
+            1785917784921115174
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754991703222,
+        "size_bytes": 355166
+      },
+      {
+        "name": "localization/output",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/localization/output/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784973966336,
+        "format": "parquet",
+        "checksum": "f5de13036e2b97ebaa07ab98b3d606cf4b9f5f1f32dcca4636c1f5673a6a71b0",
+        "metadata": {
+          "topic": "/localization/output",
+          "data_file": "data.parquet",
+          "frame_count": 2993,
+          "frequency_hz": 99.774243,
+          "message_type": "localization_msgs.msg.LocalizeOutput",
+          "primary_file": "data.parquet",
+          "schema_sha256": "75b77532476205bc3d40d5ed74b058a4bd0033c042ddab5c0ba3a7509abe495e",
+          "time_range_ns": [
+            1785917754986266880,
+            1785917784973966336
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754986266880,
+        "size_bytes": 1919957
+      },
+      {
+        "name": "map/fence",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/map/fence/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784935474688,
+        "format": "parquet",
+        "checksum": "d3f5be4c42caccbeb87948be22d8b2e2994c158e33e2bee5d75001c2ee325028",
+        "metadata": {
+          "topic": "/map/fence",
+          "data_file": "data.parquet",
+          "frame_count": 299,
+          "frequency_hz": 9.956148,
+          "message_type": "map_info_msgs.msg.MapFenceInfo",
+          "primary_file": "data.parquet",
+          "schema_sha256": "f0a80af70474c5ab9b8a01b25f10adc78a86f1418e4bab721b801b2cd5fcc631",
+          "time_range_ns": [
+            1785917755004219648,
+            1785917784935474688
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755004219648,
+        "size_bytes": 27174
+      },
+      {
+        "name": "map_mark_info",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/map_mark_info/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784935196416,
+        "format": "parquet",
+        "checksum": "a6dc31b9aaf665714903a496d4df5f0bcb43019b565f7eee86de4421ba911df4",
+        "metadata": {
+          "topic": "/map_mark_info",
+          "data_file": "data.parquet",
+          "frame_count": 299,
+          "frequency_hz": 9.956107,
+          "message_type": "map_info_msgs.msg.MapMarkInfo",
+          "primary_file": "data.parquet",
+          "schema_sha256": "7897aefa6406e1cbce5bbd83a98be3673769e6673e1d6526fb25308174f9c06c",
+          "time_range_ns": [
+            1785917755003819776,
+            1785917784935196416
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755003819776,
+        "size_bytes": 32029
+      },
+      {
+        "name": "mcu_data_source/radar",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/mcu_data_source/radar/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784925561416,
+        "format": "parquet",
+        "checksum": "63eef694208c9e61d9e8a5e212e8f35ae62f366b053ed8a0000117e4b43a5afa",
+        "metadata": {
+          "topic": "/mcu_data_source/radar",
+          "data_file": "data.parquet",
+          "frame_count": 1921,
+          "frequency_hz": 64.123233,
+          "message_type": "canbus_sensor_msgs.msg.CanfdDataArray",
+          "primary_file": "data.parquet",
+          "schema_sha256": "abf36f2c7accb71ee69f69fc0a20ee3c1365fb9b94ae9c10d3c96b624cb67a11",
+          "time_range_ns": [
+            1785917754983215938,
+            1785917784925561416
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754983215938,
+        "size_bytes": 768623
+      },
+      {
+        "name": "output_triger_flag",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/output_triger_flag/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784973407901,
+        "format": "parquet",
+        "checksum": "71049200b61e0cc7dc77d6dc16af0c38f8635d4b459bf80eb9480e8de1075fdc",
+        "metadata": {
+          "topic": "/output_triger_flag",
+          "data_file": "data.parquet",
+          "frame_count": 2995,
+          "frequency_hz": 99.836205,
+          "message_type": "std_msgs.msg.Bool",
+          "primary_file": "data.parquet",
+          "schema_sha256": "13bfc93f157d291b11c63e319adf9f06e88cd0ba9df6c951dfb89b9a6a2ac3a1",
+          "time_range_ns": [
+            1785917754984287136,
+            1785917784973407901
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754984287136,
+        "size_bytes": 96590
+      },
+      {
+        "name": "perception/em/inner/lidar_trailer_detection",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/perception/em/inner/lidar_trailer_detection/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784957369088,
+        "format": "parquet",
+        "checksum": "5d77c3ea3108feabf9a08fddaa86fb9802b3df155bed719c49af00b221c289f2",
+        "metadata": {
+          "topic": "/perception/em/inner/lidar_trailer_detection",
+          "data_file": "data.parquet",
+          "frame_count": 277,
+          "frequency_hz": 9.230773,
+          "message_type": "perception_em_msgs.msg.TrailerDetection",
+          "primary_file": "data.parquet",
+          "schema_sha256": "76ac4f7ab253ac9d810370ff78b891569e9e0dc27865bfc9ee55810876cbe967",
+          "time_range_ns": [
+            1785917755057380096,
+            1785917784957369088
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755057380096,
+        "size_bytes": 45319
+      },
+      {
+        "name": "perception/em/inner/obstacles",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/perception/em/inner/obstacles/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784901090537,
+        "format": "parquet",
+        "checksum": "f59cd681e67210c5b7415e54be4bea9c57df924f1087fb9ee6808d9da0282e11",
+        "metadata": {
+          "topic": "/perception/em/inner/obstacles",
+          "data_file": "data.parquet",
+          "frame_count": 486,
+          "frequency_hz": 16.21879,
+          "message_type": "perception_em_msgs.msg.SensorFrameMessage",
+          "primary_file": "data.parquet",
+          "schema_sha256": "8536425474b724c496b711b589737badcf752d94e0e654d1226b08386cef3e9c",
+          "time_range_ns": [
+            1785917754997502937,
+            1785917784901090537
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754997502937,
+        "size_bytes": 1699775
+      },
+      {
+        "name": "perception/em/inner/occ_points",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/perception/em/inner/occ_points/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784857334016,
+        "format": "parquet",
+        "checksum": "c73b810925204a6f5c3605efae49bb87eab90dcbb588db0a564ae875c4732f60",
+        "metadata": {
+          "topic": "/perception/em/inner/occ_points",
+          "data_file": "data.parquet",
+          "frame_count": 278,
+          "frequency_hz": 9.264225,
+          "message_type": "perception_em_msgs.msg.TrailerDetection",
+          "primary_file": "data.parquet",
+          "schema_sha256": "38b964984fb41eb427859129dec67b7eccf41169dd687b5dd281b709c1426469",
+          "time_range_ns": [
+            1785917754957369088,
+            1785917784857334016
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 2,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754957369088,
+        "size_bytes": 1207820
+      },
+      {
+        "name": "perception/em/inner/occ_polygons",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/perception/em/inner/occ_polygons/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784857334016,
+        "format": "parquet",
+        "checksum": "43edb950bacbf6b92ab6f89819c6f42ee75e4b54655755b5168e5440962b208e",
+        "metadata": {
+          "topic": "/perception/em/inner/occ_polygons",
+          "data_file": "data.parquet",
+          "frame_count": 278,
+          "frequency_hz": 9.264225,
+          "message_type": "perception_em_msgs.msg.OccPolygons",
+          "primary_file": "data.parquet",
+          "schema_sha256": "c33ee420040118c668581916342c5d856a3df6a587e451b2da628dd12ca521a5",
+          "time_range_ns": [
+            1785917754957369088,
+            1785917784857334016
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754957369088,
+        "size_bytes": 1595589
+      },
+      {
+        "name": "perception/em/lanes",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/perception/em/lanes/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784824999936,
+        "format": "parquet",
+        "checksum": "5e25fb667014ea14675e8bd790526ef9f9fc1da8166eba2cb1fcb4f04b4e794b",
+        "metadata": {
+          "topic": "/perception/em/lanes",
+          "data_file": "data.parquet",
+          "frame_count": 298,
+          "frequency_hz": 9.933775,
+          "message_type": "perception_em_msgs.msg.EmLanes",
+          "primary_file": "data.parquet",
+          "schema_sha256": "1b3b2c3f52d570f1f8afa166df03736b1aa1895f9bd066dc86edf36618017b55",
+          "time_range_ns": [
+            1785917754927000064,
+            1785917784824999936
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 4,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754927000064,
+        "size_bytes": 10735784
+      },
+      {
+        "name": "perception/em/obstacles",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/perception/em/obstacles/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784824999936,
+        "format": "parquet",
+        "checksum": "a4c1caf2b0dd2e1713160bddcaf900e90a9505a795e32689d5d3f9977b4564c8",
+        "metadata": {
+          "topic": "/perception/em/obstacles",
+          "data_file": "data.parquet",
+          "frame_count": 296,
+          "frequency_hz": 9.866881,
+          "message_type": "perception_em_msgs.msg.EmObstacles",
+          "primary_file": "data.parquet",
+          "schema_sha256": "c00d15001f7fe4620ff7d380d7cb34a3a5d14d3fa569893b5cfe8ac99e829a2b",
+          "time_range_ns": [
+            1785917754927000064,
+            1785917784824999936
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754927000064,
+        "size_bytes": 810478
+      },
+      {
+        "name": "perception/em/occ_polygons",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/perception/em/occ_polygons/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784930068480,
+        "format": "parquet",
+        "checksum": "b245a2334efaf9d6d4afadc74dbb6dafb75da6922b80d9ff6e67366b995a2bf1",
+        "metadata": {
+          "topic": "/perception/em/occ_polygons",
+          "data_file": "data.parquet",
+          "frame_count": 278,
+          "frequency_hz": 9.260436,
+          "message_type": "perception_em_msgs.msg.OccObstacles",
+          "primary_file": "data.parquet",
+          "schema_sha256": "2e0f6bc51ded32e2ec31a56f39acb2e0e724a94ce0f8efad40941a4972517494",
+          "time_range_ns": [
+            1785917755017871360,
+            1785917784930068480
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755017871360,
+        "size_bytes": 1670062
+      },
+      {
+        "name": "perception/em/occ_polygons_target",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/perception/em/occ_polygons_target/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784930068480,
+        "format": "parquet",
+        "checksum": "2d10d3bdc3ac148d358ba7a5412994f0565e25d606e25f20de4721a283e4d2e1",
+        "metadata": {
+          "topic": "/perception/em/occ_polygons_target",
+          "data_file": "data.parquet",
+          "frame_count": 278,
+          "frequency_hz": 9.260436,
+          "message_type": "perception_em_msgs.msg.OccObstacles",
+          "primary_file": "data.parquet",
+          "schema_sha256": "2639e25d64b22700e3b7ca201763f74bffbb63c3c52f19570759e9e440a1482e",
+          "time_range_ns": [
+            1785917755017871360,
+            1785917784930068480
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755017871360,
+        "size_bytes": 250599
+      },
+      {
+        "name": "perception/em/prediction",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/perception/em/prediction/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784824999936,
+        "format": "parquet",
+        "checksum": "4d2a5092421cf6473df943b3695c73969dea707cf40a73b6ae1a48c4e292ade6",
+        "metadata": {
+          "topic": "/perception/em/prediction",
+          "data_file": "data.parquet",
+          "frame_count": 297,
+          "frequency_hz": 9.900328,
+          "message_type": "perception_em_msgs.msg.PredictionObstacles",
+          "primary_file": "data.parquet",
+          "schema_sha256": "7da587b54d09971422a1dc6cd649ade4df5991bb7c00be9cef6da489f6182f45",
+          "time_range_ns": [
+            1785917754927000064,
+            1785917784824999936
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754927000064,
+        "size_bytes": 1443268
+      },
+      {
+        "name": "perception/em/predictionleadervehicle",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/perception/em/predictionleadervehicle/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784824999936,
+        "format": "parquet",
+        "checksum": "50b47ccf7bf1be0569ae7da36db1ed6860f314c0e2bec0600926e7bd51c32b5f",
+        "metadata": {
+          "topic": "/perception/em/predictionleadervehicle",
+          "data_file": "data.parquet",
+          "frame_count": 297,
+          "frequency_hz": 9.900328,
+          "message_type": "perception_em_msgs.msg.PredictionLeadVehicles",
+          "primary_file": "data.parquet",
+          "schema_sha256": "58c8b4f7d49331dc7602e5f69c81b0b70f8cb642fb1ac04ef43cd6ccb4c9b091",
+          "time_range_ns": [
+            1785917754927000064,
+            1785917784824999936
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754927000064,
+        "size_bytes": 769944
+      },
+      {
+        "name": "perception/em/safety_related_obstacles",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/perception/em/safety_related_obstacles/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784904894208,
+        "format": "parquet",
+        "checksum": "220caad7043b4137340fbad95c1a812bf9fa520471f8314929b7891c2896b4c9",
+        "metadata": {
+          "topic": "/perception/em/safety_related_obstacles",
+          "data_file": "data.parquet",
+          "frame_count": 296,
+          "frequency_hz": 9.865108,
+          "message_type": "perception_em_msgs.msg.EmObstacles",
+          "primary_file": "data.parquet",
+          "schema_sha256": "ebed97905083066eab19266391ab578507155d9106b5be599e08ec854f6093d0",
+          "time_range_ns": [
+            1785917755001522432,
+            1785917784904894208
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755001522432,
+        "size_bytes": 486709
+      },
+      {
+        "name": "perception/nn/fuod",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/perception/nn/fuod/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784825347000,
+        "format": "parquet",
+        "checksum": "7e32e7a23cc5b9c0c7b69a40c2e3ce4ed01659594e2b9230723d115bc65830f8",
+        "metadata": {
+          "topic": "/perception/nn/fuod",
+          "data_file": "data.parquet",
+          "frame_count": 296,
+          "frequency_hz": 9.867019,
+          "message_type": "perception_nn_msgs.msg.Objects",
+          "primary_file": "data.parquet",
+          "schema_sha256": "89183953f00bde24ab179321f5ea8fa4555c4b9baceb37cb2f29c510b15224c2",
+          "time_range_ns": [
+            1785917754927767000,
+            1785917784825347000
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754927767000,
+        "size_bytes": 146034
+      },
+      {
+        "name": "perception/nn/lod",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/perception/nn/lod/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784825347000,
+        "format": "parquet",
+        "checksum": "3c657c905b0c6f6ccbd7249d6de2022f950badf28c5c789255cb99734c061748",
+        "metadata": {
+          "topic": "/perception/nn/lod",
+          "data_file": "data.parquet",
+          "frame_count": 298,
+          "frequency_hz": 9.933914,
+          "message_type": "perception_nn_msgs.msg.Objects",
+          "primary_file": "data.parquet",
+          "schema_sha256": "c18a56c0c42ac3909f31c34f056cef68945ef28c4a5a3d006f44ffe8776b73d2",
+          "time_range_ns": [
+            1785917754927767000,
+            1785917784825347000
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754927767000,
+        "size_bytes": 183601
+      },
+      {
+        "name": "perception/nn/tan",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/perception/nn/tan/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784948999936,
+        "format": "parquet",
+        "checksum": "da9ffebacec9fa920b96e8482a0f33b0d9f8b405e80417b2ba486ed6699b1f19",
+        "metadata": {
+          "topic": "/perception/nn/tan",
+          "data_file": "data.parquet",
+          "frame_count": 449,
+          "frequency_hz": 14.966759,
+          "message_type": "perception_nn_msgs.msg.TollAccess",
+          "primary_file": "data.parquet",
+          "schema_sha256": "c695e8c5488f6c49396faa367edffa47b9d6b21dc4d0cdb11442391791891228",
+          "time_range_ns": [
+            1785917755016000000,
+            1785917784948999936
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755016000000,
+        "size_bytes": 47619
+      },
+      {
+        "name": "perception/nn/vld",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/perception/nn/vld/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784824999936,
+        "format": "parquet",
+        "checksum": "d544b16ef0c9b252da66fee8291025dc57bb9c5e8841719016dde42915b53cd6",
+        "metadata": {
+          "topic": "/perception/nn/vld",
+          "data_file": "data.parquet",
+          "frame_count": 296,
+          "frequency_hz": 9.866881,
+          "message_type": "perception_nn_msgs.msg.LaneLines",
+          "primary_file": "data.parquet",
+          "schema_sha256": "5a9cdd3ca443357acf9d12e1c5ba0c06e7fc9e0d1c368344c09d3030a43c37eb",
+          "time_range_ns": [
+            1785917754927000064,
+            1785917784824999936
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 2,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754927000064,
+        "size_bytes": 3365374
+      },
+      {
+        "name": "platoon/config",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/platoon/config/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784410458333,
+        "format": "parquet",
+        "checksum": "fb77dd040d5776b5cb5bde03c11c63ccf16f9cd6eb8108ae6b5e1a6a726532c7",
+        "metadata": {
+          "topic": "/platoon/config",
+          "data_file": "data.parquet",
+          "frame_count": 30,
+          "frequency_hz": 0.999895,
+          "message_type": "platoon_control_msgs.msg.PlatoonConfig",
+          "primary_file": "data.parquet",
+          "schema_sha256": "1c99a2ce7e880227a07ec2f46e3ae8e3bfc64cfc9d5fe0739455ceb86c26b666",
+          "time_range_ns": [
+            1785917755407412571,
+            1785917784410458333
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755407412571,
+        "size_bytes": 13778
+      },
+      {
+        "name": "platoon/copmm",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/platoon/copmm/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784101118413,
+        "format": "parquet",
+        "checksum": "f856b2469d32a538039aa3d2e01f336995e66400b8c37916798739207fdd2752",
+        "metadata": {
+          "topic": "/platoon/copmm",
+          "data_file": "data.parquet",
+          "frame_count": 30,
+          "frequency_hz": 0.999925,
+          "message_type": "platoon_control_msgs.msg.PlatoonControl",
+          "primary_file": "data.parquet",
+          "schema_sha256": "fc671c5174f0feeba8b48c85c5e3c95ce2c99717830ea514a2cf2c37f284af38",
+          "time_range_ns": [
+            1785917755098951972,
+            1785917784101118413
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755098951972,
+        "size_bytes": 20280
+      },
+      {
+        "name": "pnc/control",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/pnc/control/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784972354304,
+        "format": "parquet",
+        "checksum": "8b5cf5b8ebbfde921d80024af6ff0ae4c140e9f2acf7266b58fe7440073d33b1",
+        "metadata": {
+          "topic": "/pnc/control",
+          "data_file": "data.parquet",
+          "frame_count": 1489,
+          "frequency_hz": 49.635152,
+          "message_type": "control_msgs.msg.Control",
+          "primary_file": "data.parquet",
+          "schema_sha256": "bb1701210b8eea68ced5b3117931b7a119b150205fd15fa4bb081dcf54a70af5",
+          "time_range_ns": [
+            1785917754993600512,
+            1785917784972354304
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 5,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754993600512,
+        "size_bytes": 12911538
+      },
+      {
+        "name": "pnc/control_debug",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/pnc/control_debug/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784926914304,
+        "format": "parquet",
+        "checksum": "dcba2bea7aa9f6a6eb00fbf123c17416f7a55dd101699fbfcad6664f0d4d7a51",
+        "metadata": {
+          "topic": "/pnc/control_debug",
+          "data_file": "data.parquet",
+          "frame_count": 1489,
+          "frequency_hz": 49.553595,
+          "message_type": "control_msgs.msg.ControlDebug",
+          "primary_file": "data.parquet",
+          "schema_sha256": "30d0d4966192ab194b26b4035fa74b74cb8a8873b15ef95729df340bdf243026",
+          "time_range_ns": [
+            1785917754898820608,
+            1785917784926914304
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754898820608,
+        "size_bytes": 1924253
+      },
+      {
+        "name": "pnc/planning",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/pnc/planning/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784724000000,
+        "format": "parquet",
+        "checksum": "9ba76ecf15697e3335f4249aa59c970e0d49f5c7d0450b41036d1a7127203397",
+        "metadata": {
+          "topic": "/pnc/planning",
+          "data_file": "data.parquet",
+          "frame_count": 177,
+          "frequency_hz": 5.886878,
+          "message_type": "planning_msgs.msg.Planning",
+          "primary_file": "data.parquet",
+          "schema_sha256": "f9dc82c85f98b3c28a6bfb2b687644b4a6645c0f2aafcbccb6d5820e915d2e03",
+          "time_range_ns": [
+            1785917754826999808,
+            1785917784724000000
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 20,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754826999808,
+        "size_bytes": 44306920
+      },
+      {
+        "name": "pnc/ref_lines",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/pnc/ref_lines/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784934670848,
+        "format": "parquet",
+        "checksum": "ff73678ffab5ce6619f50c66e8c6bfb0ab0a39287738ec860729a8127bfb0f23",
+        "metadata": {
+          "topic": "/pnc/ref_lines",
+          "data_file": "data.parquet",
+          "frame_count": 177,
+          "frequency_hz": 5.902931,
+          "message_type": "planning_msgs.msg.ReferenceLines",
+          "primary_file": "data.parquet",
+          "schema_sha256": "6bf7ecc9591cfb0daa8aef62a3d89615a1871ff790bcf6566c32faf65b2a8676",
+          "time_range_ns": [
+            1785917755118974720,
+            1785917784934670848
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 4,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755118974720,
+        "size_bytes": 13308228
+      },
+      {
+        "name": "pnc/safety_control",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/pnc/safety_control/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784724000000,
+        "format": "parquet",
+        "checksum": "16b5f1a76fc3b17319ad74cfdf284a9d2e47240e20607e04b17f8db0224819d2",
+        "metadata": {
+          "topic": "/pnc/safety_control",
+          "data_file": "data.parquet",
+          "frame_count": 298,
+          "frequency_hz": 9.967446,
+          "message_type": "safety_msgs.msg.SafetyOutput",
+          "primary_file": "data.parquet",
+          "schema_sha256": "86a76e7fb50bc17a10a906afe94ab4bbe935f1801bee06be39fc19b582e97926",
+          "time_range_ns": [
+            1785917754927000064,
+            1785917784724000000
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754927000064,
+        "size_bytes": 77621
+      },
+      {
+        "name": "pnc/safety_monitor",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/pnc/safety_monitor/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784525000192,
+        "format": "parquet",
+        "checksum": "d52127cfe475b544dad85573aeb78216975ff2115375eb90b02cfb3fd046bb5c",
+        "metadata": {
+          "topic": "/pnc/safety_monitor",
+          "data_file": "data.parquet",
+          "frame_count": 299,
+          "frequency_hz": 9.967222,
+          "message_type": "safety_msgs.msg.SafetyOutput",
+          "primary_file": "data.parquet",
+          "schema_sha256": "bbd1a704a44c0fa94826f19c57f2a41c68de17eb45b57e56b93651056e948a13",
+          "time_range_ns": [
+            1785917754627000064,
+            1785917784525000192
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754627000064,
+        "size_bytes": 38081
+      },
+      {
+        "name": "psc/state_output",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/psc/state_output/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784165155968,
+        "format": "parquet",
+        "checksum": "ce926829bdfa4b90a3bdc9fdf47b8df42892b60c6869cfc95852d002cad5b88d",
+        "metadata": {
+          "topic": "/psc/state_output",
+          "data_file": "data.parquet",
+          "frame_count": 78,
+          "frequency_hz": 2.65216,
+          "message_type": "platoon_control_msgs.msg.PlatoonState",
+          "primary_file": "data.parquet",
+          "schema_sha256": "e7c779efedbdf974c252e0d7014a3c0121207739b442039f3d26432b4f662258",
+          "time_range_ns": [
+            1785917755132221885,
+            1785917784165155968
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755132221885,
+        "size_bytes": 21699
+      },
+      {
+        "name": "record_bag_st",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/record_bag_st/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784648509036,
+        "format": "parquet",
+        "checksum": "e584502381e04e37ff728936e7bdc5450c1c166b45f0e2012dca2ba3f25674d5",
+        "metadata": {
+          "topic": "/record_bag_st",
+          "data_file": "data.parquet",
+          "frame_count": 30,
+          "frequency_hz": 0.993946,
+          "message_type": "hmi_msgs.msg.HmiBagState",
+          "primary_file": "data.parquet",
+          "schema_sha256": "ef13209c31d8a911d7c0c029bd3ad9156578a041a99a0f7c21c463ecea84e970",
+          "time_range_ns": [
+            1785917755471874775,
+            1785917784648509036
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755471874775,
+        "size_bytes": 24584
+      },
+      {
+        "name": "sensorparam",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/sensorparam/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917783178231995,
+        "format": "parquet",
+        "checksum": "d48e2f853a346fd06bff7b41cdf1c40770dbebb16a330deba25212f03ac49f21",
+        "metadata": {
+          "topic": "/sensorparam",
+          "data_file": "data.parquet",
+          "frame_count": 15,
+          "frequency_hz": 0.499964,
+          "message_type": "calibration_msgs.msg.TransForms",
+          "primary_file": "data.parquet",
+          "schema_sha256": "1a68a34dc7c491330ce4bc4cf183940b21e65505f29b92ab3825748f33be75de",
+          "time_range_ns": [
+            1785917755176239378,
+            1785917783178231995
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755176239378,
+        "size_bytes": 11861
+      },
+      {
+        "name": "soft/master_heartbeat",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/soft/master_heartbeat/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784881586873,
+        "format": "parquet",
+        "checksum": "18c164ca4bf118604ab774aecb1de7c234fc0dfea329fe30b392b86bafb6e0e7",
+        "metadata": {
+          "topic": "/soft/master_heartbeat",
+          "data_file": "data.parquet",
+          "frame_count": 299,
+          "frequency_hz": 9.98567,
+          "message_type": "deepway.drivers.HeartbeatStatus",
+          "primary_file": "data.parquet",
+          "schema_sha256": "c27846fea5d4cd361018297b9ed2b9f7e127aee2511218aad52cae8a50faef10",
+          "time_range_ns": [
+            1785917755038821359,
+            1785917784881586873
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755038821359,
+        "size_bytes": 23298
+      },
+      {
+        "name": "soft/master_heartbeat_output",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/soft/master_heartbeat_output/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784721630999,
+        "format": "parquet",
+        "checksum": "70c110c599e3462d3cd148daefa6361997091511d0fe57482193bcb16e545a0a",
+        "metadata": {
+          "topic": "/soft/master_heartbeat_output",
+          "data_file": "data.parquet",
+          "frame_count": 99,
+          "frequency_hz": 3.29836,
+          "message_type": "deepway.drivers.HeartbeatStatus",
+          "primary_file": "data.parquet",
+          "schema_sha256": "3a027929f04fcb5469655b90a88a3939026e85fe1dde9d3981cb78231e55073b",
+          "time_range_ns": [
+            1785917755009897263,
+            1785917784721630999
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755009897263,
+        "size_bytes": 14171
+      },
+      {
+        "name": "software_error",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/software_error/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917776232912960,
+        "format": "parquet",
+        "checksum": "f8f55afad12210090e70715e912b2135c70eedd9d4eed82015100781cfc17bab",
+        "metadata": {
+          "topic": "/software_error",
+          "data_file": "data.parquet",
+          "frame_count": 9,
+          "frequency_hz": 0.444407,
+          "message_type": "guard_interfaces.msg.ErrorMessages",
+          "primary_file": "data.parquet",
+          "schema_sha256": "843231da5d71558d9ea08ec2351636114edb8243521213ca3cd5cca5dd2c6938",
+          "time_range_ns": [
+            1785917758231409840,
+            1785917776232912960
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917758231409840,
+        "size_bytes": 12279
+      },
+      {
+        "name": "v2v/data_interface/chassis/chassis_info",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/v2v/data_interface/chassis/chassis_info/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784946107648,
+        "format": "parquet",
+        "checksum": "dcaaf2f8dfa5de96d4b5def4d52d16af368d80f80ce5e927c471da40df050d6c",
+        "metadata": {
+          "topic": "/v2v/data_interface/chassis/chassis_info",
+          "data_file": "data.parquet",
+          "frame_count": 746,
+          "frequency_hz": 24.86872,
+          "message_type": "chassis_msgs.msg.ChassisInfo",
+          "primary_file": "data.parquet",
+          "schema_sha256": "b27e35654991bc88c63165eee4409f268f21a186d131907254fbd7d24f6046f7",
+          "time_range_ns": [
+            1785917754988795648,
+            1785917784946107648
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754988795648,
+        "size_bytes": 111869
+      },
+      {
+        "name": "v2v/data_interface/chassis/vehicle_body",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/v2v/data_interface/chassis/vehicle_body/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784946318848,
+        "format": "parquet",
+        "checksum": "6764a3a47e60fc9c509bd8602e2885a977da0afd564598b221a2600f11a36df6",
+        "metadata": {
+          "topic": "/v2v/data_interface/chassis/vehicle_body",
+          "data_file": "data.parquet",
+          "frame_count": 746,
+          "frequency_hz": 24.868659,
+          "message_type": "chassis_msgs.msg.VehicleBodyInfo",
+          "primary_file": "data.parquet",
+          "schema_sha256": "1751e57b416bcb975c2b272604ffb6e0726b1e15650cbf9ec3b84c07f6e30eda",
+          "time_range_ns": [
+            1785917754988933888,
+            1785917784946318848
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754988933888,
+        "size_bytes": 75574
+      },
+      {
+        "name": "v2v/diagnosis_output",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/v2v/diagnosis_output/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784954578000,
+        "format": "parquet",
+        "checksum": "7ff64bf687a1e99f30e83a85180e2b1927262790fd8b0bc0c6317e4e4d04879c",
+        "metadata": {
+          "topic": "/v2v/diagnosis_output",
+          "data_file": "data.parquet",
+          "frame_count": 598,
+          "frequency_hz": 19.929193,
+          "message_type": "chassis_msgs.msg.DiagnosisOutput",
+          "primary_file": "data.parquet",
+          "schema_sha256": "fc16ceee0b18af990db411469321a6bd1571ef5e0e56b6206e4552b59d5a6ac7",
+          "time_range_ns": [
+            1785917754998523000,
+            1785917784954578000
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754998523000,
+        "size_bytes": 50201
+      },
+      {
+        "name": "v2v/hmi/vehicle_config",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/v2v/hmi/vehicle_config/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784912293888,
+        "format": "parquet",
+        "checksum": "f32c88a95f4a0323cc9403e3c0113d9d032b0c71237399759a12ac26c250a1e4",
+        "metadata": {
+          "topic": "/v2v/hmi/vehicle_config",
+          "data_file": "data.parquet",
+          "frame_count": 30,
+          "frequency_hz": 0.999899,
+          "message_type": "hmi_msgs.msg.HmiVehicleConfig",
+          "primary_file": "data.parquet",
+          "schema_sha256": "814d6eee0a652943125c639e9c38046eebab8aa2a2794d3d15c477e983a2ea18",
+          "time_range_ns": [
+            1785917755909361920,
+            1785917784912293888
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755909361920,
+        "size_bytes": 14614
+      },
+      {
+        "name": "v2v/ins_offset_data",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/v2v/ins_offset_data/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784954578000,
+        "format": "parquet",
+        "checksum": "e1568eb051e97fad0140ac327a5bc47c69965e40594d3bd8c0ddf1a3ef1c91b3",
+        "metadata": {
+          "topic": "/v2v/ins_offset_data",
+          "data_file": "data.parquet",
+          "frame_count": 746,
+          "frequency_hz": 24.869763,
+          "message_type": "canbus_sensor_msgs.msg.SensorIns",
+          "primary_file": "data.parquet",
+          "schema_sha256": "9d38c4b92ea94c937a4e72321e6191b201e6d8016069d7c0ac1430b64e331e0d",
+          "time_range_ns": [
+            1785917754998523000,
+            1785917784954578000
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754998523000,
+        "size_bytes": 153860
+      },
+      {
+        "name": "v2v/localization/output",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/v2v/localization/output/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784943669248,
+        "format": "parquet",
+        "checksum": "91952f41fb45aee975d06db7a79db8dda72c4145b43983523790190f8a21bbad",
+        "metadata": {
+          "topic": "/v2v/localization/output",
+          "data_file": "data.parquet",
+          "frame_count": 746,
+          "frequency_hz": 24.875055,
+          "message_type": "localization_msgs.msg.LocalizeOutput",
+          "primary_file": "data.parquet",
+          "schema_sha256": "3a473c57366405d23a6f72c2b427b0378fea4d7f71329c5ac0345b9e08d23278",
+          "time_range_ns": [
+            1785917754993986816,
+            1785917784943669248
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754993986816,
+        "size_bytes": 385813
+      },
+      {
+        "name": "v2v/perception/em/inner/lidar_trailer_detection",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/v2v/perception/em/inner/lidar_trailer_detection/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784866430976,
+        "format": "parquet",
+        "checksum": "4d3ebe4379a886668c295f8cbdb3f0c443830d68a843a4f47b1a86adc5d12b56",
+        "metadata": {
+          "topic": "/v2v/perception/em/inner/lidar_trailer_detection",
+          "data_file": "data.parquet",
+          "frame_count": 256,
+          "frequency_hz": 8.531045,
+          "message_type": "perception_em_msgs.msg.TrailerDetection",
+          "primary_file": "data.parquet",
+          "schema_sha256": "8f9c203817571cb2c35cd018cff0173e41d8b277ea83ea0a40c99396d7536064",
+          "time_range_ns": [
+            1785917754975601920,
+            1785917784866430976
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754975601920,
+        "size_bytes": 31788
+      },
+      {
+        "name": "v2v/platoon/copmm",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/v2v/platoon/copmm/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784118281984,
+        "format": "parquet",
+        "checksum": "5e3e88e6f59023f070191add9e54b590fdbc1fbc3919db652294788306e7900e",
+        "metadata": {
+          "topic": "/v2v/platoon/copmm",
+          "data_file": "data.parquet",
+          "frame_count": 30,
+          "frequency_hz": 0.999908,
+          "message_type": "platoon_control_msgs.msg.PlatoonControl",
+          "primary_file": "data.parquet",
+          "schema_sha256": "5a2f4ae5292578f9e0ab8b1817ec1785ca74785924aa95ed09559d3c5fe1b11f",
+          "time_range_ns": [
+            1785917755115618048,
+            1785917784118281984
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755115618048,
+        "size_bytes": 19948
+      },
+      {
+        "name": "v2v/pnc/control",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/v2v/pnc/control/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784952330240,
+        "format": "parquet",
+        "checksum": "777fd8e122e7f95a8a543f63a86ca7f0f61d4f57402c244921440b71ff0ded6c",
+        "metadata": {
+          "topic": "/v2v/pnc/control",
+          "data_file": "data.parquet",
+          "frame_count": 746,
+          "frequency_hz": 24.869981,
+          "message_type": "control_msgs.msg.Control",
+          "primary_file": "data.parquet",
+          "schema_sha256": "1902b9303028067d3031c6b8424d951231f135e29b8d6a764060ac644703b5cb",
+          "time_range_ns": [
+            1785917754996537600,
+            1785917784952330240
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754996537600,
+        "size_bytes": 97584
+      },
+      {
+        "name": "v2v/pnc/planning",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/v2v/pnc/planning/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784874167000,
+        "format": "parquet",
+        "checksum": "1088edde7f0a6821e014758a914f9bad07d2d41959459a258bc01995deeb44cc",
+        "metadata": {
+          "topic": "/v2v/pnc/planning",
+          "data_file": "data.parquet",
+          "frame_count": 298,
+          "frequency_hz": 9.967939,
+          "message_type": "planning_msgs.msg.Planning",
+          "primary_file": "data.parquet",
+          "schema_sha256": "dd30b487bfed48b612d8cd611f143a695546133529f7b9d6f280ea779390c956",
+          "time_range_ns": [
+            1785917755078641000,
+            1785917784874167000
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755078641000,
+        "size_bytes": 49803
+      },
+      {
+        "name": "v2v/pnc/safety_control",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/v2v/pnc/safety_control/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784915205000,
+        "format": "parquet",
+        "checksum": "c804d0a04a77bdfbc6f151e49a0520ddcf7e9fc4744100dcab39dac2a4c4774d",
+        "metadata": {
+          "topic": "/v2v/pnc/safety_control",
+          "data_file": "data.parquet",
+          "frame_count": 298,
+          "frequency_hz": 9.954229,
+          "message_type": "safety_msgs.msg.SafetyOutput",
+          "primary_file": "data.parquet",
+          "schema_sha256": "d68ba5b91868a5fecb95b9dcd57d7f4143c3f968cbd346ba801a89168d4dba3c",
+          "time_range_ns": [
+            1785917755078641000,
+            1785917784915205000
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917755078641000,
+        "size_bytes": 29522
+      },
+      {
+        "name": "v2v/pnc/safety_monitor",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/v2v/pnc/safety_monitor/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784915205000,
+        "format": "parquet",
+        "checksum": "86d162e741ea05d418e5e11383530d63d2ab4933cdf410ea988fea985368ea59",
+        "metadata": {
+          "topic": "/v2v/pnc/safety_monitor",
+          "data_file": "data.parquet",
+          "frame_count": 299,
+          "frequency_hz": 9.960998,
+          "message_type": "safety_msgs.msg.SafetyOutput",
+          "primary_file": "data.parquet",
+          "schema_sha256": "40679b8ddbd8fb76d22b59c8a19fee24303096475c68cc98f6e8dc66566f840b",
+          "time_range_ns": [
+            1785917754998523000,
+            1785917784915205000
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754998523000,
+        "size_bytes": 29727
+      },
+      {
+        "name": "vehicle_data_flag",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/parsed/topics/vehicle_data_flag/data.parquet",
+        "type": "parsed.topic",
+        "end_ns": 1785917784968191561,
+        "format": "parquet",
+        "checksum": "1b0bf30a10e631ee5350e115e57c2fd0e8f4804a8d26d39bb1f648f01ec1569b",
+        "metadata": {
+          "topic": "/vehicle_data_flag",
+          "data_file": "data.parquet",
+          "frame_count": 2811,
+          "frequency_hz": 93.710195,
+          "message_type": "std_msgs.msg.Bool",
+          "primary_file": "data.parquet",
+          "schema_sha256": "9dd54e564a33c841abb90832b686098ecd2182d174e05cd4f1e513a359e463f0",
+          "time_range_ns": [
+            1785917754982126515,
+            1785917784968191561
+          ],
+          "payload_format": "json",
+          "storage_format": "parquet",
+          "row_group_count": 1,
+          "failed_frame_count": 0
+        },
+        "start_ns": 1785917754982126515,
+        "size_bytes": 90945
+      },
+      {
+        "name": "calibration",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/calibration",
+        "type": "clip.calib",
+        "end_ns": 1785917784978351067,
+        "format": "json",
+        "checksum": "68e593cd2e05dec3d7e694dd4789e47d04bde61b73beb8c94b0008e1e6804381",
+        "metadata": {
+          "calib_file": "calib.json",
+          "report_file": "report.json"
+        },
+        "start_ns": 1785917754978351067,
+        "size_bytes": 20265
+      },
+      {
+        "name": "annotation_10hz",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/aligned/annotation_10hz",
+        "type": "aligned.index",
+        "end_ns": 1785917784978351067,
+        "format": "json",
+        "checksum": "42bf9685cf56117f0cbbc47fe909c173ccdb5c8c001c62c7ae03db02c982f411",
+        "metadata": {
+          "index_csv": "index.csv",
+          "index_file": "index.json",
+          "frame_count": 300,
+          "profile_file": "profile.json"
+        },
+        "start_ns": 1785917754978351067,
+        "size_bytes": 1328514
+      },
+      {
+        "name": "label_10hz",
+        "path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/aligned/label_10hz",
+        "type": "aligned.index",
+        "end_ns": 1785917784978351067,
+        "format": "json",
+        "checksum": "27061c0982ea29dcda6a247b5afa085b7cd7d787b8bb726234addb717b33ff7d",
+        "metadata": {
+          "index_csv": "index.csv",
+          "index_file": "index.json",
+          "frame_count": 300,
+          "profile_file": "profile.json"
+        },
+        "start_ns": 1785917754978351067,
+        "size_bytes": 6627590
+      }
+    ],
+    "clip_path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/",
+    "frame_count": 300,
+    "topic_profile": "raw",
+    "cleanup_status": "cleaned",
+    "missing_topics": [
+      {
+        "found": 0,
+        "topic": "/data_interface/sensor/front_long_lidar_real/pointcloud",
+        "failed": 0,
+        "reason": "source_missing",
+        "exported": 0,
+        "required": false,
+        "output_name": "front_long_lidar_real"
+      },
+      {
+        "found": 0,
+        "topic": "/data_interface/sensor/front_short_lidar_real/pointcloud",
+        "failed": 0,
+        "reason": "source_missing",
+        "exported": 0,
+        "required": false,
+        "output_name": "front_short_lidar_real"
+      },
+      {
+        "found": 0,
+        "topic": "/data_interface/sensor/left_lidar_real/pointcloud",
+        "failed": 0,
+        "reason": "source_missing",
+        "exported": 0,
+        "required": false,
+        "output_name": "left_lidar_real"
+      },
+      {
+        "found": 0,
+        "topic": "/data_interface/sensor/leftfront_lidar_real/pointcloud",
+        "failed": 0,
+        "reason": "source_missing",
+        "exported": 0,
+        "required": false,
+        "output_name": "leftfront_lidar_real"
+      },
+      {
+        "found": 0,
+        "topic": "/data_interface/sensor/leftrear_lidar_real/pointcloud",
+        "failed": 0,
+        "reason": "source_missing",
+        "exported": 0,
+        "required": false,
+        "output_name": "leftrear_lidar_real"
+      },
+      {
+        "found": 0,
+        "topic": "/data_interface/sensor/right_lidar_real/pointcloud",
+        "failed": 0,
+        "reason": "source_missing",
+        "exported": 0,
+        "required": false,
+        "output_name": "right_lidar_real"
+      },
+      {
+        "found": 0,
+        "topic": "/data_interface/sensor/rightfront_lidar_real/pointcloud",
+        "failed": 0,
+        "reason": "source_missing",
+        "exported": 0,
+        "required": false,
+        "output_name": "rightfront_lidar_real"
+      },
+      {
+        "found": 0,
+        "topic": "/data_interface/sensor/rightrear_lidar_real/pointcloud",
+        "failed": 0,
+        "reason": "source_missing",
+        "exported": 0,
+        "required": false,
+        "output_name": "rightrear_lidar_real"
+      },
+      {
+        "found": 30,
+        "topic": "/v2v_comm_status",
+        "failed": 30,
+        "reason": "window_no_successful_frames",
+        "exported": 0,
+        "required": false,
+        "output_name": "v2v_comm_status"
+      }
+    ],
+    "output_summary": {
+      "file_count": 122,
+      "total_size_bytes": 4199484528
+    },
+    "quality_status": "ok",
+    "elapsed_seconds": 545.868,
+    "clip_manifest_url": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143/clip_manifest.json",
+    "alignment_profiles": {
+      "label_10hz": {
+        "status": "created",
+        "index_csv": "aligned/label_10hz/index.csv",
+        "frame_count": 300,
+        "relative_path": "aligned/label_10hz",
+        "anchor_rate_hz": 10,
+        "quality_status": "ok",
+        "main_sensor_topic": "/data_interface/sensor/front_long_lidar/pointcloud",
+        "target_grid_count": 300,
+        "unmatched_grid_count": 0,
+        "selected_anchor_count": 300,
+        "main_sensor_topic_candidates": [
+          "/data_interface/sensor/front_long_lidar_real/pointcloud",
+          "/data_interface/sensor/front_long_lidar/pointcloud"
+        ]
+      },
+      "annotation_10hz": {
+        "status": "created",
+        "index_csv": "aligned/annotation_10hz/index.csv",
+        "frame_count": 300,
+        "relative_path": "aligned/annotation_10hz",
+        "anchor_rate_hz": 10,
+        "quality_status": "ok",
+        "main_sensor_topic": "/data_interface/sensor/front_long_lidar/pointcloud",
+        "target_grid_count": 300,
+        "unmatched_grid_count": 0,
+        "selected_anchor_count": 300,
+        "main_sensor_topic_candidates": [
+          "/data_interface/sensor/front_long_lidar_real/pointcloud",
+          "/data_interface/sensor/front_long_lidar/pointcloud"
+        ]
+      }
+    },
+    "standardization_path": "bos://adc-data-process-prod/clips/l4/20260805/E2521_1454/clip_E2521_1454_20260805_20260805161554978_20260805161624978/clip_standardization/20260917152549143",
+    "standardization_status": "created",
+    "standardization_version": "20260917152549143",
+    "standardization_fingerprint": "75175acf2213bb197a2c1525fd19d38f044145c21179a1756b6a26e855ae13ad"
+  },
+  "error_message": null
+}

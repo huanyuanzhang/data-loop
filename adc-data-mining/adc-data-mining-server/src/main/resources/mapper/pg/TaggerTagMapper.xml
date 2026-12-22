@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.TaggerTagMapper">
+
+    <sql id="allColumns">
+        id, tagger_code, tag_code, tag_value, tag_value_type, remark, deleted, create_time, update_time
+    </sql>
+
+    <select id="selectByTaggerCode" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerTagDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_tag
+        WHERE tagger_code = #{taggerCode}
+          AND deleted = 0
+        ORDER BY tag_code, tag_value, id
+    </select>
+
+    <select id="selectAllActiveTagValues" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerTagDO">
+        SELECT DISTINCT tag_code AS "tagCode", tag_value AS "tagValue"
+        FROM tagger_tag
+        WHERE deleted = 0
+        ORDER BY tag_code, tag_value
+    </select>
+
+    <select id="selectById" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerTagDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_tag
+        WHERE id = #{id}
+    </select>
+
+    <!-- 唯一键查行：deleted 升序保证「有效行优先于历史逻辑删除行」，命中即返回。
+         uk_tagger_tag_active 只约束 deleted = 0，同一键最多一条有效行。 -->
+    <select id="selectByUk" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerTagDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_tag
+        WHERE tagger_code = #{taggerCode}
+          AND tag_code = #{tagCode}
+          AND tag_value = #{tagValue}
+        ORDER BY deleted, id DESC
+        LIMIT 1
+    </select>
+
+    <!-- 新增：ON CONFLICT DO NOTHING 兜住并发抢插（uk_tagger_tag_active 是部分唯一索引，
+         推断时必须带上 WHERE deleted = 0）。
+         ⚠️ 不用「捕获 DuplicateKeyException 后继续」的写法：PG 里语句一旦报错整个事务即进入
+         aborted 状态，后续语句全部失败，只能靠 ON CONFLICT 在语句层面消化冲突。
+         返回 1 = 本次插入，返回 0 = 已被其他事务抢先插入（调用方按跳过计数）。 -->
+    <insert id="insert" parameterType="com.deepway.adc.datamini.dal.dataobject.TaggerTagDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tagger_tag
+            (tagger_code, tag_code, tag_value, tag_value_type, remark, deleted)
+        VALUES
+            (#{taggerCode}, #{tagCode}, #{tagValue}, #{tagValueType}, #{remark}, 0)
+        ON CONFLICT (tagger_code, tag_code, tag_value) WHERE deleted = 0 DO NOTHING
+    </insert>
+
+    <!-- 复活历史逻辑删除行：显式 SET update_time = NOW()（PG 无 ON UPDATE CURRENT_TIMESTAMP） -->
+    <update id="reviveById">
+        UPDATE tagger_tag
+        SET deleted        = 0,
+            remark         = #{remark},
+            tag_value_type = #{tagValueType},
+            update_time    = NOW()
+        WHERE id = #{id}
+          AND deleted = 1
+    </update>
+
+    <update id="logicalDeleteById">
+        UPDATE tagger_tag
+        SET deleted     = 1,
+            update_time = NOW()
+        WHERE id = #{id}
+          AND deleted = 0
+    </update>
+
+    <update id="logicalDeleteByTag">
+        UPDATE tagger_tag
+        SET deleted     = 1,
+            update_time = NOW()
+        WHERE tagger_code = #{taggerCode}
+          AND tag_code = #{tagCode}
+          AND deleted = 0
+    </update>
+
+    <!-- 标签反查：tag_value 非 null 时叠加等值条件（空串即匹配 NUMBER / STRING 哨兵行）。
+         WHERE 保留 deleted = 0 以命中 idx_tagger_tag_code 部分索引。 -->
+    <select id="selectTaggerCodeCountsByTag" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerTagCountDO">
+        SELECT tagger_code AS "taggerCode",
+               COUNT(*)::int AS "tagCnt"
+        FROM tagger_tag
+        WHERE tag_code = #{tagCode}
+          AND deleted = 0
+        <if test="tagValue != null">
+            AND tag_value = #{tagValue}
+        </if>
+        GROUP BY tagger_code
+    </select>
+
+    <!-- 列表页「标签个数」批量聚合：一次 IN 查询替代逐 tagger 计数，避免 N+1。
+         入参 taggerCodes 由调用方保证非空。 -->
+    <select id="countGroupByTaggerCodes" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerTagCountDO">
+        SELECT tagger_code AS "taggerCode",
+               COUNT(*)::int AS "tagCnt"
+        FROM tagger_tag
+        WHERE deleted = 0
+          AND tagger_code IN
+        <foreach collection="taggerCodes" item="code" open="(" separator="," close=")">
+            #{code}
+        </foreach>
+        GROUP BY tagger_code
+    </select>
+
+</mapper>

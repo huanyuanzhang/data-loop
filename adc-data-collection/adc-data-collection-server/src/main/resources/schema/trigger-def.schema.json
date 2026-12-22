@@ -1,0 +1,90 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "title": "Trigger Definition",
+  "description": "单个触发器定义结构，用于创建/更新 trigger_def 入口校验，与车端协议 trigger 条目对齐",
+  "required": ["trigger_id", "type", "conditions", "data_collection"],
+  "properties": {
+    "conditions": { "$ref": "#/definitions/conditions" },
+    "data_collection": { "$ref": "#/definitions/data_collection" },
+    "upload_policy": { "$ref": "#/definitions/upload_policy" },
+    "priority": {
+      "enum": ["critical", "high", "medium", "low"],
+      "default": "medium"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "definitions": {
+    "conditions": { "$ref": "#/definitions/condition_group" },
+    "condition_group": {
+      "type": "object",
+      "required": ["op", "args"],
+      "properties": {
+        "op": { "enum": ["and", "or"] },
+        "args": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/condition_node" }
+        }
+      }
+    },
+    "condition_node": {
+      "oneOf": [
+        { "$ref": "#/definitions/condition_group" },
+        { "$ref": "#/definitions/condition_rule" }
+      ]
+    },
+    "condition_rule": {
+      "type": "object",
+      "required": ["source", "field", "operator", "value"],
+      "properties": {
+        "source": { "type": "string" },
+        "field": { "type": "string" },
+        "operator": {
+          "enum": [">", "<", ">=", "<=", "==", "!=", "in", "in_range", "changed_to"]
+        },
+        "value": {},
+        "duration_ms": { "type": "integer" }
+      }
+    },
+    "data_collection": {
+      "type": "object",
+      "properties": {
+        "pre_record_sec": { "type": "number" },
+        "post_record_sec": { "type": "number" },
+        "sensor_modules": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "topics": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "file_format": {
+          "type": "string",
+          "default": "bag"
+        },
+        "max_file_size_mb": { "type": "integer" },
+        "compression": {
+          "enum": ["none", "zstd", "snappy"]
+        }
+      }
+    },
+    "upload_policy": {
+      "type": "object",
+      "properties": {
+        "upload_mode": {
+          "enum": ["ask_cloud", "auto", "none"]
+        },
+        "allow_cellular": { "type": "boolean" },
+        "rate_limit_kbps": { "type": "integer" },
+        "forbidden_sensor_modules": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

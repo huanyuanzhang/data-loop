@@ -1,0 +1,473 @@
+/* 数据集查询表单（DatasetFilterCard）独立样式*/
+/**/
+/* 与 dataset-version.scss 中原本嵌套在 .ds-pgs-embed 下的 filter 样式等价，*/
+/* 但改为以 .ds-filter-card 为根作用域，并抽离为一套 --ds-filter-* CSS 变量，*/
+/* 使组件可被任意页面独立引入、可通过覆盖变量进行换肤。*/
+/**/
+/* 用法：在 script 中 side-effect 引入（import './dataset-filter.scss'）。*/
+
+.ds-filter-card {
+  /* ── 主题变量（外部可覆盖） ─────────────────────────────*/
+  --ds-filter-grid-cols: 3;
+
+  background: var(--app-color-bg-container);
+  border-radius: var(--app-radius);
+  box-shadow: none;
+  padding: var(--app-space-20) var(--app-space-20) 0;
+  margin-bottom: var(--app-space-10);
+
+  /* ── filter-row（采集时间行） ─────────────────────────*/
+  .ds-filter-row {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-16);
+    margin-bottom: var(--app-space-16);
+    flex-wrap: wrap;
+  }
+  .ds-filter-row-label {
+    font-size: var(--app-font-size);
+    color: var(--app-color-text-secondary);
+    flex-shrink: 0;
+    width: 72px;
+    text-align: right;
+  }
+  .ds-filter-row-content {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-8);
+    flex-wrap: wrap;
+  }
+
+  /* ── quick-btn ─────────────────────────────────────*/
+  .ds-quick-btn {
+    height: var(--app-control-height);
+    padding: 0 var(--app-space-12);
+    border: 1px solid var(--app-color-border);
+    border-radius: var(--app-radius);
+    background: var(--app-color-bg-container);
+    color: var(--app-color-text);
+    font-size: var(--app-font-size);
+    cursor: pointer;
+    font-family: var(--app-font-family);
+    transition: all 0.2s;
+
+    &:hover {
+      color: var(--app-color-primary);
+      border-color: var(--app-color-primary);
+    }
+    &.active {
+      background: var(--app-color-primary);
+      color: var(--app-color-white);
+      border-color: var(--app-color-primary);
+    }
+  }
+
+  .ds-clock-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--app-color-text-tertiary);
+    flex-shrink: 0;
+  }
+
+  /* ── date-range-wrap ────────────────────────────────*/
+  .ds-date-range-wrap {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-6);
+
+    input[type='date'] {
+      height: var(--app-control-height);
+      padding: 0 var(--app-space-12);
+      font-size: var(--app-font-size);
+      color: var(--app-color-text);
+      border: 1px solid var(--app-color-border);
+      border-radius: var(--app-radius);
+      background: var(--app-color-bg-container);
+      outline: none;
+      font-family: var(--app-font-family);
+      transition: border-color 0.2s;
+
+      &:focus {
+        border-color: var(--app-color-primary);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-color-primary) 12%, transparent);
+      }
+    }
+    .ds-sep {
+      color: var(--app-color-text-tertiary);
+      font-size: var(--app-font-size-sm);
+    }
+  }
+
+  /* ── filter-grid ────────────────────────────────────*/
+  .ds-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--ds-filter-grid-cols, 3), 1fr);
+    gap: var(--app-space-12) var(--app-space-20);
+    align-items: start;
+    margin-bottom: var(--app-space-16);
+  }
+  .ds-filter-item {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+
+    > label {
+      flex-shrink: 0;
+      width: 72px;
+      text-align: right;
+      font-size: var(--app-font-size);
+      color: var(--app-color-text-secondary);
+      margin-right: var(--app-space-8);
+    }
+    .ds-input,
+    .ds-select {
+      flex: 1;
+      min-width: 0;
+      height: var(--app-control-height);
+      border: 1px solid var(--app-color-border);
+      border-radius: var(--app-radius);
+      padding: 0 var(--app-space-10);
+      font-size: var(--app-font-size);
+      background: var(--app-color-bg-container);
+      color: var(--app-color-text);
+      font-family: var(--app-font-family);
+      outline: none;
+      transition: border-color 0.2s;
+
+      &::placeholder { color: var(--app-color-text-tertiary); }
+      &:focus {
+        border-color: var(--app-color-primary);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-color-primary) 12%, transparent);
+      }
+    }
+    .ds-select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: var(--app-space-24);
+      cursor: pointer;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path fill='%238a8f99' d='M6 8.5 1.5 4h9z'/></svg>");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+    }
+  }
+
+  /* ── proj-dd 标注项目多选下拉 ────────────────────────*/
+  .ds-proj-dd {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+  .ds-proj-dd-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--app-space-6);
+    height: 32px;
+    padding: 0 var(--app-space-10);
+    border: 1px solid var(--app-color-border-secondary);
+    border-radius: var(--app-radius);
+    background: var(--app-color-bg-container);
+    font-size: var(--app-font-size);
+    cursor: pointer;
+    transition: border-color 0.2s;
+
+    .ds-proj-dd-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--app-color-text-tertiary);
+      &.has-val { color: var(--app-color-text); }
+    }
+    .ds-proj-dd-caret {
+      flex-shrink: 0;
+      color: var(--app-color-text-quaternary);
+      font-size: var(--app-font-size-sm);
+    }
+    &:hover { border-color: var(--app-color-primary); }
+  }
+  .ds-proj-dd-panel {
+    display: none;
+    position: absolute;
+    top: 36px;
+    left: 0;
+    min-width: 180px;
+    background: var(--app-color-bg-container);
+    border: 1px solid var(--app-color-border-secondary);
+    border-radius: var(--app-radius);
+    box-shadow: none;
+    padding: var(--app-space-6);
+    z-index: 50;
+  }
+  .ds-proj-dd.open .ds-proj-dd-panel { display: block; }
+  .ds-proj-opt {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-8);
+    padding: var(--app-space-6) var(--app-space-8);
+    border-radius: var(--app-radius);
+    font-size: var(--app-font-size);
+    color: var(--app-color-text);
+    cursor: pointer;
+
+    &:hover { background: var(--app-color-bg-container); }
+    input[type='checkbox'] {
+      accent-color: var(--app-color-primary);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+  }
+
+  /* ── smart-search-area ──────────────────────────────*/
+  .ds-smart-search-area {
+    margin-top: var(--app-space-4);
+    margin-bottom: var(--app-space-12);
+  }
+  .ds-smart-tabs {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    border-bottom: 2px solid var(--app-color-border-secondary);
+    margin-bottom: var(--app-space-8);
+  }
+  .ds-smart-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-space-4);
+    height: 32px;
+    padding: 0 var(--app-space-16);
+    border: none;
+    background: transparent;
+    font-size: var(--app-font-size);
+    color: var(--app-color-text-secondary);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: calc(-1 * var(--app-space-2));
+    transition: all 0.2s;
+    white-space: nowrap;
+
+    &:hover { color: var(--app-color-primary); }
+    &.active {
+      color: var(--app-color-primary);
+      border-bottom-color: var(--app-color-primary);
+      font-weight: 500;
+    }
+    &.disabled {
+      color: var(--app-color-text-quaternary);
+      cursor: not-allowed;
+      &:hover { color: var(--app-color-text-quaternary); }
+    }
+    .ds-tab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 var(--app-space-4);
+      border-radius: var(--app-radius);
+      background: var(--app-color-primary);
+      color: var(--app-color-white);
+      font-size: var(--app-font-size-sm);
+      font-weight: 600;
+      line-height: 16px;
+
+      &:empty { display: none; }
+    }
+  }
+  .ds-smart-search-bar {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    min-height: 40px;
+    background: var(--app-color-bg-container);
+    border: 1.5px solid var(--app-color-primary);
+    border-radius: var(--app-radius);
+    box-shadow: var(--app-shadow-none);
+    overflow: hidden;
+  }
+  .ds-ssb-plus {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: var(--app-color-text-tertiary);
+    font-size: var(--app-font-size-xl);
+    cursor: pointer;
+    transition: all 0.2s;
+
+    &:hover {
+      color: var(--app-color-primary);
+      background: var(--app-color-primary-bg);
+    }
+  }
+  .ds-ssb-chips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--app-space-6);
+    flex: 1;
+    min-width: 0;
+    padding: var(--app-space-4) var(--app-space-10) var(--app-space-4) var(--app-space-2);
+  }
+  .ds-ssb-placeholder {
+    font-size: var(--app-font-size);
+    color: var(--app-color-text-tertiary);
+    user-select: none;
+  }
+  .ds-ssb-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-space-4);
+    height: 26px;
+    padding: 0 var(--app-space-8);
+    background: var(--app-color-primary-bg);
+    border: 1px solid var(--app-color-primary-border);
+    border-radius: var(--app-radius);
+    font-size: var(--app-font-size-sm);
+    color: var(--app-color-primary);
+    white-space: nowrap;
+
+    .ds-chip-rel {
+      flex-shrink: 0;
+      height: 20px;
+      padding: 0 var(--app-space-6);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: var(--app-font-size-sm);
+      font-weight: 600;
+      border-radius: var(--app-radius);
+      background: var(--app-color-primary-bg);
+      color: var(--app-color-primary);
+      border: 1px solid var(--app-color-primary-border);
+    }
+    .ds-chip-label { color: var(--app-color-text-secondary); }
+    .ds-chip-value { color: var(--app-color-primary); font-weight: 500; }
+    .ds-chip-remove {
+      border: none;
+      background: transparent;
+      padding: 0;
+      margin-left: var(--app-border-width);
+      font-size: var(--app-font-size);
+      line-height: 1;
+      color: var(--app-color-text-tertiary);
+      cursor: pointer;
+
+      &:hover { color: var(--app-color-error); }
+    }
+  }
+  .ds-ssb-add-form {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-6);
+    padding: var(--app-space-4) var(--app-space-8);
+    background: var(--app-color-bg-container);
+    border: 1px solid var(--app-color-primary);
+    border-radius: var(--app-radius);
+
+    select, input {
+      height: 26px;
+      border: 1px solid var(--app-color-border);
+      border-radius: var(--app-radius);
+      padding: 0 var(--app-space-8);
+      font-size: var(--app-font-size-sm);
+      font-family: var(--app-font-family);
+      outline: none;
+      background: var(--app-color-bg-container);
+      color: var(--app-color-text);
+
+      &:focus {
+        border-color: var(--app-color-primary);
+      }
+    }
+    select { padding-right: var(--app-space-24); cursor: pointer; }
+    .ds-ssb-add-ok,
+    .ds-ssb-add-cancel {
+      height: 24px;
+      padding: 0 var(--app-space-8);
+      border: 1px solid var(--app-color-border);
+      border-radius: var(--app-radius);
+      background: var(--app-color-bg-container);
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size-sm);
+      cursor: pointer;
+      font-family: var(--app-font-family);
+
+      &.primary {
+        background: var(--app-color-primary);
+        border-color: var(--app-color-primary);
+        color: var(--app-color-white);
+        &:hover {
+          background: var(--app-color-primary-active);
+          border-color: var(--app-color-primary-active);
+        }
+      }
+      &:hover { border-color: var(--app-color-primary); color: var(--app-color-primary); }
+    }
+  }
+
+  /* ── filter-actions ─────────────────────────────────*/
+  .ds-filter-actions {
+    display: flex;
+    gap: var(--app-space-8);
+    justify-content: flex-end;
+    padding-bottom: var(--app-space-16);
+  }
+
+  /* ── 按钮 ──────────────────────────────────────────*/
+  .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--app-space-4);
+    height: 32px;
+    padding: 0 var(--app-space-16);
+    border-radius: var(--app-radius);
+    border: 1px solid transparent;
+    background: var(--app-color-bg-container);
+    color: var(--app-color-text);
+    font-size: var(--app-font-size);
+    line-height: 1;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    user-select: none;
+    font-family: var(--app-font-family);
+
+    &:hover:not(:disabled) {
+      color: var(--app-color-primary);
+      border-color: var(--app-color-primary);
+    }
+    &.default {
+      background: var(--app-color-bg-container);
+      color: var(--app-color-text);
+      border-color: var(--app-color-border);
+    }
+    &.primary {
+      background: var(--app-color-primary);
+      border-color: var(--app-color-primary);
+      color: var(--app-color-white);
+      &:hover:not(:disabled) {
+        background: var(--app-color-primary-active);
+        border-color: var(--app-color-primary-active);
+        color: var(--app-color-white);
+      }
+    }
+    &.small {
+      height: 26px;
+      padding: 0 var(--app-space-10);
+      font-size: var(--app-font-size-sm);
+    }
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+  }
+}

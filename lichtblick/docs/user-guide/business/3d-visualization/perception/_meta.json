@@ -1,0 +1,5 @@
+[
+  { "type": "dir", "name": "em", "label": "/perception/em", "order": 1 },
+  { "type": "dir", "name": "inner", "label": "/perception/em/inner", "order": 2 },
+  { "type": "dir", "name": "nn", "label": "/perception/nn", "order": 3 }
+]

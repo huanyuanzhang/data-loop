@@ -1,0 +1,2154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>标签筛选 · 条件组模式原型</title>
+<style>
+  :root{
+    --primary:#165dff;
+    --primary-hover:#4080ff;
+    --primary-light:#e8f3ff;
+    --primary-border:#bedaff;
+    --primary-soft:#f2f7ff;
+    --text:#1d2129;
+    --text-2:#4e5969;
+    --text-3:#86909c;
+    --border:#e5e6eb;
+    --border-2:#f2f3f5;
+    --bg:#f7f8fa;
+    --orange:#d46b08;
+    --orange-bg:#fff7e6;
+    --orange-border:#ffd591;
+    --red:#f53f3f;
+    --red-bg:#fff1f0;
+    --red-border:#fbaca3;
+    --green:#00b42a;
+    --radius:4px;
+    --radius-lg:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  [hidden]{display:none !important}
+  body{
+    min-height:100vh;
+    color:var(--text);
+    background:linear-gradient(180deg,#eef4ff 0,#f6f8fb 300px,#f6f8fb 100%);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:14px;
+    line-height:22px;
+  }
+  button{font-family:inherit;font-size:13px;line-height:20px;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  button:disabled{cursor:not-allowed;opacity:.45}
+  input,select{font-family:inherit;font-size:13px;color:var(--text)}
+  input[type="checkbox"]{accent-color:var(--primary)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .muted{color:var(--text-3)}
+
+  /* 页面与模拟弹窗 */
+  .page{width:100%;max-width:1256px;margin:0 auto;padding:24px 24px 64px}
+  .modal{
+    display:flex;flex-direction:column;
+    background:#fff;border:1px solid rgba(22,93,255,.10);
+    border-radius:var(--radius-lg);
+    box-shadow:0 24px 64px rgba(22,93,255,.10),0 2px 10px rgba(29,33,41,.05);
+    overflow:hidden;
+  }
+  .modal-head{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 20px;border-bottom:1px solid var(--border-2);flex:none}
+  .modal-title{display:flex;align-items:center;gap:8px;margin:0;font-size:16px;line-height:24px;font-weight:600}
+  .modal-title::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--primary)}
+  .icon-close{width:28px;height:28px;border-radius:var(--radius);color:var(--text-3);font-size:20px;line-height:26px;text-align:center}
+  .icon-close:hover{background:var(--bg);color:var(--text)}
+  .tabs{display:flex;gap:28px;padding:0 20px;border-bottom:1px solid var(--border);flex:none}
+  .tab{position:relative;height:42px;padding:0 2px;font-size:14px;color:var(--text-2)}
+  .tab:hover{color:var(--primary)}
+  .tab.active{color:var(--primary);font-weight:600}
+  .tab.active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px 2px 0 0;background:var(--primary)}
+  .hint{padding:10px 20px;border-bottom:1px solid #edf2ff;background:#f7f9ff;color:var(--text-2);font-size:13px;line-height:20px;flex:none}
+  .hint strong{color:var(--primary);font-weight:600;margin:0 2px}
+  .modal-body{height:clamp(460px,64vh,680px);padding:16px 20px;min-height:0;overflow:hidden;flex:none}
+  .condition-view{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;height:100%;min-height:0}
+
+  /* 左侧标签树 */
+  .left-panel{display:flex;flex-direction:column;min-height:0;overflow:hidden;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
+  .tree-search{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border-2);flex:none}
+  .search-icon{flex:none;color:var(--text-3)}
+  .tree-search input{width:100%;height:30px;border:0;outline:none;background:transparent;font-size:13px}
+  .tree-search input::placeholder{color:#a9aeb8}
+  .search-clear{flex:none;width:22px;height:22px;border-radius:50%;color:var(--text-3)}
+  .search-clear:hover{background:var(--bg);color:var(--text)}
+  .tree-scroll{flex:1;min-height:0;overflow:auto;padding:6px 6px 12px}
+  .tree-node{min-width:0}
+  .tree-row{display:flex;align-items:center;gap:5px;width:100%;min-height:30px;padding:2px 6px 2px var(--indent,8px);border-radius:var(--radius);text-align:left;color:var(--text-2)}
+  .tree-row:hover{background:var(--primary-soft)}
+  .tree-row[aria-expanded="true"]{color:var(--text)}
+  .caret{flex:none;width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;border-left:5px solid #a9aeb8;transition:transform .12s ease}
+  .caret.open{transform:rotate(90deg)}
+  .caret.placeholder{border:0;width:9px}
+  .node-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:3px;font-size:11px;line-height:16px}
+  .folder{background:#e8f3ff;color:var(--primary)}
+  .folder::before{content:"▦"}
+  .tag-icon{background:#f2f3f5;color:var(--text-2)}
+  .tag-icon::before{content:"#"}
+  .num-icon{background:#e8ffea;color:#009a29}
+  .num-icon::before{content:"N"}
+  .node-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+  .node-code{margin-left:2px;color:var(--text-3);font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+  .type-badge{flex:none;height:16px;padding:0 4px;border-radius:3px;background:#f2f3f5;color:var(--text-3);font-size:10px;line-height:16px;font-weight:500;letter-spacing:.02em}
+  .type-badge.NUMBER{background:#e8ffea;color:#009a29}
+  .count-badge{flex:none;margin-left:auto;height:18px;padding:0 6px;border-radius:9px;background:var(--primary-light);color:var(--primary);font-size:11px;line-height:18px;white-space:nowrap}
+  .tree-children{min-width:0}
+  .tree-values{display:grid;grid-template-columns:1fr 1fr;gap:0 4px;padding:0 4px 2px 0}
+  .tree-value{display:flex;align-items:center;gap:5px;min-height:26px;padding:1px 4px 1px var(--indent,52px);border-radius:3px;color:var(--text-2);font-size:13px;cursor:pointer}
+  .tree-value:hover{background:var(--primary-soft)}
+  .tree-value input,.tree-row input[type="checkbox"]{flex:none;width:14px;height:14px;margin:0;cursor:pointer}
+  .tree-value span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tree-empty{padding:36px 12px;text-align:center;color:var(--text-3);font-size:13px}
+  .tree-empty .empty-line{display:block;margin-top:4px;color:#a9aeb8;font-size:12px}
+  .tree-check-label{min-height:30px}
+
+  /* 右侧条件区 */
+  .right-panel{display:flex;flex-direction:column;min-width:0;min-height:0}
+  .right-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;flex:none;margin-bottom:10px}
+  .right-title{font-size:14px;font-weight:600}
+  .right-sub{margin-left:8px;color:var(--text-3);font-size:12px;font-weight:400}
+  .active-path{margin-left:10px;padding:1px 6px;border-radius:9px;background:#f7f9ff;color:var(--primary);font-size:11px;font-weight:400;white-space:nowrap}
+  .right-tools{display:flex;align-items:center;gap:8px}
+  .selection-tip{color:var(--text-3);font-size:12px}
+  .btn-tool{height:28px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;font-size:12px;color:var(--text-2)}
+  .btn-tool:hover{border-color:var(--primary-border);color:var(--primary);background:var(--primary-soft)}
+  .btn-tool:disabled{background:var(--bg)}
+  .group-scroll{flex:1;min-height:0;overflow:auto;padding:1px 4px 8px 1px}
+  .alert{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;margin-bottom:12px;border:1px solid var(--red-border);border-radius:var(--radius);background:var(--red-bg);color:#a8071a;font-size:13px}
+  .alert-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-top:1px;border-radius:50%;background:var(--red);color:#fff;font-size:12px;font-weight:600;line-height:18px}
+  .alert-body{min-width:0;flex:1}
+  .alert-body strong{display:block;font-weight:600;line-height:20px}
+  .alert-body ul{margin:2px 0 0;padding-left:16px;line-height:19px;color:#cb2634}
+  .alert-action{flex:none;align-self:center;height:26px;padding:0 9px;border:1px solid var(--red-border);border-radius:var(--radius);background:#fff;color:#cb2634;font-size:12px;white-space:nowrap}
+  .alert-action:hover{background:#ffece8}
+
+  .group-card{position:relative;margin-bottom:12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;transition:border-color .15s ease,box-shadow .15s ease}
+  .group-card:hover{border-color:var(--primary-border)}
+  .group-card.active{border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,93,255,.08)}
+  .group-card.has-error{border-color:var(--red);background:#fffafa}
+  .group-card.has-error.active{box-shadow:0 0 0 2px rgba(245,63,63,.10)}
+  .group-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:26px;margin-bottom:8px}
+  .group-name{font-size:14px;line-height:20px;font-weight:600;white-space:nowrap}
+  .active-badge{height:18px;padding:0 6px;border-radius:9px;background:var(--primary-light);color:var(--primary);font-size:11px;line-height:18px;white-space:nowrap}
+  .group-meta{color:var(--text-3);font-size:12px;white-space:nowrap}
+  .mixed-badge{height:18px;padding:0 6px;border:1px solid var(--red-border);border-radius:9px;color:var(--red);font-size:11px;line-height:16px;background:#fff}
+  .group-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+  .seg-label{color:var(--text-3);font-size:11px;white-space:nowrap}
+  .seg{display:inline-flex;padding:2px;border-radius:var(--radius);background:var(--bg)}
+  .seg button{height:22px;min-width:28px;padding:0 7px;border-radius:3px;font-size:12px;color:var(--text-2)}
+  .seg button:hover{color:var(--primary)}
+  .seg button.on{background:#fff;color:var(--primary);font-weight:600;box-shadow:0 1px 2px rgba(29,33,41,.10)}
+  .seg.join button.on{color:var(--orange)}
+  .link-btn{height:24px;padding:0 5px;border-radius:3px;color:var(--text-2);font-size:12px;white-space:nowrap}
+  .link-btn:hover{background:var(--primary-soft);color:var(--primary)}
+  .link-btn.danger:hover{background:var(--red-bg);color:var(--red)}
+  .link-btn.demo{color:var(--text-3);border:1px dashed var(--border)}
+  .link-btn.demo:hover{color:var(--orange);border-color:var(--orange-border);background:var(--orange-bg)}
+  .link-btn:disabled{pointer-events:none}
+  .group-body{min-height:36px}
+  .chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 0 4px}
+  .empty-group{padding:18px 12px;border:1px dashed #c9cdd4;border-radius:var(--radius);background:#fafbfc;text-align:center;color:var(--text-3);font-size:13px}
+  .group-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+  .add-cond{height:24px;padding:0 6px;border-radius:3px;color:var(--text-3);font-size:12px}
+  .add-cond:hover{background:var(--primary-soft);color:var(--primary)}
+  .group-tip{color:#a9aeb8;font-size:11px}
+
+  /* chips */
+  .chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;height:28px;padding:0 5px 0 8px;border:1px solid transparent;border-radius:999px;font-size:13px;line-height:20px;vertical-align:middle;white-space:nowrap}
+  .chip-cond{background:var(--primary-light);border-color:var(--primary-border);color:var(--text)}
+  .chip-cond:hover{border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,93,255,.08);cursor:pointer}
+  .chip-cond.selected{box-shadow:0 0 0 2px rgba(22,93,255,.28)}
+  .chip-cond.has-error{border-color:var(--red);background:var(--red-bg)}
+  .chip-cond.has-error:hover{border-color:var(--red);box-shadow:0 0 0 2px rgba(245,63,63,.12)}
+  .cond-tag{color:var(--primary);font-size:12px}
+  .cond-op{color:var(--text-2);font-size:11px;font-weight:600;letter-spacing:.01em}
+  .cond-val{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+  .chip-sel{flex:none;display:inline-flex;align-items:center;justify-content:center;width:9px;height:9px;padding:0;border:1px solid #c9cdd4;border-radius:50%;background:#fff;color:transparent;font-size:0;line-height:9px}
+  .chip-sel:hover{border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,93,255,.12)}
+  .chip-sel.on{border-color:var(--primary);background:var(--primary);color:transparent;box-shadow:0 0 0 2px rgba(22,93,255,.16)}
+  .chip-x{flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;padding:0;border-radius:50%;color:var(--text-3);font-size:14px;line-height:16px}
+  .chip-x:hover{background:rgba(245,63,63,.12);color:var(--red)}
+  .chip-rel{height:22px;padding:0 8px;border-color:var(--orange-border);border-radius:999px;background:var(--orange-bg);color:var(--orange);font-size:12px;font-weight:600;line-height:20px}
+  .chip-rel.rel-warn{border-color:var(--red);color:var(--red);background:#fff1f0}
+  .chip-paren{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border-color:var(--border);border-radius:50%;background:#f2f3f5;color:var(--text-2);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;line-height:22px}
+  .chip-paren:hover{border-color:#c9cdd4;background:#e5e6eb}
+  .chip-paren.pair-active{border-color:var(--primary);background:var(--primary);color:#fff;box-shadow:0 0 0 3px rgba(22,93,255,.15)}
+  .chip.flash{animation:chipFlash .8s ease}
+  @keyframes chipFlash{0%{box-shadow:0 0 0 3px rgba(22,93,255,.35)}100%{box-shadow:0 0 0 0 rgba(22,93,255,0)}}
+
+  .group-join{display:flex;align-items:center;gap:8px;margin:-2px 0 10px;color:var(--text-3);font-size:11px}
+  .group-join::before{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#e5e6eb)}
+  .group-join::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#e5e6eb,transparent)}
+  .join-hint{white-space:nowrap}
+  .add-group-row{display:flex;align-items:center;gap:10px;padding:2px 0 8px}
+  .btn-dashed{height:32px;padding:0 14px;border:1px dashed #c9cdd4;border-radius:var(--radius);background:#fff;color:var(--text-2);font-size:13px}
+  .btn-dashed:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-soft)}
+  .btn-dashed:disabled{background:var(--bg)}
+
+  /* 底部 */
+  .modal-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-top:1px solid var(--border);background:#fff;flex:none}
+  .foot-right{display:flex;align-items:center;gap:12px}
+  .foot-status{color:var(--text-3);font-size:12px}
+  .foot-status.error{color:var(--red)}
+  .btn{height:32px;padding:0 14px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;color:var(--text-2);font-size:14px;white-space:nowrap;transition:background .15s ease,border-color .15s ease,color .15s ease}
+  .btn:hover{border-color:var(--primary-border);color:var(--primary);background:var(--primary-soft)}
+  .btn-primary{border-color:var(--primary);background:var(--primary);color:#fff}
+  .btn-primary:hover{border-color:var(--primary-hover);background:var(--primary-hover);color:#fff}
+  .btn-primary:disabled{border-color:#bedaff;background:#bedaff;color:#fff;opacity:1}
+  .btn-sm{height:28px;padding:0 10px;font-size:12px}
+
+  /* 旧表格占位 */
+  .legacy-view{display:flex;align-items:center;justify-content:center;height:100%;border:1px dashed #c9cdd4;border-radius:var(--radius-lg);background:linear-gradient(180deg,#fbfdff,#fff)}
+  .legacy-placeholder{max-width:460px;padding:24px;text-align:center}
+  .ph-icon{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;margin-bottom:12px;border-radius:14px;background:var(--primary-light);color:var(--primary);font-size:24px}
+  .legacy-placeholder h2{margin:0 0 6px;font-size:16px;line-height:24px;font-weight:600}
+  .legacy-placeholder .ph-main{margin:0 0 6px;color:var(--primary);font-size:14px;font-weight:600}
+  .legacy-placeholder p{margin:0;color:var(--text-3);font-size:13px;line-height:20px}
+  .legacy-placeholder .btn{margin-top:16px}
+
+  /* 应用结果 */
+  .outputs{width:100%;margin:24px auto 0}
+  .outputs-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .outputs-head h2{margin:0;font-size:16px;line-height:24px;font-weight:600}
+  .outputs-sub{color:var(--text-3);font-size:12px}
+  .output-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .output-card{min-width:0;background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:0 2px 8px rgba(29,33,41,.04);overflow:hidden}
+  .output-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border-2)}
+  .output-card h3{margin:0;font-size:13px;line-height:18px;font-weight:600}
+  .output-sub{display:block;margin-top:2px;color:var(--text-3);font-size:11px;line-height:16px}
+  .output-copy{flex:none;height:24px;padding:0 8px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;color:var(--text-2);font-size:11px;white-space:nowrap}
+  .output-copy:hover{border-color:var(--primary-border);color:var(--primary);background:var(--primary-soft)}
+  .output-pre{margin:0;padding:12px 14px;max-height:380px;overflow:auto;background:#fbfcfe;color:#24292f;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.65;white-space:pre;tab-size:2}
+  .output-error{color:#a8071a;background:#fff7f6}
+  .output-warning{padding:8px 14px;border-bottom:1px solid #fff1e0;background:#fffaf0;color:var(--orange);font-size:11px;line-height:17px}
+  .output-placeholder{margin:24px auto 0;padding:22px;border:1px dashed #c9cdd4;border-radius:var(--radius-lg);background:rgba(255,255,255,.72);text-align:center;color:var(--text-3);font-size:13px}
+  .output-placeholder strong{color:var(--text-2);font-weight:600}
+
+  /* 浮层 */
+  #popover-layer{position:fixed;inset:0;z-index:9000;pointer-events:none}
+  .pop{position:fixed;pointer-events:auto;width:390px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:0 16px 48px rgba(29,33,41,.18);visibility:hidden}
+  .pop.ready{visibility:visible}
+  .pop-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border-2)}
+  .pop-title{font-size:13px;line-height:20px;font-weight:600}
+  .pop-title span{margin-left:6px;color:var(--text-3);font-weight:400;font-size:11px}
+  .pop-body{display:flex;flex-direction:column;gap:10px;padding:12px 14px}
+  .pop-row{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:start}
+  .pop-label{color:var(--text-3);font-size:12px;line-height:30px}
+  .readonly-field{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:30px;font-size:13px}
+  .readonly-field .mono{color:var(--text-3);font-size:11px}
+  .input,.select{width:100%;height:32px;padding:0 8px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;outline:none}
+  .input:focus,.select:focus{border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,93,255,.10)}
+  .input.has-error,.select.has-error{border-color:var(--red);box-shadow:0 0 0 2px rgba(245,63,63,.10)}
+  .field-error{margin-left:68px;color:var(--red);font-size:12px;line-height:18px}
+  .pop-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-top:1px solid var(--border-2);background:#fbfcfe}
+  .pop-tip{color:var(--text-3);font-size:11px}
+  .value-tags{display:flex;flex-wrap:wrap;gap:4px;min-height:24px;margin-bottom:6px}
+  .value-tag{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 3px 0 7px;border:1px solid var(--primary-border);border-radius:var(--radius);background:var(--primary-light);color:var(--primary);font-size:12px;line-height:22px}
+  .value-tag button{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;color:var(--primary);font-size:13px;line-height:16px}
+  .value-tag button:hover{background:rgba(22,93,255,.14)}
+  .empty-values{color:var(--text-3);font-size:12px;line-height:24px}
+  .range-row{display:flex;align-items:center;gap:6px}
+  .range-row .input{width:104px}
+  .range-sep{color:var(--text-3);font-size:12px}
+  .unit{color:var(--text-3);font-size:11px;white-space:nowrap}
+  .range-preview{margin-top:4px;color:var(--text-3);font-size:11px;line-height:17px}
+  .checkline{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;color:var(--text-2);font-size:12px}
+  .checkline label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+  .checkline input{width:13px;height:13px;margin:0}
+  .menu-list{display:flex;flex-direction:column;padding:6px}
+  .menu-item{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:var(--radius);text-align:left;color:var(--text-2);font-size:13px}
+  .menu-item:hover{background:var(--primary-soft);color:var(--primary)}
+  .menu-item.danger:hover{background:var(--red-bg);color:var(--red)}
+  .bracket-pop{width:190px}
+
+  /* toast */
+  #toast-layer{position:fixed;left:50%;bottom:36px;z-index:10000;display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateX(-50%);pointer-events:none}
+  .toast{max-width:min(600px,90vw);padding:8px 14px;border-radius:var(--radius);background:#1d2129;color:#fff;font-size:13px;line-height:20px;box-shadow:0 8px 24px rgba(29,33,41,.22);animation:toastIn .18s ease}
+  .toast.success{background:#0e8a2e}
+  .toast.error{background:var(--red)}
+  .toast.info{background:#1d2129}
+  @keyframes toastIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+  @media (max-height:860px){
+    .modal-body{height:56vh}
+  }
+  @media (max-width:1080px){
+    .group-actions{margin-left:0}
+    .group-head{gap:6px}
+  }
+  @media (max-width:960px){
+    .page{padding:0}
+    .modal{border-radius:0;border-left:0;border-right:0;min-height:100vh}
+    .modal-body{height:auto;overflow:visible}
+    .condition-view{grid-template-columns:1fr;height:auto}
+    .left-panel{height:260px}
+    .right-panel{min-height:420px}
+    .group-scroll{overflow:visible}
+    .output-grid{grid-template-columns:1fr}
+    .outputs{padding:0 16px}
+    .modal-foot{padding:10px 16px;gap:10px}
+    .foot-status{display:none}
+    .foot-right{flex:1;justify-content:flex-end}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h1 class="modal-title" id="modalTitle">标签筛选</h1>
+      <button type="button" class="icon-close" data-action="close-modal" title="关闭" aria-label="关闭">×</button>
+    </div>
+    <div class="tabs" role="tablist" aria-label="标签筛选模式">
+      <button type="button" class="tab" role="tab" id="tab-tree" data-action="set-tab" data-tab="tree" aria-selected="false">标签树模式</button>
+      <button type="button" class="tab active" role="tab" id="tab-condition" data-action="set-tab" data-tab="condition" aria-selected="true">条件组模式</button>
+    </div>
+    <div class="hint"><strong>且</strong>：条件组内及组间同时满足所选标签条件；<strong>或</strong>：条件组之间满足任意一组即可查询</div>
+    <div class="modal-body">
+      <div class="condition-view" id="condition-view">
+        <aside class="left-panel">
+          <div class="tree-search">
+            <svg class="search-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M7 2a5 5 0 1 0 3.08 8.94l3 3 1.42-1.42-3-3A5 5 0 0 0 7 2Zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z" fill="currentColor"/></svg>
+            <input id="treeSearch" type="text" placeholder="搜索目录 / 标签键 / 标签值" autocomplete="off" aria-label="搜索目录、标签键或标签值">
+            <button type="button" class="search-clear" id="searchClear" data-action="clear-search" hidden title="清空搜索">×</button>
+          </div>
+          <div class="tree-scroll" id="tree"></div>
+        </aside>
+        <main class="right-panel" id="right"></main>
+      </div>
+      <div class="legacy-view" id="legacy-view" hidden>
+        <div class="legacy-placeholder">
+          <div class="ph-icon" aria-hidden="true">▤</div>
+          <h2>标签树模式</h2>
+          <p class="ph-main">旧表格形态（保持不变）</p>
+          <p>本次评审只改造「条件组模式」：旧版标签树表格的字段、分页、提交行为均保持原样，不在此原型中重绘。</p>
+          <button type="button" class="btn" data-action="set-tab" data-tab="condition">返回条件组模式</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot" id="modal-foot">
+      <button type="button" class="btn" data-action="clear-all">清除</button>
+      <div class="foot-right">
+        <span class="foot-status" id="foot-status">应用后可在页面下方查看 AST 与两份编译结果</span>
+        <button type="button" class="btn btn-primary" id="applyBtn" data-action="apply">应用</button>
+      </div>
+    </div>
+  </div>
+  <section class="outputs" id="outputs" aria-live="polite"></section>
+</div>
+<div id="popover-layer"></div>
+<div id="toast-layer" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+ * 架构说明：
+ * 1) 单文件原型，mock 树 + 单一 state，所有界面由 render() 数据驱动重绘。
+ * 2) 纯函数 normalize / compileNested / compileLegacyFlat / validate / toChips 只读 AST。
+ * 3) AST 为 TagFilterExpressionV1 → TagGroupNode / TagConditionNode，括号由组嵌套生成。
+ * 4) 事件委托只修改 state.ast，不把 DOM 文本当作状态；编译与校验不读 DOM。
+ * 5) nested 保留 children；legacy-flat 降级为“单层 AND 组 + 组间 joiner”。
+ * ============================================================ */
+
+/* ---------------- 基础工具 ---------------- */
+const ESC_MAP = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
+function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, c => ESC_MAP[c]); }
+function clone(v){ return v == null ? v : JSON.parse(JSON.stringify(v)); }
+let idSeq = 0;
+function uid(prefix){ idSeq += 1; return prefix + '-' + Date.now().toString(36) + '-' + idSeq; }
+function isCondition(n){ return n && n.type === 'condition'; }
+function isGroup(n){ return n && n.type === 'group'; }
+function labelOfOp(op){ return op === 'AND' ? '且' : '或'; }
+function oppositeOp(op){ return op === 'AND' ? 'OR' : 'AND'; }
+function arrayify(v){ return Array.isArray(v) ? v : (v == null || v === '' ? [] : [v]); }
+function canonValue(v){
+  if (Array.isArray(v)) return '[' + v.map(canonValue).sort().join(',') + ']';
+  if (v && typeof v === 'object') {
+    return JSON.stringify({ min: v.min, max: v.max, minInclusive: !!v.minInclusive, maxInclusive: !!v.maxInclusive });
+  }
+  return JSON.stringify(v == null ? null : v);
+}
+function conditionSignature(c){ return c.tagPath + '|' + c.operator + '|' + canonValue(c.value); }
+function operatorSymbol(c){
+  switch (c.operator) {
+    case 'EQ': return c.tagType === 'NUMBER' ? '=' : '';
+    case 'NE': return '≠';
+    case 'IN': return 'in';
+    case 'NOT_IN': return 'not in';
+    case 'GT': return '>';
+    case 'GTE': return '≥';
+    case 'LT': return '<';
+    case 'LTE': return '≤';
+    case 'BETWEEN': return 'between';
+    case 'NOT_BETWEEN': return 'not between';
+    default: return c.operator;
+  }
+}
+function operatorText(op){
+  const map = {
+    EQ:'= 等于', NE:'≠ 不等于', IN:'in 属于（多值）', NOT_IN:'not in 不属于（多值）',
+    GT:'> 大于', GTE:'>= 大于等于', LT:'< 小于', LTE:'<= 小于等于',
+    BETWEEN:'between 区间', NOT_BETWEEN:'not between 不在区间'
+  };
+  return map[op] || op;
+}
+function valueText(c, full){
+  const v = c.value;
+  if (c.operator === 'BETWEEN' || c.operator === 'NOT_BETWEEN') {
+    if (!v || typeof v !== 'object') return '未设置区间';
+    const left = v.minInclusive ? '≤' : '<';
+    const right = v.maxInclusive ? '≤' : '<';
+    return (full ? (v.minInclusive ? '[' : '(') : '') + (v.min == null ? '?' : v.min) + ' ' + left + ' x ' + right + ' ' + (v.max == null ? '?' : v.max) + (full ? (v.maxInclusive ? ']' : ')') : '');
+  }
+  if (Array.isArray(v)) {
+    if (!v.length) return '未选择值';
+    return full ? v.join('、') : v.join(' / ');
+  }
+  if (v == null || v === '') return c.tagType === 'NUMBER' ? '请输入数值' : '请选择值';
+  return String(v);
+}
+
+/* ---------------- mock 标签树 ---------------- */
+function cat(id, name, code, children){ return { type:'category', id, name, code, children }; }
+function tag(id, name, field, tagType, values, extra){
+  return Object.assign({ type:'tag', id, name, field, tagType, values: values || [] }, extra || {});
+}
+const TREE = cat('root', '基础道路网', 'cate_root', [
+  cat('cat-road-base', '道路基础属性', 'cate_road_base', [
+    tag('tag-road-element', '道路要素', 'road_element', 'ENUM', ['城市道路','高速公路','匝道','隧道','停车场','十字路口']),
+    tag('tag-road-level', '道路等级', 'road_level', 'ENUM', ['主干道','次干道','支路']),
+    tag('tag-road-surface', '路面状态', 'road_surface', 'ENUM', ['干燥','潮湿','积水','积雪'])
+  ]),
+  cat('cat-road-type', '道路类型', 'cate_road_type', [
+    tag('tag-road-type', '道路类型', 'road_type', 'ENUM', ['直行','左转','右转','掉头','合流','分流'])
+  ]),
+  cat('cat-road-surface-kind', '道路表面', 'cate_road_surface_kind', [
+    tag('tag-surface-kind', '道路表面', 'surface_kind', 'ENUM', ['沥青','水泥','土路','砂石'])
+  ]),
+  cat('cat-road-side', '路侧结构', 'cate_road_side', [
+    tag('tag-road-side', '路侧结构', 'road_side', 'ENUM', ['护栏','隔离带','路缘石'])
+  ]),
+  cat('cat-road-temp', '临时道路变更', 'cate_road_temp', [
+    tag('tag-road-temp', '临时道路变更', 'road_temp', 'ENUM', ['施工','封闭','改道'])
+  ]),
+  cat('cat-road-number', '数值型标签', 'cate_road_number', [
+    tag('tag-lane-count', '车道数', 'lane_count', 'NUMBER', [], { unit:'条', min:1, step:1 }),
+    tag('tag-speed-limit', '限速', 'speed_limit', 'NUMBER', [], { unit:'km/h', min:0, step:1 }),
+    tag('tag-confidence', '置信度', 'confidence', 'NUMBER', [], { unit:'', min:0, max:1, step:0.01 })
+  ])
+]);
+
+const TAG_INDEX = new Map();
+function hydrateTree(node, parentCat){
+  if (node.type === 'category') {
+    node.code = node.code || ('cate_' + node.id);
+    node.children.forEach(c => hydrateTree(c, node));
+    return;
+  }
+  node.categoryCode = parentCat ? parentCat.code : 'cate_root';
+  node.categoryName = parentCat ? parentCat.name : '基础道路网';
+  node.tagPath = node.categoryCode + '.' + node.field;
+  TAG_INDEX.set(node.id, node);
+  TAG_INDEX.set(node.tagPath, node);
+}
+hydrateTree(TREE, null);
+
+/* ---------------- 初始 AST：参考图的 1 组 · 9 个条件 ---------------- */
+function makeCondition(tagId, value, id){
+  const t = TAG_INDEX.get(tagId);
+  return {
+    type:'condition', id, categoryCode:t.categoryCode, categoryName:t.categoryName,
+    tagPath:t.tagPath, field:t.field, fieldName:t.name, tagType:t.tagType,
+    operator:'EQ', value, source:'TREE'
+  };
+}
+function createInitialAst(){
+  return {
+    version:1,
+    groups:[{
+      type:'group', id:'g-root', op:'AND', children:[
+        { type:'group', id:'g-left', op:'AND', children:[
+          { type:'group', id:'g-element', op:'OR', children:[
+            makeCondition('tag-road-element','城市道路','c1'),
+            makeCondition('tag-road-element','高速公路','c2'),
+            makeCondition('tag-road-element','匝道','c3')
+          ]},
+          { type:'group', id:'g-level', op:'OR', children:[
+            makeCondition('tag-road-level','主干道','c4'),
+            makeCondition('tag-road-level','次干道','c5')
+          ]}
+        ]},
+        { type:'group', id:'g-surface', op:'OR', children:[
+          makeCondition('tag-road-surface','干燥','c6'),
+          makeCondition('tag-road-surface','潮湿','c7'),
+          makeCondition('tag-road-surface','积水','c8'),
+          makeCondition('tag-road-surface','积雪','c9')
+        ]}
+      ]
+    }]
+  };
+}
+
+/* ---------------- 单一状态 ---------------- */
+const state = {
+  ast: createInitialAst(),
+  activeGroupId: 'g-root',
+  selectedNodeIds: new Set(),          // 树叶子勾选：ENUM 为 tagId::value，NUMBER 为 tagId
+  selectedChipIds: new Set(),          // 用于「加括号」的条件多选
+  expandedIds: new Set(['root','cat-road-base','tag-road-element','cat-road-number']),
+  search: '',
+  tab: 'condition',
+  editor: null,                        // { conditionId }
+  bracketGroupId: null,                // 成对高亮的括号组
+  bracketMenu: null,                   // { groupId }
+  outputs: null,                       // 应用后的只读快照
+  toast: null,
+  dirty: false,
+  flashConditionId: null
+};
+let currentIssues = [];
+let toastTimer = null;
+let toastSeq = 0;
+
+/* ---------------- AST 查找 / 遍历 ---------------- */
+function locateGroup(ast, id){
+  let found = null;
+  function visit(g, parent, depth, index){
+    if (found) return;
+    if (g.id === id) { found = { group:g, parent, depth, index }; return; }
+    g.children.forEach((c, i) => { if (!found && isGroup(c)) visit(c, g, depth + 1, i); });
+  }
+  ast.groups.forEach((g, i) => visit(g, null, 1, i));
+  return found;
+}
+function locateCondition(ast, id){
+  let found = null;
+  function visit(g, depth){
+    const idx = g.children.findIndex(c => isCondition(c) && c.id === id);
+    if (idx >= 0) { found = { condition:g.children[idx], group:g, index:idx, depth }; return; }
+    for (const c of g.children) {
+      if (isGroup(c)) { visit(c, depth + 1); if (found) return; }
+    }
+  }
+  for (const g of ast.groups) { visit(g, 1); if (found) return found; }
+  return null;
+}
+function walkConditions(ast, fn){
+  function visit(g){
+    g.children.forEach(c => { if (isCondition(c)) fn(c, g); else visit(c); });
+  }
+  ast.groups.forEach(visit);
+}
+function countGroup(g){
+  return g.children.reduce((n, c) => n + (isCondition(c) ? 1 : countGroup(c)), 0);
+}
+function countAll(ast){ return ast.groups.reduce((n, g) => n + countGroup(g), 0); }
+function groupMaxDepth(g, depth){
+  depth = depth || 1;
+  let max = depth;
+  g.children.forEach(c => { if (isGroup(c)) max = Math.max(max, groupMaxDepth(c, depth + 1)); });
+  return max;
+}
+function astMaxDepth(ast){ return ast.groups.reduce((m, g) => Math.max(m, groupMaxDepth(g, 1)), 0); }
+function childGroupRelativeDepth(group){
+  let max = 0;
+  group.children.forEach(c => { if (isGroup(c)) max = Math.max(max, groupMaxDepth(c, 1)); });
+  return max;
+}
+function getRelations(g){
+  const n = Math.max(0, g.children.length - 1);
+  if (g.mixed && Array.isArray(g.relations) && g.relations.length === n) return g.relations.slice();
+  return Array(n).fill(g.op);
+}
+function groupContains(ancestor, node){
+  if (!ancestor || !node) return false;
+  if (ancestor.id === node.id) return true;
+  return ancestor.children.some(c => isGroup(c) && groupContains(c, node));
+}
+function topIndexOfGroup(groupId){
+  const loc = locateGroup(state.ast, groupId);
+  if (!loc) return -1;
+  return state.ast.groups.findIndex(g => groupContains(g, loc.group));
+}
+
+function syncSelection(){
+  const set = new Set();
+  walkConditions(state.ast, c => {
+    const t = TAG_INDEX.get(c.tagPath);
+    if (!t) return;
+    if (t.tagType === 'NUMBER') { set.add(t.id); return; }
+    if (c.operator === 'EQ' || c.operator === 'IN') {
+      arrayify(c.value).forEach(v => { if (v != null && v !== '') set.add(t.id + '::' + v); });
+    }
+  });
+  state.selectedNodeIds = set;
+}
+
+/* ---------------- 纯函数 1：normalize ----------------
+ * 去空组、提升无意义单子组；用户显式加的 manual 括号保留。
+ * 不修改入参，返回可安全序列化的新 AST。 */
+function normalizeGroup(g, isTop){
+  const node = Object.assign({}, clone(g), { type:'group', children:[] });
+  delete node.relations;
+  delete node.mixed;
+  if (g.mixed) {
+    node.mixed = true;
+    if (Array.isArray(g.relations)) node.relations = g.relations.slice();
+  }
+  g.children.forEach(c => {
+    if (isCondition(c)) { node.children.push(clone(c)); return; }
+    const next = normalizeGroup(c, false);
+    if (!next) return;
+    if (isCondition(next)) { node.children.push(next); return; }
+    if (!next.mixed && !next.manual && next.children.length === 1) {
+      node.children.push(next.children[0]);
+    } else if (next.children.length > 0) {
+      node.children.push(next);
+    }
+  });
+  if (!isTop && !node.mixed && !node.manual && node.children.length <= 1) {
+    return node.children[0] || null;
+  }
+  return node;
+}
+function normalize(ast){
+  const src = ast && Array.isArray(ast.groups) ? ast : { version:1, groups:[] };
+  const groups = [];
+  src.groups.forEach(g => {
+    if (!isGroup(g)) return;
+    const next = normalizeGroup(g, true);
+    if (next && next.children.length > 0) groups.push(next);
+  });
+  return { version:1, groups };
+}
+
+/* ---------------- 纯函数 2：compileNested ----------------
+ * 严格按 AST 嵌套输出 ClipConditionGroup[]；父子关系由父组 op 决定。 */
+function mapValueType(tagType){
+  if (tagType === 'NUMBER') return 'NUMBER';
+  if (tagType === 'BOOLEAN') return 'BOOLEAN';
+  if (tagType === 'TIMESTAMP') return 'TIMESTAMP';
+  return 'STRING';
+}
+function compileCondition(c){
+  return {
+    categoryCode: c.categoryCode,
+    tagPath: c.tagPath,
+    field: c.field,
+    operator: c.operator,
+    value: clone(c.value),
+    valueType: mapValueType(c.tagType)
+  };
+}
+function compileGroupBody(g){
+  return {
+    logic: g.op,
+    conditions: g.children.filter(isCondition).map(compileCondition),
+    children: g.children.filter(isGroup).map((child, i) => {
+      const body = compileGroupBody(child);
+      if (i > 0) body.joiner = g.op;
+      return body;
+    })
+  };
+}
+function compileNested(ast){
+  const expr = normalize(ast);
+  return expr.groups.map((g, i) => {
+    const body = compileGroupBody(g);
+    if (i > 0) body.joiner = g.relationToPrevious || 'OR';
+    return body;
+  });
+}
+
+/* ---------------- 纯函数 3：compileLegacyFlat（单层 AND 组） ----------------
+ * 只输出一层组：组内 logic 固定 AND，OR 分支尽量压成 IN 条件；无法安全表达时抛错。 */
+function mergeOrToConditions(group){
+  if (group.mixed) throw new Error('legacy-flat 无法扁平化同层混用的条件组');
+  if (group.children.some(isGroup)) throw new Error('legacy-flat 不支持该嵌套：或组内还有子组');
+  const conds = group.children.filter(isCondition);
+  if (!conds.length) return [];
+  const canMerge = conds.every(c => c.operator === 'EQ' || c.operator === 'IN');
+  if (!canMerge) {
+    if (conds.length === 1) return [clone(conds[0])];
+    throw new Error('legacy-flat 不支持该或组：仅同名标签的 = / in 可合并');
+  }
+  const groups = [];
+  const map = new Map();
+  conds.forEach(c => {
+    if (!map.has(c.tagPath)) { map.set(c.tagPath, []); groups.push(c.tagPath); }
+    arrayify(c.value).forEach(v => { if (!map.get(c.tagPath).includes(v)) map.get(c.tagPath).push(v); });
+  });
+  return groups.map(tagPath => {
+    const base = conds.find(c => c.tagPath === tagPath);
+    const values = map.get(tagPath);
+    return Object.assign(clone(base), {
+      operator: values.length > 1 ? 'IN' : 'EQ',
+      value: values.length > 1 ? values : values[0]
+    });
+  });
+}
+function flattenAndToClause(group){
+  if (group.mixed) throw new Error('legacy-flat 无法扁平化同层混用的条件组');
+  const out = [];
+  group.children.forEach(c => {
+    if (isCondition(c)) { out.push(clone(c)); return; }
+    if (c.op === 'AND') { out.push.apply(out, flattenAndToClause(c)); return; }
+    const merged = mergeOrToConditions(c);
+    if (merged.length !== 1) throw new Error('legacy-flat 无法表达 (A 或 B) 且 C，请调整条件组');
+    out.push(merged[0]);
+  });
+  return out;
+}
+function legacyClausesForTop(g){
+  if (g.mixed) throw new Error('legacy-flat 无法扁平化同层混用的条件组');
+  const clauses = [];
+  if (g.op === 'AND') {
+    let direct = [];
+    const flush = () => { if (direct.length) { clauses.push(direct); direct = []; } };
+    g.children.forEach(c => {
+      if (isCondition(c)) { direct.push(clone(c)); return; }
+      flush();
+      if (c.op === 'AND') {
+        clauses.push(flattenAndToClause(c));
+      } else {
+        const merged = mergeOrToConditions(c);
+        if (merged.length !== 1) throw new Error('legacy-flat 无法表达 (A 或 B) 且 C，请调整条件组');
+        clauses.push([merged[0]]);
+      }
+    });
+    flush();
+    return clauses;
+  }
+  // 顶层或组：每个分支成为一个 AND 子句
+  g.children.forEach(c => {
+    if (isCondition(c)) { clauses.push([clone(c)]); return; }
+    if (c.op === 'AND') { clauses.push(flattenAndToClause(c)); return; }
+    mergeOrToConditions(c).forEach(cond => clauses.push([cond]));
+  });
+  return clauses;
+}
+function compileLegacyCondition(c){
+  const out = compileCondition(c);
+  if (c.tagType === 'ENUM' && c.operator === 'NE') {
+    out.operator = 'NOT_IN';
+    out.value = [c.value];
+  }
+  return out;
+}
+function compileLegacyFlat(ast){
+  const expr = normalize(ast);
+  const out = [];
+  expr.groups.forEach((g, gi) => {
+    const clauses = legacyClausesForTop(g);
+    clauses.forEach((clause, ci) => {
+      if (!clause.length) return;
+      const item = { logic:'AND' };
+      if (out.length > 0) {
+        item.joiner = ci === 0 ? (g.relationToPrevious || 'OR') : g.op;
+      }
+      item.conditions = clause.map(compileLegacyCondition);
+      item.children = [];
+      out.push(item);
+    });
+  });
+  return out;
+}
+function legacyWarnings(ast){
+  const warnings = [];
+  walkConditions(ast, c => {
+    if (c.tagType === 'NUMBER' && (c.operator === 'NE' || c.operator === 'NOT_BETWEEN')) {
+      warnings.push('legacy-flat 保留 NUMBER 的 ' + (c.operator === 'NE' ? '≠' : 'not between') + '，需后端支持');
+    }
+  });
+  return warnings;
+}
+
+/* ---------------- 纯函数 4：validate ----------------
+ * 只读 AST：检查同层混用、重复条件、数值区间/空值、类型与运算符匹配、嵌套深度。 */
+function validateCondition(c){
+  const errs = [];
+  const type = c.tagType;
+  const allowed = type === 'ENUM'
+    ? ['EQ','NE','IN','NOT_IN']
+    : ['EQ','NE','GT','GTE','LT','LTE','BETWEEN','NOT_BETWEEN'];
+  if (!allowed.includes(c.operator)) {
+    errs.push('运算符 ' + c.operator + ' 不适用于 ' + type);
+    return errs;
+  }
+  if (type === 'ENUM') {
+    if (c.operator === 'IN' || c.operator === 'NOT_IN') {
+      if (!Array.isArray(c.value) || !c.value.length) errs.push('多值条件至少需要 1 个值');
+      else if (c.value.some(v => v == null || v === '')) errs.push('多值条件不能包含空值');
+    } else if (c.value == null || c.value === '') {
+      errs.push('请选择标签值');
+    }
+  } else if (c.operator === 'BETWEEN' || c.operator === 'NOT_BETWEEN') {
+    const v = c.value;
+    if (!v || typeof v !== 'object') {
+      errs.push('请填写区间下限和上限');
+    } else {
+      const minOk = typeof v.min === 'number' && Number.isFinite(v.min);
+      const maxOk = typeof v.max === 'number' && Number.isFinite(v.max);
+      if (!minOk || !maxOk) errs.push('区间上下限必须是数字');
+      else if (v.min > v.max) errs.push('区间下限不能大于上限');
+      else if (v.min === v.max && !(v.minInclusive && v.maxInclusive)) {
+        errs.push('区间下限等于上限时，两端必须同时包含');
+      }
+    }
+  } else if (typeof c.value !== 'number' || !Number.isFinite(c.value)) {
+    errs.push('请输入数值');
+  }
+  return errs;
+}
+function validate(ast){
+  const issues = [];
+  function visit(g, depth){
+    if (depth > 5) {
+      issues.push({ level:'error', code:'DEPTH', groupId:g.id, message:'括号嵌套最多 5 层，当前为第 ' + depth + ' 层' });
+    }
+    if (g.mixed || (Array.isArray(g.relations) && g.relations.some(r => r !== g.op))) {
+      issues.push({ level:'error', code:'MIXED_OP', groupId:g.id, message:'同层运算符必须一致，请用括号分组' });
+    }
+    const seen = new Map();
+    g.children.forEach(c => {
+      if (isGroup(c)) { visit(c, depth + 1); return; }
+      validateCondition(c).forEach(msg => {
+        issues.push({ level:'error', code:'CONDITION', groupId:g.id, conditionId:c.id, message:msg });
+      });
+      const key = conditionSignature(c);
+      if (seen.has(key)) {
+        issues.push({ level:'error', code:'DUPLICATE', groupId:g.id, conditionId:c.id, message:'重复条件：' + c.fieldName + ' ' + valueText(c, true) });
+      } else {
+        seen.set(key, c.id);
+      }
+    });
+  }
+  ast.groups.forEach(g => visit(g, 1));
+  return issues;
+}
+
+/* ---------------- 纯函数 5：toChips ----------------
+ * 把 AST 转成展示 token：括号 token 由组嵌套生成，左右括号各自独立且可配对。 */
+function groupChips(g, depth){
+  const out = [];
+  const relations = getRelations(g);
+  g.children.forEach((c, i) => {
+    if (i > 0) out.push({ kind:'relation', op:relations[i - 1], groupId:g.id, parentOp:g.op, index:i - 1 });
+    if (isCondition(c)) { out.push({ kind:'condition', id:c.id, groupId:g.id }); return; }
+    if (!c.children.length) return;
+    const showParens = c.children.length > 1 || !!c.manual;
+    if (showParens) out.push({ kind:'paren', side:'open', groupId:c.id, depth:depth + 1 });
+    out.push.apply(out, groupChips(c, depth + 1));
+    if (showParens) out.push({ kind:'paren', side:'close', groupId:c.id, depth:depth + 1 });
+  });
+  return out;
+}
+function toChips(ast){
+  return ast.groups.map((g, i) => ({
+    groupId:g.id, index:i, op:g.op,
+    joiner:i > 0 ? (g.relationToPrevious || 'OR') : null,
+    count:countGroup(g),
+    chips:groupChips(g, 1)
+  }));
+}
+
+/* ---------------- 树过滤 / 计数 ---------------- */
+function filterTree(node, q){
+  if (!q) return node;
+  const self = (node.name || '').toLowerCase().includes(q)
+    || (node.field || '').toLowerCase().includes(q)
+    || (node.code || '').toLowerCase().includes(q);
+  if (node.type === 'tag') {
+    if (self) return node;
+    const values = (node.values || []).filter(v => v.toLowerCase().includes(q));
+    return values.length ? Object.assign({}, node, { values }) : null;
+  }
+  if (self) return node;
+  const children = (node.children || []).map(c => filterTree(c, q)).filter(Boolean);
+  if (!children.length) return null;
+  return Object.assign({}, node, { children });
+}
+function tagSelectedCount(t){
+  if (t.tagType === 'NUMBER') return state.selectedNodeIds.has(t.id) ? 1 : 0;
+  return (t.values || []).filter(v => state.selectedNodeIds.has(t.id + '::' + v)).length;
+}
+function subtreeCount(node){
+  if (node.type === 'tag') return tagSelectedCount(node);
+  return (node.children || []).reduce((n, c) => n + subtreeCount(c), 0);
+}
+function countBadge(n){ return n > 0 ? '<span class="count-badge">已选 ' + n + '</span>' : ''; }
+
+/* ---------------- 渲染：整体 ---------------- */
+function render(){
+  syncSelection();
+  currentIssues = validate(state.ast);
+
+  const activeEl = document.activeElement;
+  const focusKey = activeEl && activeEl.getAttribute ? activeEl.getAttribute('data-focus-key') : null;
+  let caret = null;
+  try { if (activeEl && typeof activeEl.selectionStart === 'number') caret = activeEl.selectionStart; } catch (e) {}
+
+  document.getElementById('tab-tree').classList.toggle('active', state.tab === 'tree');
+  document.getElementById('tab-condition').classList.toggle('active', state.tab === 'condition');
+  document.getElementById('tab-tree').setAttribute('aria-selected', state.tab === 'tree' ? 'true' : 'false');
+  document.getElementById('tab-condition').setAttribute('aria-selected', state.tab === 'condition' ? 'true' : 'false');
+  document.getElementById('condition-view').hidden = state.tab !== 'condition';
+  document.getElementById('legacy-view').hidden = state.tab !== 'tree';
+  document.getElementById('modal-foot').hidden = state.tab !== 'condition';
+
+  const searchEl = document.getElementById('treeSearch');
+  if (searchEl.value !== state.search) searchEl.value = state.search;
+  document.getElementById('searchClear').hidden = !state.search;
+
+  document.getElementById('tree').innerHTML = renderTree();
+  document.getElementById('right').innerHTML = renderRight();
+  document.getElementById('outputs').innerHTML = renderOutputs();
+  renderFooter();
+
+  const popLayer = document.getElementById('popover-layer');
+  popLayer.innerHTML = renderPopovers();
+  requestAnimationFrame(positionPopovers);
+
+  const toastLayer = document.getElementById('toast-layer');
+  toastLayer.innerHTML = state.toast ? '<div class="toast ' + esc(state.toast.type) + '">' + esc(state.toast.msg) + '</div>' : '';
+
+  if (focusKey) {
+    const next = document.querySelector('[data-focus-key="' + focusKey + '"]');
+    if (next) {
+      next.focus();
+      if (caret != null && next.setSelectionRange) {
+        try { next.setSelectionRange(caret, caret); } catch (e) {}
+      }
+    }
+  }
+}
+
+function renderFooter(){
+  const errors = currentIssues.filter(i => i.level === 'error');
+  const btn = document.getElementById('applyBtn');
+  const status = document.getElementById('foot-status');
+  btn.disabled = errors.length > 0;
+  if (errors.length) {
+    status.textContent = '存在 ' + errors.length + ' 个校验错误，应用已禁用';
+    status.className = 'foot-status error';
+    btn.title = errors[0].message;
+  } else {
+    status.textContent = state.outputs && state.dirty
+      ? '条件已修改，下方为上次应用快照'
+      : '应用后可在页面下方查看 AST 与两份编译结果';
+    status.className = 'foot-status';
+    btn.title = '';
+  }
+}
+
+/* ---------------- 渲染：左侧树 ---------------- */
+function renderTree(){
+  const q = state.search.trim().toLowerCase();
+  const filtered = filterTree(TREE, q);
+  if (!filtered) {
+    return '<div class="tree-empty">暂无匹配的标签<span class="empty-line">试试目录名、标签键或标签值</span></div>';
+  }
+  return renderTreeNode(filtered, 0, q);
+}
+function isExpanded(id, q){ return !!q || state.expandedIds.has(id); }
+function renderTreeNode(node, level, q){
+  const indent = 8 + level * 14;
+  const expanded = isExpanded(node.id, q);
+  if (node.type === 'category') {
+    const children = expanded ? (node.children || []).map(c => renderTreeNode(c, level + 1, q)).join('') : '';
+    return '<div class="tree-node">'
+      + '<button type="button" class="tree-row" style="--indent:' + indent + 'px" data-action="toggle-expand" data-id="' + esc(node.id) + '" aria-expanded="' + expanded + '">'
+      + '<span class="caret ' + (expanded ? 'open' : '') + '"></span>'
+      + '<span class="node-icon folder" aria-hidden="true"></span>'
+      + '<span class="node-name" title="' + esc(node.name) + '">' + esc(node.name) + '</span>'
+      + countBadge(subtreeCount(node))
+      + '</button>'
+      + (expanded ? '<div class="tree-children">' + children + '</div>' : '')
+      + '</div>';
+  }
+  const count = tagSelectedCount(node);
+  const typeLabel = node.tagType === 'NUMBER' ? 'NUMBER' : 'ENUM';
+  if (node.tagType === 'NUMBER') {
+    const checked = count > 0;
+    return '<div class="tree-node">'
+      + '<label class="tree-row tree-check-label" style="--indent:' + indent + 'px" title="勾选后创建数值条件，并在浮层中编辑">'
+      + '<input type="checkbox" data-change="tree-number" data-tag="' + esc(node.id) + '" ' + (checked ? 'checked' : '') + '>'
+      + '<span class="node-icon num-icon" aria-hidden="true"></span>'
+      + '<span class="node-name">' + esc(node.name) + '</span>'
+      + '<span class="node-code">' + esc(node.field) + '</span>'
+      + '<span class="type-badge ' + typeLabel + '">' + typeLabel + '</span>'
+      + countBadge(count)
+      + '</label></div>';
+  }
+  const values = expanded ? (node.values || []).map(v => {
+    const key = node.id + '::' + v;
+    return '<label class="tree-value" style="--indent:' + (indent + 18) + 'px" title="' + esc(v) + '">'
+      + '<input type="checkbox" data-change="tree-value" data-tag="' + esc(node.id) + '" data-value="' + esc(v) + '" ' + (state.selectedNodeIds.has(key) ? 'checked' : '') + '>'
+      + '<span>' + esc(v) + '</span></label>';
+  }).join('') : '';
+  return '<div class="tree-node">'
+    + '<button type="button" class="tree-row" style="--indent:' + indent + 'px" data-action="toggle-expand" data-id="' + esc(node.id) + '" aria-expanded="' + expanded + '">'
+    + '<span class="caret ' + (expanded ? 'open' : '') + '"></span>'
+    + '<span class="node-icon tag-icon" aria-hidden="true"></span>'
+    + '<span class="node-name" title="' + esc(node.name) + '">' + esc(node.name) + '</span>'
+    + '<span class="node-code">' + esc(node.field) + '</span>'
+    + '<span class="type-badge ' + typeLabel + '">' + typeLabel + '</span>'
+    + countBadge(count)
+    + '</button>'
+    + (expanded ? '<div class="tree-values">' + values + '</div>' : '')
+    + '</div>';
+}
+
+/* ---------------- 渲染：右侧条件组 ---------------- */
+function activePathLabel(){
+  const loc = state.activeGroupId ? locateGroup(state.ast, state.activeGroupId) : null;
+  if (!loc) return '当前编辑：未选择条件组';
+  const top = state.ast.groups.findIndex(g => groupContains(g, loc.group));
+  if (top < 0) return '当前编辑：未选择条件组';
+  if (state.ast.groups[top].id === loc.group.id) return '当前编辑：条件组 ' + (top + 1);
+  return '当前编辑：条件组 ' + (top + 1) + ' · 子组（第 ' + loc.depth + ' 层）';
+}
+
+function renderRight(){
+  const groupCount = state.ast.groups.length;
+  const condCount = countAll(state.ast);
+  const chipsGroups = toChips(state.ast);
+  const selectedCount = state.selectedChipIds.size;
+  let html = '<div class="right-head">'
+    + '<div><span class="right-title">查询条件</span><span class="right-sub">' + groupCount + ' 组 · ' + condCount + ' 个条件</span>'
+    + '<span class="active-path" title="从左侧勾选标签会加入这个组">' + esc(activePathLabel()) + '</span></div>'
+    + '<div class="right-tools">'
+    + (selectedCount ? '<span class="selection-tip">已选 ' + selectedCount + ' 个条件</span><button type="button" class="btn-tool" data-action="clear-chip-selection">清空选择</button>' : '')
+    + '<button type="button" class="btn-tool" data-action="add-bracket" title="将已选相邻条件或当前组包成子组，最多 5 层">加括号</button>'
+    + '</div></div>';
+
+  html += renderAlert();
+
+  html += '<div class="group-scroll">';
+  state.ast.groups.forEach((g, i) => {
+    if (i > 0) html += renderGroupJoin(g, i);
+    html += renderGroupCard(g, i, chipsGroups[i]);
+  });
+  html += '<div class="add-group-row">'
+    + '<button type="button" class="btn-dashed" data-action="add-group" ' + (groupCount >= 20 ? 'disabled' : '') + '>+ 新增条件组</button>'
+    + '<span class="group-tip">组数 ' + groupCount + ' / 20</span>'
+    + '</div></div>';
+  return html;
+}
+
+function renderAlert(){
+  const errors = currentIssues.filter(i => i.level === 'error');
+  if (!errors.length) return '';
+  const mixed = errors.find(i => i.code === 'MIXED_OP');
+  let title = '存在校验问题，暂不能应用';
+  if (mixed) title = '同层运算符必须一致，请用括号分组';
+  const items = errors.slice(0, 3).map(i => {
+    let prefix = '';
+    if (i.groupId) {
+      const idx = topIndexOfGroup(i.groupId);
+      if (idx >= 0) prefix = '条件组 ' + (idx + 1) + '：';
+    }
+    return '<li>' + esc(prefix + i.message) + '</li>';
+  }).join('');
+  return '<div class="alert" role="alert">'
+    + '<span class="alert-icon" aria-hidden="true">!</span>'
+    + '<div class="alert-body"><strong>' + esc(title) + '</strong>'
+    + (errors.length > 1 ? '<ul>' + items + '</ul>' : '')
+    + '</div>'
+    + (mixed ? '<button type="button" class="alert-action" data-action="fix-mixed" data-group="' + esc(mixed.groupId) + '">一键加括号</button>' : '')
+    + '</div>';
+}
+
+function renderGroupJoin(nextGroup, index){
+  const op = nextGroup.relationToPrevious || 'OR';
+  return '<div class="group-join">'
+    + '<span class="join-hint">组间</span>'
+    + '<button type="button" class="chip chip-rel" data-action="toggle-joiner" data-group="' + esc(nextGroup.id) + '" title="点击切换「条件组 ' + index + '」与「条件组 ' + (index + 1) + '」的组间关系">' + labelOfOp(op) + '</button>'
+    + '<span class="join-hint">条件组 ' + index + ' 与 ' + (index + 1) + '</span>'
+    + '</div>';
+}
+
+function issueInGroup(group, issues){
+  return issues.some(i => {
+    if (i.groupId) {
+      const loc = locateGroup(state.ast, i.groupId);
+      if (loc && groupContains(group, loc.group)) return true;
+    }
+    if (i.conditionId) {
+      const loc = locateCondition(state.ast, i.conditionId);
+      if (loc && groupContains(group, loc.group)) return true;
+    }
+    return false;
+  });
+}
+
+function renderGroupCard(g, index, chipsData){
+  const count = countGroup(g);
+  const activeLoc = state.activeGroupId ? locateGroup(state.ast, state.activeGroupId) : null;
+  const active = !!activeLoc && groupContains(g, activeLoc.group);
+  const hasError = issueInGroup(g, currentIssues);
+  const joiner = g.relationToPrevious || 'OR';
+  let html = '<section class="group-card ' + (active ? 'active ' : '') + (hasError ? 'has-error' : '') + '" data-action="activate-group" data-group="' + esc(g.id) + '" aria-label="条件组 ' + (index + 1) + '">';
+  html += '<div class="group-head">'
+    + '<span class="group-name">条件组 ' + (index + 1) + '</span>'
+    + (active ? '<span class="active-badge">' + (activeLoc.group.id === g.id ? '当前编辑' : '含当前编辑子组') + '</span>' : '')
+    + '<span class="group-meta">' + count + ' 个条件</span>'
+    + (g.mixed ? '<span class="mixed-badge">混用</span>' : '')
+    + '<div class="group-actions">'
+    + '<span class="seg-label">组内</span>'
+    + '<div class="seg" role="group" aria-label="组内关系">'
+    + '<button type="button" class="' + (g.op === 'AND' ? 'on' : '') + '" data-action="set-group-op" data-group="' + esc(g.id) + '" data-op="AND" aria-pressed="' + (g.op === 'AND') + '">且</button>'
+    + '<button type="button" class="' + (g.op === 'OR' ? 'on' : '') + '" data-action="set-group-op" data-group="' + esc(g.id) + '" data-op="OR" aria-pressed="' + (g.op === 'OR') + '">或</button>'
+    + '</div>';
+  if (index > 0) {
+    html += '<span class="seg-label">与前组</span>'
+      + '<div class="seg join" role="group" aria-label="与前一组的关系">'
+      + '<button type="button" class="' + (joiner === 'AND' ? 'on' : '') + '" data-action="set-joiner" data-group="' + esc(g.id) + '" data-op="AND" aria-pressed="' + (joiner === 'AND') + '">且</button>'
+      + '<button type="button" class="' + (joiner === 'OR' ? 'on' : '') + '" data-action="set-joiner" data-group="' + esc(g.id) + '" data-op="OR" aria-pressed="' + (joiner === 'OR') + '">或</button>'
+      + '</div>';
+  }
+  html += '<button type="button" class="link-btn" data-action="copy-group" data-group="' + esc(g.id) + '">复制此组</button>'
+    + '<button type="button" class="link-btn danger" data-action="delete-group" data-group="' + esc(g.id) + '" ' + (state.ast.groups.length <= 1 ? 'disabled title="至少保留一个条件组"' : '') + '>删除此组</button>'
+    + '<button type="button" class="link-btn demo" data-action="demo-mixed" data-group="' + esc(g.id) + '" title="原型校验演示：制造同层且/或混用">' + (g.mixed ? '恢复统一' : '混用演示') + '</button>'
+    + '</div></div>';
+
+  html += '<div class="group-body">';
+  if (!g.children.length) {
+    html += '<div class="empty-group">从左侧勾选标签，或点击「+ 添加条件」</div>';
+  } else {
+    html += '<div class="chips">' + renderChips(chipsData.chips) + '</div>';
+  }
+  html += '</div><div class="group-foot">'
+    + '<button type="button" class="add-cond" data-action="focus-search">+ 添加条件</button>'
+    + '<span class="group-tip">' + (g.mixed ? '同层关系已混用，请加括号或恢复' : '括号由 AST 嵌套生成') + '</span>'
+    + '</div></section>';
+  return html;
+}
+
+function renderChips(chips){
+  return chips.map(item => {
+    if (item.kind === 'relation') {
+      const warn = item.op !== item.parentOp;
+      return '<button type="button" class="chip chip-rel ' + (warn ? 'rel-warn' : '') + '" data-action="toggle-group-rel" data-group="' + esc(item.groupId) + '" title="点击把这个子组整组切换为' + labelOfOp(oppositeOp(item.op)) + '">' + labelOfOp(item.op) + '</button>';
+    }
+    if (item.kind === 'paren') {
+      const active = state.bracketGroupId === item.groupId;
+      return '<button type="button" class="chip chip-paren ' + (active ? 'pair-active' : '') + '" data-action="bracket" data-group="' + esc(item.groupId) + '" data-side="' + item.side + '" data-bracket-chip="' + esc(item.groupId) + '" aria-label="' + (item.side === 'open' ? '左括号，第 ' + item.depth + ' 层' : '右括号，第 ' + item.depth + ' 层') + '">' + (item.side === 'open' ? '(' : ')') + '</button>';
+    }
+    const loc = locateCondition(state.ast, item.id);
+    if (!loc) return '';
+    return renderConditionChip(loc.condition, item.groupId);
+  }).join('');
+}
+
+function renderConditionChip(c, groupId){
+  const selected = state.selectedChipIds.has(c.id);
+  const issue = currentIssues.find(i => i.conditionId === c.id);
+  const sym = operatorSymbol(c);
+  const title = c.fieldName + ' ' + operatorText(c.operator).split(' ')[0] + ' ' + valueText(c, true);
+  return '<span class="chip chip-cond ' + (selected ? 'selected ' : '') + (issue ? 'has-error' : '') + (state.flashConditionId === c.id ? ' flash' : '') + '"'
+    + ' data-action="edit-condition" data-id="' + esc(c.id) + '" data-condition-chip="' + esc(c.id) + '" role="button" tabindex="0"'
+    + ' title="' + esc(issue ? title + ' · ' + issue.message : title) + '" aria-label="' + esc(title) + '">'
+    + '<button type="button" class="chip-sel ' + (selected ? 'on' : '') + '" data-action="select-chip" data-id="' + esc(c.id) + '" title="选择此条件用于加括号" aria-label="选择此条件" aria-pressed="' + selected + '">' + (selected ? '✓' : '') + '</button>'
+    + '<span class="cond-tag">' + esc(c.fieldName) + '</span>'
+    + (sym ? '<span class="cond-op">' + esc(sym) + '</span>' : '')
+    + '<span class="cond-val">' + esc(valueText(c, false)) + '</span>'
+    + '<button type="button" class="chip-x" data-action="remove-condition" data-id="' + esc(c.id) + '" title="删除条件" aria-label="删除条件">×</button>'
+    + '</span>';
+}
+
+/* ---------------- 渲染：浮层 ---------------- */
+function renderPopovers(){
+  let html = '';
+  if (state.bracketMenu) html += renderBracketMenu();
+  if (state.editor) html += renderEditor();
+  return html;
+}
+function renderBracketMenu(){
+  const gid = state.bracketMenu.groupId;
+  const loc = locateGroup(state.ast, gid);
+  if (!loc) return '';
+  return '<div class="pop bracket-pop" data-anchor-id="bracket-' + esc(gid) + '">'
+    + '<div class="pop-head"><span class="pop-title">括号操作</span><button type="button" class="icon-close" data-action="close-bracket" aria-label="关闭">×</button></div>'
+    + '<div class="menu-list">'
+    + '<button type="button" class="menu-item" data-action="unwrap-group" data-group="' + esc(gid) + '">解开括号（提升子节点）</button>'
+    + '<button type="button" class="menu-item danger" data-action="delete-nested-group" data-group="' + esc(gid) + '">删除此子组</button>'
+    + '</div></div>';
+}
+function allowedOps(tagType){
+  return tagType === 'ENUM'
+    ? ['EQ','NE','IN','NOT_IN']
+    : ['EQ','NE','GT','GTE','LT','LTE','BETWEEN','NOT_BETWEEN'];
+}
+function renderEditor(){
+  const loc = locateCondition(state.ast, state.editor.conditionId);
+  if (!loc) return '';
+  const c = loc.condition;
+  const t = TAG_INDEX.get(c.tagPath);
+  const errs = validateCondition(c);
+  const ops = allowedOps(c.tagType);
+  let html = '<div class="pop editor-pop" data-anchor-id="' + esc(c.id) + '">'
+    + '<div class="pop-head"><div class="pop-title">编辑条件<span>' + esc(c.fieldName) + '</span></div><button type="button" class="icon-close" data-action="close-editor" aria-label="关闭">×</button></div>'
+    + '<div class="pop-body">'
+    + '<div class="pop-row"><span class="pop-label">标签</span><div class="readonly-field">' + esc(c.fieldName)
+    + '<span class="mono">' + esc(c.field) + '</span><span class="type-badge ' + esc(c.tagType) + '">' + esc(c.tagType) + '</span></div></div>'
+    + '<div class="pop-row"><span class="pop-label">运算符</span><select class="select" data-change="editor-op" data-focus-key="editor-op">'
+    + ops.map(op => '<option value="' + op + '" ' + (c.operator === op ? 'selected' : '') + '>' + esc(operatorText(op)) + '</option>').join('')
+    + '</select></div>'
+    + '<div class="pop-row"><span class="pop-label">值</span><div>' + renderValueControl(c, t, errs) + '</div></div>'
+    + (errs.length ? '<div class="field-error">' + esc(errs[0]) + '</div>' : '')
+    + '</div>'
+    + '<div class="pop-foot"><span class="pop-tip">修改实时写入 AST，无需保存</span><button type="button" class="btn btn-primary btn-sm" data-action="close-editor">完成</button></div>'
+    + '</div>';
+  return html;
+}
+function renderValueControl(c, t, errs){
+  const errorClass = errs.length ? ' has-error' : '';
+  if (c.tagType === 'ENUM') {
+    const values = (t && t.values) || [];
+    if (c.operator === 'IN' || c.operator === 'NOT_IN') {
+      const picked = arrayify(c.value);
+      const remaining = values.filter(v => !picked.includes(v));
+      return '<div class="value-tags">'
+        + (picked.length ? picked.map(v => '<span class="value-tag">' + esc(v) + '<button type="button" data-action="remove-enum-value" data-value="' + esc(v) + '" title="移除" aria-label="移除 ' + esc(v) + '">×</button></span>').join('') : '<span class="empty-values">尚未选择值</span>')
+        + '</div>'
+        + '<select class="select' + errorClass + '" data-change="editor-add-enum" data-focus-key="editor-add-enum">'
+        + '<option value="">' + (remaining.length ? '添加值…' : '已全部选择') + '</option>'
+        + remaining.map(v => '<option value="' + esc(v) + '">' + esc(v) + '</option>').join('')
+        + '</select>';
+    }
+    return '<select class="select' + errorClass + '" data-change="editor-enum" data-focus-key="editor-enum">'
+      + values.map(v => '<option value="' + esc(v) + '" ' + (c.value === v ? 'selected' : '') + '>' + esc(v) + '</option>').join('')
+      + '</select>';
+  }
+  if (c.operator === 'BETWEEN' || c.operator === 'NOT_BETWEEN') {
+    const v = (c.value && typeof c.value === 'object') ? c.value : { min:null, max:null, minInclusive:true, maxInclusive:true };
+    return '<div class="range-row">'
+      + '<input class="input' + errorClass + '" type="number" step="' + (t && t.step ? t.step : 'any') + '" data-input="editor-min" data-focus-key="editor-min" value="' + (v.min == null ? '' : esc(v.min)) + '" placeholder="下限" aria-label="区间下限">'
+      + '<span class="range-sep">~</span>'
+      + '<input class="input' + errorClass + '" type="number" step="' + (t && t.step ? t.step : 'any') + '" data-input="editor-max" data-focus-key="editor-max" value="' + (v.max == null ? '' : esc(v.max)) + '" placeholder="上限" aria-label="区间上限">'
+      + (t && t.unit ? '<span class="unit">' + esc(t.unit) + '</span>' : '')
+      + '</div>'
+      + '<div class="range-preview">' + esc(valueText(c, true)) + '</div>'
+      + '<div class="checkline">'
+      + '<label><input type="checkbox" data-change="editor-min-inclusive" ' + (v.minInclusive ? 'checked' : '') + '> 包含下限</label>'
+      + '<label><input type="checkbox" data-change="editor-max-inclusive" ' + (v.maxInclusive ? 'checked' : '') + '> 包含上限</label>'
+      + '</div>';
+  }
+  return '<input class="input' + errorClass + '" type="number" step="' + (t && t.step ? t.step : 'any') + '" data-input="editor-number" data-focus-key="editor-number" value="' + (typeof c.value === 'number' && Number.isFinite(c.value) ? esc(c.value) : '') + '" placeholder="请输入数值" aria-label="数值">'
+    + (t && t.unit ? '<span class="unit" style="margin-left:6px">' + esc(t.unit) + '</span>' : '');
+}
+
+function positionPopovers(){
+  document.querySelectorAll('.pop[data-anchor-id]').forEach(pop => {
+    const id = pop.getAttribute('data-anchor-id');
+    let anchor = null;
+    if (pop.classList.contains('bracket-pop')) {
+      anchor = document.querySelector('[data-bracket-chip="' + id.replace(/^bracket-/, '') + '"]');
+    } else {
+      anchor = document.querySelector('[data-condition-chip="' + id + '"]');
+    }
+    if (!anchor) { pop.style.visibility = 'hidden'; return; }
+    const r = anchor.getBoundingClientRect();
+    const pw = pop.offsetWidth || 390;
+    const ph = pop.offsetHeight || 300;
+    let left = Math.min(Math.max(12, r.left), window.innerWidth - pw - 12);
+    let top = r.bottom + 8;
+    if (top + ph > window.innerHeight - 12) top = Math.max(12, r.top - ph - 8);
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+    pop.classList.add('ready');
+  });
+}
+
+/* ---------------- 渲染：应用结果 ---------------- */
+function renderOutputs(){
+  if (!state.outputs) {
+    return '<div class="output-placeholder"><strong>应用后在这里查看只读结果</strong>：AST JSON（TagFilterExpressionV1）、编译结果 · nested（ClipConditionGroup[]）、编译结果 · legacy-flat（单层组）。</div>';
+  }
+  const o = state.outputs;
+  const stale = state.dirty ? '<span class="outputs-sub">· 条件已修改，当前为上次快照</span>' : '';
+  const nested = o.nestedError ? { error: o.nestedError } : o.nested;
+  const legacy = o.legacyError ? { error: o.legacyError } : o.legacy;
+  const warnings = o.legacyWarnings && o.legacyWarnings.length
+    ? '<div class="output-warning">' + o.legacyWarnings.map(esc).join('<br>') + '</div>'
+    : '';
+  return '<div class="outputs-head"><h2>应用结果</h2><span class="outputs-sub">只读快照 · ' + o.groupCount + ' 组 · ' + o.condCount + ' 个条件 ' + stale + '</span></div>'
+    + '<div class="output-grid">'
+    + '<article class="output-card"><div class="output-card-head"><div><h3>AST JSON</h3><span class="output-sub">TagFilterExpressionV1</span></div><button type="button" class="output-copy" data-action="copy-output" data-key="ast">复制 JSON</button></div>'
+    + '<pre class="output-pre">' + esc(JSON.stringify(o.ast, null, 2)) + '</pre></article>'
+    + '<article class="output-card"><div class="output-card-head"><div><h3>编译结果 · nested</h3><span class="output-sub">ClipConditionGroup[] · 保留 children</span></div><button type="button" class="output-copy" data-action="copy-output" data-key="nested">复制 JSON</button></div>'
+    + '<pre class="output-pre ' + (o.nestedError ? 'output-error' : '') + '">' + esc(JSON.stringify(nested, null, 2)) + '</pre></article>'
+    + '<article class="output-card"><div class="output-card-head"><div><h3>编译结果 · legacy-flat</h3><span class="output-sub">单层组 · 组内 AND · 组间 joiner</span></div><button type="button" class="output-copy" data-action="copy-output" data-key="legacy">复制 JSON</button></div>'
+    + warnings
+    + '<pre class="output-pre ' + (o.legacyError ? 'output-error' : '') + '">' + esc(JSON.stringify(legacy, null, 2)) + '</pre></article>'
+    + '</div>';
+}
+
+/* ---------------- 交互：toast / 剪贴板 ---------------- */
+function toast(message, type){
+  type = type || 'info';
+  toastSeq += 1;
+  const seq = toastSeq;
+  state.toast = { msg:message, type, seq };
+  render();
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    if (state.toast && state.toast.seq === seq) {
+      state.toast = null;
+      render();
+    }
+  }, 2400);
+}
+function copyText(text, label){
+  const done = () => toast('已复制' + label, 'success');
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+    return;
+  }
+  fallbackCopy(text, done);
+}
+function fallbackCopy(text, done){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', 'readonly');
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  ta.style.top = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); }
+  catch (e) { toast('复制失败，请手动选择 JSON 复制', 'error'); }
+  document.body.removeChild(ta);
+}
+
+/* ---------------- 交互：状态修改 ---------------- */
+function markDirty(){ state.dirty = true; }
+function getActiveGroup(){
+  const loc = state.activeGroupId ? locateGroup(state.ast, state.activeGroupId) : null;
+  return loc ? loc.group : state.ast.groups[0];
+}
+function ensureGroup(){
+  if (!state.ast.groups.length) {
+    const g = { type:'group', id:uid('g'), op:'AND', children:[] };
+    state.ast.groups.push(g);
+    state.activeGroupId = g.id;
+  }
+}
+function emptyGroup(){
+  return { type:'group', id:uid('g'), op:'AND', children:[] };
+}
+function flashCondition(id){
+  state.flashConditionId = id;
+  setTimeout(() => {
+    if (state.flashConditionId === id) { state.flashConditionId = null; render(); }
+  }, 900);
+}
+
+function findGroupsWithDirectTag(tagPath){
+  const found = [];
+  function visit(g){
+    if (g.children.some(c => isCondition(c) && c.tagPath === tagPath)) found.push(g);
+    g.children.forEach(c => { if (isGroup(c)) visit(c); });
+  }
+  state.ast.groups.forEach(visit);
+  return found;
+}
+function toggleValue(tagId, value, checked){
+  const t = TAG_INDEX.get(tagId);
+  if (!t) return;
+  ensureGroup();
+  if (!checked) {
+    removeValueEverywhere(t, value);
+    return;
+  }
+  let group = getActiveGroup() || state.ast.groups[0];
+  if (!group) return;
+  // 当前组是顶层汇总组、且同名标签只存在于一个子组时，优先合并到该子组，
+  // 避免在顶层另起一条同名条件而破坏已有 IN 合并。
+  const activeIsTop = state.ast.groups.some(g => g.id === group.id);
+  const hasDirect = group.children.some(c => isCondition(c) && c.tagPath === t.tagPath);
+  if (!hasDirect && activeIsTop) {
+    const candidates = findGroupsWithDirectTag(t.tagPath);
+    if (candidates.length === 1) group = candidates[0];
+  }
+  // 同组内精确重复：拒绝
+  const exact = group.children.find(c => isCondition(c) && c.tagPath === t.tagPath && c.operator === 'EQ' && c.value === value);
+  if (exact) {
+    toast('该条件已存在，未重复添加');
+    flashCondition(exact.id);
+    render();
+    return;
+  }
+  const existingIn = group.children.find(c => isCondition(c) && c.tagPath === t.tagPath && c.operator === 'IN');
+  if (existingIn && Array.isArray(existingIn.value)) {
+    if (existingIn.value.includes(value)) {
+      toast('该值已在当前组的多值条件中');
+      flashCondition(existingIn.id);
+      render();
+      return;
+    }
+    existingIn.value = existingIn.value.concat(value);
+    markDirty();
+    toast('已存在同标签条件，已合并为多值 in', 'success');
+    flashCondition(existingIn.id);
+    render();
+    return;
+  }
+  const existingEq = group.children.find(c => isCondition(c) && c.tagPath === t.tagPath && c.operator === 'EQ');
+  if (existingEq) {
+    existingEq.operator = 'IN';
+    existingEq.value = [existingEq.value, value];
+    markDirty();
+    toast('已存在同标签条件，已合并为多值 in', 'success');
+    flashCondition(existingEq.id);
+    render();
+    return;
+  }
+  const cond = {
+    type:'condition', id:uid('c'), categoryCode:t.categoryCode, categoryName:t.categoryName,
+    tagPath:t.tagPath, field:t.field, fieldName:t.name, tagType:t.tagType,
+    operator:'EQ', value, source:'TREE'
+  };
+  group.children.push(cond);
+  state.activeGroupId = group.id;
+  markDirty();
+  const topIdx = topIndexOfGroup(group.id);
+  const isTop = state.ast.groups.some(g => g.id === group.id);
+  toast('已添加条件到条件组 ' + (topIdx + 1) + (isTop ? '' : ' · 子组'), 'success');
+  flashCondition(cond.id);
+  render();
+}
+
+function removeValueEverywhere(t, value){
+  function visit(group){
+    group.children = group.children.filter(c => {
+      if (isGroup(c)) { visit(c); return true; }
+      if (c.tagPath !== t.tagPath) return true;
+      if (c.operator === 'EQ' && c.value === value) return false;
+      if (c.operator === 'IN' && Array.isArray(c.value)) {
+        c.value = c.value.filter(v => v !== value);
+        if (!c.value.length) return false;
+        if (c.value.length === 1) { c.operator = 'EQ'; c.value = c.value[0]; }
+      }
+      return true;
+    });
+  }
+  state.ast.groups.forEach(visit);
+  markDirty();
+  toast('已移除该值对应的条件');
+  render();
+}
+
+function toggleNumberTag(tagId, checked){
+  const t = TAG_INDEX.get(tagId);
+  if (!t) return;
+  ensureGroup();
+  if (!checked) {
+    function visit(g){
+      g.children = g.children.filter(c => {
+        if (isGroup(c)) { visit(c); return true; }
+        return c.tagPath !== t.tagPath;
+      });
+    }
+    state.ast.groups.forEach(visit);
+    if (state.editor) {
+      const loc = locateCondition(state.ast, state.editor.conditionId);
+      if (!loc) state.editor = null;
+    }
+    markDirty();
+    toast('已移除该数值标签的条件');
+    render();
+    return;
+  }
+  const group = getActiveGroup() || state.ast.groups[0];
+  if (!group) return;
+  const existing = group.children.find(c => isCondition(c) && c.tagPath === t.tagPath);
+  if (existing) {
+    state.activeGroupId = group.id;
+    state.editor = { conditionId:existing.id };
+    toast('该标签已有条件，已打开编辑');
+    render();
+    return;
+  }
+  const cond = {
+    type:'condition', id:uid('c'), categoryCode:t.categoryCode, categoryName:t.categoryName,
+    tagPath:t.tagPath, field:t.field, fieldName:t.name, tagType:t.tagType,
+    operator:'EQ', value:null, source:'TREE'
+  };
+  group.children.push(cond);
+  state.activeGroupId = group.id;
+  state.editor = { conditionId:cond.id };
+  markDirty();
+  toast('请输入数值');
+  render();
+  requestAnimationFrame(() => {
+    const el = document.querySelector('[data-focus-key="editor-number"]');
+    if (el) el.focus();
+  });
+}
+
+function removeCondition(id){
+  const loc = locateCondition(state.ast, id);
+  if (!loc) return;
+  loc.group.children.splice(loc.index, 1);
+  state.selectedChipIds.delete(id);
+  if (state.editor && state.editor.conditionId === id) state.editor = null;
+  markDirty();
+  render();
+}
+
+function setEditorOperator(op){
+  if (!state.editor) return;
+  const loc = locateCondition(state.ast, state.editor.conditionId);
+  if (!loc) return;
+  const c = loc.condition;
+  if (!allowedOps(c.tagType).includes(op)) return;
+  const old = c.operator;
+  c.operator = op;
+  const rangeOps = ['BETWEEN','NOT_BETWEEN'];
+  if (rangeOps.includes(op)) {
+    if (old === 'BETWEEN' || old === 'NOT_BETWEEN') {
+      // 保留原区间
+    } else {
+      c.value = { min: typeof c.value === 'number' ? c.value : null, max:null, minInclusive:true, maxInclusive:true };
+    }
+  } else if (c.tagType === 'ENUM') {
+    if (op === 'IN' || op === 'NOT_IN') {
+      c.value = arrayify(c.value);
+    } else {
+      c.value = arrayify(c.value)[0] || ((TAG_INDEX.get(c.tagPath) || {}).values || [])[0] || null;
+    }
+  } else {
+    if (old === 'BETWEEN' || old === 'NOT_BETWEEN') {
+      const v = c.value || {};
+      c.value = typeof v.min === 'number' ? v.min : (typeof v.max === 'number' ? v.max : null);
+    }
+  }
+  markDirty();
+  render();
+}
+
+function markEditorValue(changed){
+  if (!state.editor) return;
+  const loc = locateCondition(state.ast, state.editor.conditionId);
+  if (!loc) return;
+  if (changed) markDirty();
+  render();
+}
+
+/* ---------------- 交互：组操作 ---------------- */
+function setGroupOp(id, op){
+  const loc = locateGroup(state.ast, id);
+  if (!loc) return;
+  loc.group.op = op;
+  loc.group.mixed = false;
+  delete loc.group.relations;
+  markDirty();
+  toast('整组已切换为「' + labelOfOp(op) + '」');
+  render();
+}
+function setJoiner(id, op){
+  // 组间 joiner 只属于顶层组；第一个顶层组没有“与前组”关系。
+  const idx = state.ast.groups.findIndex(g => g.id === id);
+  if (idx <= 0) return;
+  state.ast.groups[idx].relationToPrevious = op;
+  markDirty();
+  render();
+}
+function toggleJoiner(id){
+  const idx = state.ast.groups.findIndex(g => g.id === id);
+  if (idx <= 0) return;
+  const g = state.ast.groups[idx];
+  const next = (g.relationToPrevious || 'OR') === 'AND' ? 'OR' : 'AND';
+  g.relationToPrevious = next;
+  markDirty();
+  toast('组间关系已改为「' + labelOfOp(next) + '」');
+  render();
+}
+function reidGroup(g){
+  const next = clone(g);
+  next.id = uid('g');
+  next.children = next.children.map(c => isGroup(c) ? reidGroup(c) : Object.assign({}, c, { id:uid('c') }));
+  return next;
+}
+function copyGroup(id){
+  if (state.ast.groups.length >= 20) { toast('最多 20 个条件组', 'error'); return; }
+  const idx = state.ast.groups.findIndex(g => g.id === id);
+  if (idx < 0) return;
+  const src = state.ast.groups[idx];
+  const copy = reidGroup(src);
+  copy.relationToPrevious = idx === 0 ? 'OR' : (src.relationToPrevious || 'OR');
+  state.ast.groups.splice(idx + 1, 0, copy);
+  state.activeGroupId = copy.id;
+  state.editor = null;
+  markDirty();
+  toast('已复制条件组');
+  render();
+}
+function deleteGroup(id){
+  if (state.ast.groups.length <= 1) { toast('至少保留一个条件组', 'error'); return; }
+  const idx = state.ast.groups.findIndex(g => g.id === id);
+  if (idx < 0) return;
+  state.ast.groups.splice(idx, 1);
+  if (state.activeGroupId === id) state.activeGroupId = state.ast.groups[0].id;
+  state.editor = null;
+  state.bracketGroupId = null;
+  state.bracketMenu = null;
+  markDirty();
+  toast('已删除条件组');
+  render();
+}
+function addGroup(){
+  if (state.ast.groups.length >= 20) { toast('最多 20 个条件组', 'error'); return; }
+  const last = state.ast.groups[state.ast.groups.length - 1];
+  const g = emptyGroup();
+  g.relationToPrevious = (last && last.relationToPrevious) || 'OR';
+  state.ast.groups.push(g);
+  state.activeGroupId = g.id;
+  state.editor = null;
+  markDirty();
+  toast('已新增条件组 ' + state.ast.groups.length);
+  render();
+}
+
+/* ---------------- 交互：括号 ---------------- */
+function addBracket(){
+  if (state.selectedChipIds.size) wrapSelectedChips();
+  else wrapActiveGroupChildren();
+}
+function wrapSelectedChips(){
+  const ids = Array.from(state.selectedChipIds);
+  const locs = ids.map(id => ({ id, loc:locateCondition(state.ast, id) })).filter(x => x.loc);
+  if (locs.length !== ids.length || !locs.length) { toast('选中的条件已不存在', 'error'); return; }
+  const group = locs[0].loc.group;
+  if (!locs.every(x => x.loc.group.id === group.id)) { toast('请选择同一组内的相邻条件', 'error'); return; }
+  if (group.mixed) { toast('当前组同层关系已混用，请先恢复统一运算符', 'error'); return; }
+  const indexes = locs.map(x => x.loc.index).sort((a, b) => a - b);
+  for (let i = 1; i < indexes.length; i += 1) {
+    if (indexes[i] !== indexes[i - 1] + 1) { toast('请选择同一组内连续的条件', 'error'); return; }
+  }
+  const parentLoc = locateGroup(state.ast, group.id);
+  const depth = parentLoc ? parentLoc.depth + 1 : 2;
+  if (depth > 5) { toast('最多支持 5 层括号，当前已是第 5 层', 'error'); return; }
+  const start = indexes[0];
+  const count = indexes.length;
+  const removed = group.children.splice(start, count);
+  const newGroup = {
+    type:'group', id:uid('g'), op:group.op, children:removed,
+    manual:true
+  };
+  group.children.splice(start, 0, newGroup);
+  state.activeGroupId = group.id;
+  state.selectedChipIds.clear();
+  state.bracketGroupId = null;
+  state.bracketMenu = null;
+  markDirty();
+  toast('已加括号（第 ' + depth + ' 层）', 'success');
+  render();
+}
+function wrapActiveGroupChildren(){
+  const group = getActiveGroup();
+  if (!group) return;
+  if (!group.children.length) { toast('当前组还没有条件，无法加括号', 'error'); return; }
+  if (group.mixed) { toast('当前组同层关系已混用，请先恢复统一运算符', 'error'); return; }
+  const loc = locateGroup(state.ast, group.id);
+  const depth = loc ? loc.depth + 1 : 2;
+  // 当前组里若已有子组，把全部 children 再包一层会让最深子组整体 +1。
+  const resultingDepth = (loc ? loc.depth : 1) + 1 + childGroupRelativeDepth(group);
+  if (depth > 5 || resultingDepth > 5) { toast('最多支持 5 层括号，再加会超过上限', 'error'); return; }
+  const newGroup = {
+    type:'group', id:uid('g'), op:group.op, children:group.children,
+    manual:true
+  };
+  group.children = [newGroup];
+  state.editor = null;
+  state.bracketGroupId = null;
+  state.bracketMenu = null;
+  markDirty();
+  toast('已将当前组条件包成子组（最深 ' + resultingDepth + ' 层）', 'success');
+  render();
+}
+function setBracket(groupId){
+  if (state.bracketGroupId === groupId && state.bracketMenu) {
+    state.bracketGroupId = null;
+    state.bracketMenu = null;
+  } else {
+    state.bracketGroupId = groupId;
+    state.bracketMenu = { groupId };
+    state.editor = null;
+  }
+  render();
+}
+function unwrapGroup(groupId){
+  const loc = locateGroup(state.ast, groupId);
+  if (!loc) return;
+  if (!loc.parent) { toast('顶层条件组没有可解开的括号', 'error'); return; }
+  const parent = loc.parent;
+  const index = loc.index;
+  const childIds = loc.group.children.map(c => c.id);
+  const promoted = loc.group.children;
+  parent.children.splice(index, 1, ...promoted);
+  // 若解开的子组与父组运算符不同，且提升了多个条件，父层会同时出现且/或语义，
+  // 明确进入“同层混用”非法态；只提升 1 个条件时运算符无实际作用，不误报。
+  const opDiffers = loc.group.op !== parent.op;
+  if (!parent.mixed && opDiffers && promoted.length > 1) {
+    parent.mixed = true;
+    const relations = [];
+    for (let i = 1; i < parent.children.length; i += 1) {
+      if (i > index && i < index + promoted.length) relations.push(loc.group.op);
+      else relations.push(parent.op);
+    }
+    if (relations.some(r => r !== parent.op)) parent.relations = relations;
+    toast('已解开括号；同层运算符不一致，请重新加括号', 'error');
+  } else {
+    toast('已解开括号，子节点已提升到父组');
+  }
+  state.bracketGroupId = null;
+  state.bracketMenu = null;
+  state.editor = null;
+  childIds.forEach(id => state.selectedChipIds.delete(id));
+  markDirty();
+  render();
+}
+function deleteNestedGroup(groupId){
+  const loc = locateGroup(state.ast, groupId);
+  if (!loc) return;
+  if (!loc.parent) { toast('请使用组卡上的「删除此组」', 'error'); return; }
+  loc.parent.children.splice(loc.index, 1);
+  state.bracketGroupId = null;
+  state.bracketMenu = null;
+  state.editor = null;
+  markDirty();
+  toast('已删除子组');
+  render();
+}
+function fixMixed(groupId){
+  const loc = locateGroup(state.ast, groupId);
+  if (!loc) return;
+  const group = loc.group;
+  if (!group.mixed && !(group.relations || []).some(r => r !== group.op)) {
+    toast('当前组没有同层混用');
+    return;
+  }
+  const relations = getRelations(group);
+  if (group.children.length < 2) {
+    group.mixed = false;
+    delete group.relations;
+  } else {
+    if (loc.depth + group.children.length - 1 > 5) {
+      toast('按原关系拆分会超过 5 层，请手动分组', 'error');
+      return;
+    }
+    let node = group.children[0];
+    for (let i = 1; i < group.children.length; i += 1) {
+      node = { type:'group', id:uid('g'), op:relations[i - 1], children:[node, group.children[i]] };
+    }
+    group.children = [node];
+    group.mixed = false;
+    delete group.relations;
+  }
+  markDirty();
+  toast('已按原关系重新加括号，校验通过', 'success');
+  render();
+}
+function demoMixed(groupId){
+  const loc = locateGroup(state.ast, groupId);
+  if (!loc) return;
+  const group = loc.group;
+  if (group.mixed) {
+    group.mixed = false;
+    delete group.relations;
+    markDirty();
+    toast('已恢复统一运算符');
+    render();
+    return;
+  }
+  if (group.children.length < 2) { toast('该组至少要有 2 个条件或子组才能演示混用', 'error'); return; }
+  const rels = [];
+  for (let i = 1; i < group.children.length; i += 1) {
+    if (group.children.length === 2) rels.push(oppositeOp(group.op));
+    else rels.push(i % 2 === 1 ? group.op : oppositeOp(group.op));
+  }
+  group.mixed = true;
+  group.relations = rels;
+  state.activeGroupId = group.id;
+  markDirty();
+  toast('已模拟同层且/或混用：应用已禁用', 'error');
+  render();
+}
+
+/* ---------------- 交互：应用 / 清除 ---------------- */
+function clearAll(){
+  state.ast = { version:1, groups:[emptyGroup()] };
+  state.activeGroupId = state.ast.groups[0].id;
+  state.selectedNodeIds = new Set();
+  state.selectedChipIds.clear();
+  state.editor = null;
+  state.bracketGroupId = null;
+  state.bracketMenu = null;
+  state.search = '';
+  state.tab = 'condition';
+  state.outputs = null;
+  state.dirty = false;
+  const searchEl = document.getElementById('treeSearch');
+  if (searchEl) searchEl.value = '';
+  toast('已清空所有条件，回到一个空组');
+  render();
+}
+function apply(){
+  const issues = validate(state.ast);
+  currentIssues = issues;
+  if (issues.some(i => i.level === 'error')) {
+    render();
+    toast('存在校验错误，无法应用：' + issues[0].message, 'error');
+    const alert = document.querySelector('.alert');
+    if (alert) alert.scrollIntoView({ behavior:'smooth', block:'center' });
+    return;
+  }
+  const normalized = normalize(state.ast);
+  const condCount = countAll(normalized);
+  const groupCount = normalized.groups.length;
+  if (condCount === 0) {
+    state.outputs = {
+      ast:normalized, nested:[], legacy:[], legacyError:null, legacyWarnings:[],
+      condCount:0, groupCount:0, at:Date.now()
+    };
+    state.dirty = false;
+    render();
+    toast('已应用：当前没有有效标签条件');
+    document.getElementById('outputs').scrollIntoView({ behavior:'smooth', block:'start' });
+    return;
+  }
+  let nested = [];
+  let legacy = [];
+  let nestedError = null;
+  let legacyError = null;
+  try { nested = compileNested(normalized); }
+  catch (e) { nested = []; nestedError = 'nested 编译失败：' + e.message; }
+  try { legacy = compileLegacyFlat(normalized); }
+  catch (e) { legacy = []; legacyError = '当前后端不支持该嵌套：' + e.message; }
+  state.ast = normalized;
+  if (!locateGroup(state.ast, state.activeGroupId)) {
+    state.activeGroupId = state.ast.groups.length ? state.ast.groups[0].id : null;
+  }
+  state.selectedChipIds.clear();
+  state.editor = null;
+  state.bracketGroupId = null;
+  state.bracketMenu = null;
+  state.outputs = {
+    ast:normalized,
+    nested,
+    nestedError,
+    legacy,
+    legacyError,
+    legacyWarnings:legacyWarnings(normalized),
+    condCount:countAll(normalized),
+    groupCount:normalized.groups.length,
+    at:Date.now()
+  };
+  state.dirty = false;
+  render();
+  toast('应用成功：' + state.outputs.groupCount + ' 组 · ' + state.outputs.condCount + ' 个条件', 'success');
+  document.getElementById('outputs').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+/* ---------------- 事件 ---------------- */
+function handleAction(action, el, ev){
+  switch (action) {
+    case 'set-tab':
+      state.tab = el.getAttribute('data-tab');
+      state.editor = null;
+      state.bracketMenu = null;
+      state.bracketGroupId = null;
+      render();
+      break;
+    case 'toggle-expand': {
+      const id = el.getAttribute('data-id');
+      if (state.expandedIds.has(id)) state.expandedIds.delete(id);
+      else state.expandedIds.add(id);
+      render();
+      break;
+    }
+    case 'clear-search':
+      state.search = '';
+      document.getElementById('treeSearch').value = '';
+      render();
+      document.getElementById('treeSearch').focus();
+      break;
+    case 'activate-group':
+      state.activeGroupId = el.getAttribute('data-group');
+      state.editor = null;
+      state.bracketMenu = null;
+      state.bracketGroupId = null;
+      render();
+      break;
+    case 'set-group-op':
+      setGroupOp(el.getAttribute('data-group'), el.getAttribute('data-op'));
+      break;
+    case 'toggle-group-rel': {
+      const loc = locateGroup(state.ast, el.getAttribute('data-group'));
+      if (!loc) break;
+      if (loc.group.mixed) { toast('当前组同层关系混用，请先恢复统一运算符', 'error'); break; }
+      setGroupOp(loc.group.id, oppositeOp(loc.group.op));
+      break;
+    }
+    case 'set-joiner':
+      setJoiner(el.getAttribute('data-group'), el.getAttribute('data-op'));
+      break;
+    case 'toggle-joiner':
+      toggleJoiner(el.getAttribute('data-group'));
+      break;
+    case 'copy-group':
+      copyGroup(el.getAttribute('data-group'));
+      break;
+    case 'delete-group':
+      deleteGroup(el.getAttribute('data-group'));
+      break;
+    case 'add-group':
+      addGroup();
+      break;
+    case 'demo-mixed':
+      demoMixed(el.getAttribute('data-group'));
+      break;
+    case 'fix-mixed':
+      fixMixed(el.getAttribute('data-group'));
+      break;
+    case 'add-bracket':
+      addBracket();
+      break;
+    case 'clear-chip-selection':
+      state.selectedChipIds.clear();
+      render();
+      break;
+    case 'select-chip': {
+      const id = el.getAttribute('data-id');
+      if (state.selectedChipIds.has(id)) state.selectedChipIds.delete(id);
+      else state.selectedChipIds.add(id);
+      render();
+      break;
+    }
+    case 'edit-condition': {
+      const id = el.getAttribute('data-id');
+      const loc = locateCondition(state.ast, id);
+      if (!loc) return;
+      state.activeGroupId = loc.group.id;
+      state.editor = { conditionId:id };
+      state.bracketMenu = null;
+      state.bracketGroupId = null;
+      render();
+      break;
+    }
+    case 'remove-condition':
+      ev.stopPropagation();
+      removeCondition(el.getAttribute('data-id'));
+      break;
+    case 'remove-enum-value': {
+      if (!state.editor) break;
+      const loc = locateCondition(state.ast, state.editor.conditionId);
+      if (!loc) break;
+      const removeValue = el.getAttribute('data-value');
+      loc.condition.value = arrayify(loc.condition.value).filter(v => v !== removeValue);
+      markDirty();
+      render();
+      break;
+    }
+    case 'bracket':
+      setBracket(el.getAttribute('data-group'));
+      break;
+    case 'close-bracket':
+      state.bracketGroupId = null;
+      state.bracketMenu = null;
+      render();
+      break;
+    case 'unwrap-group':
+      unwrapGroup(el.getAttribute('data-group'));
+      break;
+    case 'delete-nested-group':
+      deleteNestedGroup(el.getAttribute('data-group'));
+      break;
+    case 'close-editor':
+      state.editor = null;
+      render();
+      break;
+    case 'focus-search': {
+      if (state.tab !== 'condition') { state.tab = 'condition'; render(); }
+      const input = document.getElementById('treeSearch');
+      input.focus();
+      break;
+    }
+    case 'clear-all':
+      clearAll();
+      break;
+    case 'apply':
+      apply();
+      break;
+    case 'copy-output':
+      if (state.outputs) {
+        const key = el.getAttribute('data-key');
+        let value;
+        if (key === 'ast') value = state.outputs.ast;
+        else if (key === 'nested') value = state.outputs.nestedError ? { error: state.outputs.nestedError } : state.outputs.nested;
+        else value = state.outputs.legacyError ? { error: state.outputs.legacyError } : state.outputs.legacy;
+        copyText(JSON.stringify(value, null, 2), key === 'ast' ? ' AST JSON' : (key === 'nested' ? ' nested 编译结果' : ' legacy-flat 编译结果'));
+      }
+      break;
+    case 'close-modal':
+      toast('原型演示：关闭按钮不执行真实关闭');
+      break;
+    default:
+      break;
+  }
+}
+
+document.addEventListener('click', function(e){
+  const inPopover = !!e.target.closest('#popover-layer');
+  const actionEl = e.target.closest('[data-action]');
+  const action = actionEl ? actionEl.getAttribute('data-action') : null;
+
+  if (inPopover) {
+    if (action) handleAction(action, actionEl, e);
+    return;
+  }
+
+  if (!action) {
+    if (state.editor || state.bracketMenu) {
+      state.editor = null;
+      state.bracketMenu = null;
+      state.bracketGroupId = null;
+      setTimeout(render, 0);
+    }
+    return;
+  }
+
+  // 点击条件 chip 时清理上一次浮层，由 edit-condition 重新打开
+  if (action !== 'edit-condition' && state.editor && actionEl.closest('.group-card')) {
+    state.editor = null;
+  }
+  handleAction(action, actionEl, e);
+});
+
+document.addEventListener('change', function(e){
+  const el = e.target;
+  const change = el.getAttribute('data-change');
+  if (!change) return;
+  if (change === 'tree-value') {
+    toggleValue(el.getAttribute('data-tag'), el.getAttribute('data-value'), el.checked);
+    return;
+  }
+  if (change === 'tree-number') {
+    toggleNumberTag(el.getAttribute('data-tag'), el.checked);
+    return;
+  }
+  if (!state.editor) return;
+  const loc = locateCondition(state.ast, state.editor.conditionId);
+  if (!loc) return;
+  const c = loc.condition;
+  if (change === 'editor-op') {
+    setEditorOperator(el.value);
+    return;
+  }
+  if (change === 'editor-enum') {
+    c.value = el.value;
+    markEditorValue(true);
+    return;
+  }
+  if (change === 'editor-add-enum') {
+    if (!el.value) return;
+    const values = arrayify(c.value);
+    if (!values.includes(el.value)) values.push(el.value);
+    c.value = values;
+    markEditorValue(true);
+    return;
+  }
+  if (change === 'editor-min-inclusive' || change === 'editor-max-inclusive') {
+    if (!c.value || typeof c.value !== 'object') c.value = { min:null, max:null, minInclusive:true, maxInclusive:true };
+    if (change === 'editor-min-inclusive') c.value.minInclusive = el.checked;
+    else c.value.maxInclusive = el.checked;
+    markEditorValue(true);
+  }
+});
+
+document.addEventListener('input', function(e){
+  const el = e.target;
+  if (el.id === 'treeSearch') {
+    state.search = el.value;
+    render();
+    return;
+  }
+  if (!state.editor) return;
+  const kind = el.getAttribute('data-input');
+  if (!kind) return;
+  const loc = locateCondition(state.ast, state.editor.conditionId);
+  if (!loc) return;
+  const c = loc.condition;
+  const parse = v => v === '' ? null : Number(v);
+  if (kind === 'editor-number') {
+    const n = parse(el.value);
+    c.value = (n != null && Number.isFinite(n)) ? n : null;
+  } else if (kind === 'editor-min' || kind === 'editor-max') {
+    if (!c.value || typeof c.value !== 'object') c.value = { min:null, max:null, minInclusive:true, maxInclusive:true };
+    const n = parse(el.value);
+    const v = (n != null && Number.isFinite(n)) ? n : null;
+    if (kind === 'editor-min') c.value.min = v;
+    else c.value.max = v;
+  }
+  markDirty();
+  render();
+});
+
+document.addEventListener('keydown', function(e){
+  const el = e.target;
+  if (e.key === 'Escape') {
+    if (state.editor || state.bracketMenu) {
+      state.editor = null;
+      state.bracketMenu = null;
+      state.bracketGroupId = null;
+      render();
+      return;
+    }
+    if (el && el.id === 'treeSearch' && el.value) {
+      state.search = '';
+      el.value = '';
+      render();
+    }
+    return;
+  }
+  if ((e.key === 'Enter' || e.key === ' ') && el && el.getAttribute && el.getAttribute('data-action') === 'edit-condition') {
+    e.preventDefault();
+    const id = el.getAttribute('data-id');
+    const loc = locateCondition(state.ast, id);
+    if (loc) {
+      state.activeGroupId = loc.group.id;
+      state.editor = { conditionId:id };
+      state.bracketMenu = null;
+      render();
+    }
+  }
+});
+
+window.addEventListener('scroll', function(){
+  if (state.editor || state.bracketMenu) positionPopovers();
+}, true);
+window.addEventListener('resize', function(){
+  if (state.editor || state.bracketMenu) positionPopovers();
+});
+
+/* ---------------- 启动 ---------------- */
+// 显式暴露纯函数，便于评审时在控制台直接验证：
+// normalize(ast) / compileNested(ast) / compileLegacyFlat(ast) / validate(ast) / toChips(ast)
+window.normalize = normalize;
+window.compileNested = compileNested;
+window.compileLegacyFlat = compileLegacyFlat;
+window.validate = validate;
+window.toChips = toChips;
+
+syncSelection();
+render();
+</script>
+</body>
+</html>

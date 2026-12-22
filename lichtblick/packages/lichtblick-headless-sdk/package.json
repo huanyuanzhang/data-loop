@@ -1,0 +1,21 @@
+{
+  "name": "@lichtblick/headless-sdk",
+  "license": "MPL-2.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@lichtblick/ai-contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@lichtblick/tsconfig": "1.0.2",
+    "typescript": "5.9.3"
+  }
+}

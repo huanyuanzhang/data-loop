@@ -1,0 +1,55 @@
+diff --git a/media/gpu/vaapi/vaapi_wrapper.h b/media/gpu/vaapi/vaapi_wrapper.h
+--- a/media/gpu/vaapi/vaapi_wrapper.h
++++ b/media/gpu/vaapi/vaapi_wrapper.h
+@@ -225,6 +225,11 @@ class MEDIA_GPU_EXPORT VaapiWrapper
+       VAProfile va_profile,
+       EncryptionScheme encryption_scheme,
+       const ReportErrorToUMACB& report_error_to_uma_cb);
+ 
++  // Creates a wrapper that only imports and maps VA surfaces. This does not
++  // require a codec or VideoProc configuration.
++  static scoped_refptr<VaapiWrapper> CreateForImageMapping(
++      const ReportErrorToUMACB& report_error_to_uma_cb);
++
+   // Create VaapiWrapper for VideoCodecProfile. It maps VideoCodecProfile
+   // |profile| to VAProfile.
+diff --git a/media/gpu/vaapi/vaapi_wrapper.cc b/media/gpu/vaapi/vaapi_wrapper.cc
+--- a/media/gpu/vaapi/vaapi_wrapper.cc
++++ b/media/gpu/vaapi/vaapi_wrapper.cc
+@@ -1933,6 +1933,21 @@ base::expected<scoped_refptr<VaapiWrapper>, DecoderStatus> VaapiWrapper::Create(
+              << vaProfileStr(va_profile);
+   return base::unexpected(DecoderStatus::Codes::kFailed);
+ }
+ 
++// static
++scoped_refptr<VaapiWrapper> VaapiWrapper::CreateForImageMapping(
++    const ReportErrorToUMACB& report_error_to_uma_cb) {
++  auto va_display_state_handle = VADisplayStateSingleton::GetHandle();
++  if (!va_display_state_handle) {
++    return nullptr;
++  }
++
++  auto vaapi_wrapper = base::MakeRefCounted<VaapiWrapper>(
++      base::PassKey<VaapiWrapper>(), std::move(va_display_state_handle),
++      kVideoProcess);
++  vaapi_wrapper->VaInitialize(report_error_to_uma_cb);
++  return vaapi_wrapper;
++}
++
+ // static
+ base::AtomicRefCount VaapiWrapper::num_decoder_instances_(0);
+diff --git a/media/gpu/vaapi/vaapi_dmabuf_video_frame_mapper.cc b/media/gpu/vaapi/vaapi_dmabuf_video_frame_mapper.cc
+--- a/media/gpu/vaapi/vaapi_dmabuf_video_frame_mapper.cc
++++ b/media/gpu/vaapi/vaapi_dmabuf_video_frame_mapper.cc
+@@ -136,10 +136,7 @@ scoped_refptr<VideoFrame> VaapiDmaBufVideoFrameMapper::MapFrame(
+     int permissions) {
+   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+   if (!vaapi_wrapper_) {
+-    vaapi_wrapper_ =
+-        VaapiWrapper::Create(VaapiWrapper::kVideoProcess, VAProfileNone,
+-                             EncryptionScheme::kUnencrypted, base::DoNothing())
+-            .value_or(nullptr);
++    vaapi_wrapper_ = VaapiWrapper::CreateForImageMapping(base::DoNothing());
+     if (!vaapi_wrapper_) {
+       VLOGF(1) << "Failed to create VaapiWrapper";
+       return nullptr;

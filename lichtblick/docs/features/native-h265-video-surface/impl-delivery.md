@@ -1,0 +1,8 @@
+# Delivery and validation
+
+1. Linux 安装包不再强制安装系统 `mpv`；Deb `postinst` 能识别 `sudo`/`pkexec` 的桌面用户时，会在安装阶段以该用户身份从可达的中国大陆公共 Ubuntu 镜像中并行测速，使用最快镜像的签名软件源下载并解压 MPV 到 `~/.local/share/Dviz/mpv/`。安装过程没有可识别用户时，启动器会在首次启动执行同一流程。下载不需要 root，不访问公司 Nexus，也不会修改 `/opt/Dviz`；下载失败时主进程回退到 `LICHTBLICK_MPV_PATH`、`/usr/bin/mpv`、`/usr/local/bin/mpv`、`PATH` 中已有的系统 MPV。主进程检测 `gpu-next` 能力并回退到旧版兼容的 `gpu` 输出。
+2. Validate a known HEVC stream on Intel VA-API (and NVIDIA NVDEC when present). mpv logs must show `Using hardware decoding (vaapi-copy)` 或 `Using hardware decoding (nvdec-copy)`（按机器驱动状态由 `resolveHwdec()` 自动选择，见 impl-native-window.md），而不是 `hwdec-current=no` 或 dmabuf interop 失败（`Cannot convert decoder/filter output to any format supported by the output.`）。A `*-copy` path is acceptable here: it is still the hardware decoder, with frames copied back to system memory because the local Vulkan driver cannot import multi-planar modifier textures (see impl-native-window.md).
+3. Exercise topic switch, seek, pause/resume, panel drag, tab visibility, app minimize/restore and mpv process failure. Confirm only a new keyframe resumes after reset/congestion.
+4. For a performance comparison, run the same MCAP and window layout once with `native` and once with `browser`; record render latency, dropped GOPs, CPU/GPU use, memory and behavior with one then four streams. The implementation does not claim MPV is faster before this measurement is made on the target GPU.
+
+The in-repo type check can validate bridge and panel contracts, but a real end-to-end smoke test requires an X11 desktop, a runnable mpv binary and HEVC input. Do not treat an environment that merely has `libmpv` as passing the runtime gate.

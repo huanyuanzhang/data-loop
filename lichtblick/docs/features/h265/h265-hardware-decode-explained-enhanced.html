@@ -1,0 +1,1844 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>H.265 硬解图解版：四平台原理与 Dviz 实录</title>
+    <style>
+      :root {
+        --bg: #0e131a;
+        --panel: #161d27;
+        --panel2: #1e2733;
+        --text: #dbe4ee;
+        --muted: #94a3b4;
+        --line: #2b3744;
+        --accent: #4da3ff;
+        --ok: #37d67a;
+        --warn: #ffb020;
+        --bad: #ff5f5f;
+        --cpu: #6ea8fe;
+        --gpu: #f7b955;
+        --danger2: #ff8a5b;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0; background: var(--bg); color: var(--text);
+        font: 15px/1.78 -apple-system, "Segoe UI", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      header { padding: 50px 24px 34px; background: radial-gradient(1200px 400px at 20% -10%, #17283c, #0e131a 70%); border-bottom: 1px solid var(--line); }
+      header .wrap, main { max-width: 1080px; margin: 0 auto; }
+      h1 { font-size: 31px; margin: 0 0 10px; }
+      header p { color: var(--muted); margin: 5px 0; }
+      main { padding: 30px 24px 100px; }
+      h2 { font-size: 23px; margin: 52px 0 16px; padding-top: 20px; border-top: 1px solid var(--line); }
+      h2:first-of-type { border-top: none; padding-top: 0; }
+      h3 { font-size: 17.5px; margin: 28px 0 10px; color: #d3e2f2; }
+      h4 { font-size: 15px; margin: 18px 0 8px; color: #bccfe2; }
+      p { margin: 10px 0; }
+      ul, ol { margin: 8px 0 8px 22px; padding: 0; }
+      li { margin: 6px 0; }
+      code { font-family: var(--mono); background: #0a0f15; border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; font-size: 13px; }
+      pre { font-family: var(--mono); background: #0a0f15; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow: auto; font-size: 12.5px; line-height: 1.6; color: #c8d6e4; }
+      a { color: var(--accent); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; }
+      .toc ol { columns: 2; column-gap: 30px; }
+      @media (max-width: 720px) { .toc ol { columns: 1; } }
+      table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13.5px; }
+      th, td { border: 1px solid var(--line); padding: 9px 10px; text-align: left; vertical-align: top; }
+      th { background: var(--panel2); color: #d0e0f0; }
+      tr:nth-child(even) td { background: #121923; }
+      .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 20px; border: 1px solid var(--line); white-space: nowrap; }
+      .ok { color: var(--ok); border-color: #1f5c3a; background: #0f2318; }
+      .warn { color: var(--warn); border-color: #5c4a1f; background: #231d0f; }
+      .bad { color: var(--bad); border-color: #5c2424; background: #230f0f; }
+      .note, .danger { border-left: 3px solid var(--accent); background: var(--panel); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+      .danger { border-left-color: var(--bad); }
+      .note strong, .danger strong { color: #fff; }
+      .plain { border-left: 3px solid var(--ok); background: #10241d; padding: 13px 17px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+      .plain strong { color: #9ee6bd; }
+      .plain p { margin: 5px 0; }
+      .plain .limit { color: #a9b9c9; font-size: 13px; }
+      .figure { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 20px 0; }
+      .figure svg { width: 100%; height: auto; display: block; }
+      .figure figcaption { color: var(--muted); font-size: 13px; margin-top: 10px; text-align: center; }
+      .web-figure { background: #111923; border: 1px solid #36506a; border-radius: 12px; padding: 14px; margin: 20px 0; }
+      .web-figure img { width: 100%; max-height: 430px; object-fit: contain; display: block; border-radius: 8px; background: #f4f7fa; }
+      .web-figure figcaption { color: var(--muted); font-size: 13px; margin-top: 10px; text-align: center; }
+      .web-figure .source { display: block; margin-top: 6px; font-size: 12px; text-align: center; color: #7fa9d8; }
+      .chain { display: grid; grid-template-columns: repeat(7, minmax(105px, 1fr)); gap: 8px; align-items: stretch; margin: 18px 0; }
+      .chain-step { position: relative; min-height: 108px; padding: 12px 9px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); text-align: center; }
+      .chain-step:not(:last-child)::after { content: "→"; position: absolute; right: -14px; top: 38px; z-index: 2; color: #7f93a8; font-size: 20px; }
+      .chain-step .n { display: block; color: var(--accent); font: 700 12px var(--mono); margin-bottom: 5px; }
+      .chain-step strong { display: block; font-size: 13px; color: #e5eef8; }
+      .chain-step span { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.5; margin-top: 5px; }
+      .lane-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 16px 0; }
+      .lane { border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; background: var(--panel); }
+      .lane h4 { margin: 0 0 5px; color: #dbe4ee; }
+      .lane p { margin: 4px 0; font-size: 13px; }
+      .lane .path { color: #9fc6ff; font: 12px/1.7 var(--mono); }
+      .matrix td:first-child { font-weight: 600; color: #dbe4ee; white-space: nowrap; }
+      .callout-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+      .callout-row .card { margin: 0; }
+      .flow-label { color: var(--muted); font-size: 12.5px; text-align: center; margin: 6px 0 0; }
+      @media (max-width: 900px) { .chain { grid-template-columns: repeat(4, 1fr); } .chain-step:nth-child(4)::after { display: none; } }
+      @media (max-width: 600px) { .chain { grid-template-columns: repeat(2, 1fr); } .chain-step::after { display: none !important; } }
+      .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 16px 0; }
+      .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+      .card h4 { margin-top: 0; }
+      .small { color: var(--muted); font-size: 12.5px; }
+      svg text { font-family: -apple-system, "Segoe UI", "Noto Sans SC", sans-serif; }
+      .tl { position: relative; margin: 24px 0 24px 8px; padding-left: 30px; border-left: 2px solid var(--line); }
+      .tl .step { position: relative; margin: 0 0 22px; }
+      .tl .step::before { content: ""; position: absolute; left: -39px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px #0e131a; }
+      .tl .step.okstep::before { background: var(--ok); }
+      .tl .step.badstep::before { background: var(--bad); }
+      .tl .step.warnstep::before { background: var(--warn); }
+      .tl .step h4 { margin: 0 0 6px; }
+      footer { color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 52px; }
+      .legend { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 12.5px; margin-top: 8px; }
+      .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+      /* === 2026-09 readability pass: progressive disclosure + mental model === */
+      :root { --hero:#0b1118; --cyan:#64d8ff; --purple:#b79cff; }
+      body { font-size: 16px; line-height: 1.82; }
+      header { padding: 58px 24px 38px; background: radial-gradient(900px 420px at 14% -10%, #173551, transparent 72%), radial-gradient(760px 330px at 88% 0%, #2a203d, transparent 72%), var(--hero); }
+      header .wrap, main { max-width: 1180px; }
+      h1 { font-size: clamp(30px, 4vw, 45px); line-height: 1.18; letter-spacing: -.02em; }
+      .subtitle { max-width: 900px; font-size: 17px; color:#b8c8d9; }
+      .eyebrow { color:var(--cyan); font:700 12px/1.4 var(--mono); letter-spacing:.12em; text-transform:uppercase; margin-bottom:10px; }
+      .hero-badges { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+      .hero-badges span { padding:4px 9px; border:1px solid #33485c; border-radius:999px; color:#adc4d9; font-size:12px; background:#101923; }
+      .start-here { margin: 26px 0 30px; border:1px solid #35526d; background:linear-gradient(135deg,#111c28,#151925); border-radius:18px; padding:22px; box-shadow:0 12px 40px rgba(0,0,0,.2); }
+      .start-here h2 { border:0; padding:0; margin:0 0 6px; font-size:22px; }
+      .start-here .lead { color:#b9c8d8; margin:0 0 16px; }
+      .truth-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+      .truth { background:#0d151e; border:1px solid #293947; border-radius:12px; padding:15px; }
+      .truth .num { display:inline-grid; place-items:center; width:25px; height:25px; border-radius:50%; background:#17314a; color:#8dcbff; font:700 12px var(--mono); margin-bottom:8px; }
+      .truth strong { display:block; margin-bottom:5px; color:#edf5fc; }
+      .truth p { margin:0; color:#9fb1c2; font-size:13.5px; line-height:1.65; }
+      .mental-model { margin:20px 0; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+      .layer { min-height:138px; position:relative; padding:15px; border-radius:12px; border:1px solid var(--line); background:var(--panel); }
+      .layer::after { content:'→'; position:absolute; right:-10px; top:50%; transform:translateY(-50%); color:#5d7184; font-size:18px; z-index:2; }
+      .layer:last-child::after { display:none; }
+      .layer .k { font:700 11px var(--mono); color:#86a9c8; letter-spacing:.08em; }
+      .layer h3 { margin:5px 0 5px; font-size:16px; }
+      .layer p { margin:0; color:var(--muted); font-size:12.5px; line-height:1.6; }
+      .layer:nth-child(1) { border-color:#355f86; }
+      .layer:nth-child(2) { border-color:#376650; }
+      .layer:nth-child(3) { border-color:#7c6327; }
+      .layer:nth-child(4) { border-color:#743745; }
+      .one-line-rule { margin-top:14px; padding:12px 14px; border-radius:10px; background:#201a0f; border:1px solid #59471f; color:#e9c979; font-size:13.5px; }
+      .reading-path { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:20px 0 28px; }
+      .path-card { display:block; color:inherit; border:1px solid var(--line); background:#111923; border-radius:12px; padding:14px; text-decoration:none; }
+      .path-card:hover { border-color:#4d7399; text-decoration:none; transform:translateY(-1px); }
+      .path-card b { display:block; color:#dfeaf5; margin-bottom:4px; }
+      .path-card span { color:var(--muted); font-size:12.5px; }
+      .toc { margin-top: 28px; padding:0; overflow:hidden; }
+      .toc-head { padding:14px 18px; border-bottom:1px solid var(--line); background:#111923; }
+      .toc-groups { display:grid; grid-template-columns:repeat(4,1fr); gap:0; }
+      .toc-group { padding:16px 18px; border-right:1px solid var(--line); }
+      .toc-group:last-child { border-right:0; }
+      .toc-group b { color:#dce8f3; font-size:13px; }
+      .toc-group ol { columns:1; margin:8px 0 0 18px; }
+      .toc-group li { margin:5px 0; color:#7890a6; font-size:12.5px; }
+      .section-answer { margin:42px 0 -30px; padding:11px 14px; border:1px solid #2a3b4a; border-radius:10px; background:#101720; display:flex; gap:10px; align-items:flex-start; }
+      .section-answer .q { flex:0 0 auto; color:#73bdf8; font:700 11px/1.6 var(--mono); }
+      .section-answer .a { color:#aab9c8; font-size:13px; line-height:1.6; }
+      h2 { scroll-margin-top:20px; }
+      h2 + p:first-letter { }
+      .concept-key { display:flex; flex-wrap:wrap; gap:7px; margin:12px 0 4px; }
+      .concept-key span { font-size:11.5px; color:#a9bdd0; border:1px solid #304151; border-radius:999px; padding:3px 8px; background:#0d141c; }
+      .figure { box-shadow:0 8px 26px rgba(0,0,0,.13); }
+      .web-figure { opacity:.88; }
+      .web-figure figcaption::before { content:'补充参考 · '; color:#6f8dab; }
+      table { line-height:1.58; }
+      th { position:sticky; top:0; z-index:1; }
+      .plain { border-left-width:4px; }
+      .plain::before { content:'先懂这句'; display:block; color:#7fd5a3; font:700 10.5px/1.4 var(--mono); letter-spacing:.08em; margin-bottom:5px; }
+      .plain strong:first-child { color:#dff7e9; }
+      .danger::before { content:'故障警报'; display:block; color:#ff8b8b; font:700 10.5px/1.4 var(--mono); letter-spacing:.08em; margin-bottom:5px; }
+      .note::before { content:'容易混淆'; display:block; color:#8ec7ff; font:700 10.5px/1.4 var(--mono); letter-spacing:.08em; margin-bottom:5px; }
+      .quick-diagnose { margin:22px 0; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+      .diag { border:1px solid var(--line); border-radius:11px; padding:14px; background:#111923; }
+      .diag b { display:block; margin-bottom:5px; }
+      .diag:nth-child(1) b { color:#89c4ff; } .diag:nth-child(2) b { color:#ffd17e; } .diag:nth-child(3) b { color:#ff9daf; }
+      .diag p { margin:0; font-size:12.5px; color:var(--muted); }
+      @media (max-width: 860px) {
+        .truth-grid,.mental-model,.reading-path,.toc-groups,.quick-diagnose { grid-template-columns:1fr 1fr; }
+        .layer:nth-child(2)::after { display:none; }
+        .toc-group { border-bottom:1px solid var(--line); }
+      }
+      @media (max-width: 600px) {
+        body { font-size:15px; }
+        main { padding-left:16px; padding-right:16px; }
+        header { padding-left:16px; padding-right:16px; }
+        .truth-grid,.mental-model,.reading-path,.toc-groups,.quick-diagnose { grid-template-columns:1fr; }
+        .layer::after { display:none; }
+        .toc-group { border-right:0; }
+        .section-answer { margin-top:30px; margin-bottom:-20px; }
+      }
+
+
+      /* Reading depth & evidence hierarchy */
+      .read-note { margin:14px 0 20px; padding:12px 15px; border:1px solid #31485d; border-radius:10px; background:#111b25; color:#aebed0; font-size:13px; }
+      .read-note b { color:#dbe7f2; }
+      .read-note .must { color:#9ee6bd; font-weight:700; }
+      .read-note .deep { color:#ffcc7a; font-weight:700; }
+      .project-evidence { margin:14px 0 18px; padding:10px 14px; border-left:3px solid #a16ee8; background:#1b1427; color:#c7b5df; border-radius:0 8px 8px 0; font-size:12.5px; }
+      .project-evidence b { color:#e2d4f5; }
+      .success-ladder { display:grid; gap:8px; margin:16px 0 22px; }
+      .success-step { display:grid; grid-template-columns:92px 1fr; gap:14px; align-items:start; padding:11px 13px; border:1px solid var(--line); background:var(--panel); border-radius:9px; }
+      .success-step .lv { font:700 11px/1.4 var(--mono); color:#9fc6ff; }
+      .success-step b { color:#e3edf7; }
+      .success-step p { margin:3px 0 0; color:var(--muted); font-size:12.5px; }
+      .symptom-table td:first-child { font-weight:650; color:#e1eaf3; }
+      @media (max-width:600px) { .success-step { grid-template-columns:1fr; gap:4px; } }
+
+      /* Interactive glossary terms */
+      .term-link { color:inherit; text-decoration:none; border-bottom:1px dashed #6fa9dc; cursor:help; position:relative; scroll-margin-top:90px; }
+      .term-link:hover, .term-link:focus-visible { color:#9fcfff; border-bottom-style:solid; outline:none; }
+      .term-link::after { content:attr(data-tip); position:absolute; left:50%; bottom:calc(100% + 9px); transform:translateX(-50%) translateY(4px); width:max-content; max-width:min(360px, 78vw); padding:8px 10px; border:1px solid #3b5369; border-radius:8px; background:#091018; color:#dbe7f2; font:12px/1.55 -apple-system,"Segoe UI","Noto Sans SC",sans-serif; box-shadow:0 8px 24px rgba(0,0,0,.35); white-space:normal; opacity:0; visibility:hidden; pointer-events:none; z-index:50; transition:.12s ease; }
+      .term-link:hover::after, .term-link:focus-visible::after { opacity:1; visibility:visible; transform:translateX(-50%) translateY(0); }
+      .term-link::before { content:"↘ 术语表"; position:absolute; left:50%; bottom:calc(100% + 4px); transform:translate(-50%,100%); opacity:0; visibility:hidden; z-index:51; color:#74b8f3; font:700 9px/1 var(--mono); white-space:nowrap; pointer-events:none; }
+      .glossary-anchor { scroll-margin-top:72px; }
+      .glossary-anchor:target { color:#fff; background:#1d4261; border-radius:4px; padding:2px 4px; box-shadow:0 0 0 4px rgba(77,163,255,.12); }
+      .term-help { color:#8da2b6; font-size:12px; margin-top:6px; }
+      @media (hover:none) { .term-link::after { display:none; } }
+
+
+      /* === 2026-09 long-form reading & evidence pass === */
+      :root {
+        --group-a:#67b7ff;
+        --group-b:#71d7a0;
+        --group-c:#d7ad62;
+        --group-d:#c49cff;
+      }
+      #reading-progress { position:fixed; inset:0 0 auto 0; height:3px; z-index:9999; background:rgba(255,255,255,.035); pointer-events:none; }
+      #reading-progress > span { display:block; width:0; height:100%; background:linear-gradient(90deg,var(--cyan),var(--purple)); transition:width .08s linear; }
+      #mobile-section-bar { display:none; position:sticky; top:0; z-index:80; padding:8px 14px; border-bottom:1px solid var(--line); background:rgba(11,17,24,.94); backdrop-filter:blur(12px); color:#b9c9d9; font-size:12px; }
+      #mobile-section-bar b { color:#eef6ff; margin-right:7px; }
+      #side-nav { position:fixed; top:92px; right:max(18px, calc((100vw - 1552px)/2)); width:168px; max-height:calc(100vh - 125px); overflow:auto; z-index:60; padding:10px; border:1px solid #253644; border-radius:12px; background:rgba(10,16,23,.9); backdrop-filter:blur(12px); box-shadow:0 16px 42px rgba(0,0,0,.24); }
+      #side-nav .nav-title { color:#75899d; font:700 10px/1.4 var(--mono); letter-spacing:.1em; margin:2px 6px 8px; }
+      #side-nav .nav-group { margin:5px 0; border-radius:9px; overflow:hidden; }
+      #side-nav .nav-group-name { display:block; width:100%; padding:7px 8px; border:0; background:transparent; text-align:left; color:#7f95a9; font:700 11px/1.35 var(--mono); cursor:default; }
+      #side-nav .nav-links { display:none; padding:0 4px 5px; }
+      #side-nav .nav-group.active .nav-links { display:block; }
+      #side-nav a { display:block; padding:6px 7px; border-radius:6px; color:#8196a9; font-size:11.5px; line-height:1.4; }
+      #side-nav a:hover { background:#14202b; text-decoration:none; color:#cfe4f6; }
+      #side-nav a.active { background:#17304a; color:#d9efff; }
+      @media (max-width:1588px) { #side-nav { display:none; } #mobile-section-bar { display:block; } }
+
+      /* Narrow prose, keep diagrams/tables wide. */
+      main > p:not(.small), main > ul, main > ol,
+      main > .plain, main > .note, main > .danger, main > .read-note,
+      main > .project-evidence, main > .section-answer { max-width:80ch; margin-left:auto; margin-right:auto; }
+      main > h3, main > h4 { max-width:88ch; margin-left:auto; margin-right:auto; }
+      .section-answer { margin-top:12px; margin-bottom:18px; }
+      @media (max-width:720px) { .section-answer { margin-top:10px; margin-bottom:15px; } }
+
+      /* Major chapter identity. */
+      h2[id^="s"] { position:relative; padding:16px 14px 0; border-top-width:1px; border-left:3px solid transparent; border-radius:8px 0 0 0; }
+      h2.group-a { border-left-color:var(--group-a); background:linear-gradient(90deg,rgba(103,183,255,.06),transparent 34%); }
+      h2.group-b { border-left-color:var(--group-b); background:linear-gradient(90deg,rgba(113,215,160,.055),transparent 34%); }
+      h2.group-c { border-left-color:var(--group-c); background:linear-gradient(90deg,rgba(215,173,98,.055),transparent 34%); }
+      h2.group-d { border-left-color:var(--group-d); background:linear-gradient(90deg,rgba(196,156,255,.055),transparent 34%); }
+      h2[data-group-label]::after { content:attr(data-group-label); position:absolute; right:9px; top:11px; color:#708497; font:700 9.5px/1.4 var(--mono); letter-spacing:.08em; }
+
+      /* Evidence taxonomy. */
+      .evidence-legend { display:flex; align-items:center; gap:8px; flex-wrap:wrap; max-width:80ch; margin:20px auto 32px; padding:11px 13px; border:1px solid #263746; border-radius:10px; background:#0e161f; color:#879bad; font-size:12px; }
+      .evidence-legend .label { color:#b8c8d8; font-weight:650; margin-right:2px; }
+      .evidence-chip { display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:999px; border:1px solid #304151; font:700 10px/1.3 var(--mono); white-space:nowrap; }
+      .ev-standard { color:#8ec7ff; border-color:#315a7d; background:#0e2030; }
+      .ev-platform { color:#9ee6bd; border-color:#2d6144; background:#10241a; }
+      .ev-project { color:#d6b9ff; border-color:#64478c; background:#21162f; }
+      .ev-watch { color:#ffd17e; border-color:#6a5325; background:#261f10; }
+      .ev-case { color:#b6cadc; border-color:#3c5368; background:#121d28; }
+      .project-evidence { position:relative; padding-top:30px; }
+      .project-evidence::before { content:'DVIZ 实测'; position:absolute; top:8px; left:13px; padding:2px 7px; border-radius:999px; border:1px solid #64478c; color:#d6b9ff; background:#21162f; font:700 9.5px/1.3 var(--mono); letter-spacing:.06em; }
+      .web-figure { position:relative; }
+      .web-figure::before { content:'外部参考'; position:absolute; top:8px; left:8px; z-index:2; padding:3px 7px; border-radius:999px; border:1px solid #36506a; color:#9bc9ef; background:rgba(8,18,27,.9); font:700 9.5px/1.3 var(--mono); }
+
+      /* Troubleshooting stage rail. */
+      .trouble-track { margin:20px 0 26px; padding:15px; border:1px solid #384153; border-radius:14px; background:linear-gradient(135deg,#101923,#171526); }
+      .trouble-track-head { display:flex; gap:9px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:12px; }
+      .trouble-track-head b { color:#e6eff8; }
+      .trouble-track-head span { color:#8c9fb2; font-size:12px; }
+      .trouble-rail { display:grid; grid-template-columns:repeat(7,1fr); gap:7px; }
+      .trouble-node { display:block; position:relative; padding:11px 8px 10px; border:1px solid #2e3d4c; border-radius:9px; background:#0d151d; text-align:center; color:#a8bacb; text-decoration:none; }
+      .trouble-node:hover { text-decoration:none; border-color:#52728f; transform:translateY(-1px); }
+      .trouble-node .state { display:block; font-size:16px; line-height:1; margin-bottom:6px; }
+      .trouble-node b { display:block; color:#dce7f1; font-size:11.5px; }
+      .trouble-node small { display:block; margin-top:4px; color:#788b9d; font-size:10.5px; line-height:1.35; }
+      .trouble-node.ok .state { color:var(--ok); }
+      .trouble-node.warn .state { color:var(--warn); }
+      .trouble-node.bad .state { color:var(--bad); }
+      @media (max-width:860px) { .trouble-rail { grid-template-columns:repeat(4,1fr); } }
+      @media (max-width:600px) { .trouble-rail { grid-template-columns:repeat(2,1fr); } }
+
+      /* Fold raw logs but keep the key failure visible. */
+      .tl pre.log-source { display:none; }
+      details.log-fold { margin:9px 0 6px; border:1px solid #273644; border-radius:8px; overflow:hidden; background:#0a0f15; }
+      details.log-fold summary { display:flex; align-items:center; gap:8px; cursor:pointer; list-style:none; padding:9px 11px; color:#b8c8d7; }
+      details.log-fold summary::-webkit-details-marker { display:none; }
+      details.log-fold summary::after { content:'展开完整日志'; margin-left:auto; color:#71889d; font-size:10.5px; }
+      details.log-fold[open] summary::after { content:'收起日志'; }
+      .log-level { flex:0 0 auto; padding:2px 6px; border-radius:999px; font:700 9px/1.25 var(--mono); border:1px solid #5c2424; color:#ff9d9d; background:#230f0f; }
+      .warnstep .log-level { border-color:#5c4a1f; color:#ffcf75; background:#231d0f; }
+      .okstep .log-level { border-color:#1f5c3a; color:#93e6b6; background:#0f2318; }
+      details.log-fold summary code { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; background:transparent; border:0; padding:0; color:#c7d4e0; }
+      details.log-fold pre { margin:0; border:0; border-top:1px solid #263441; border-radius:0; }
+      .log-hit { display:block; margin:0 -4px; padding:0 4px; background:rgba(255,95,95,.09); color:#ffd0d0; }
+
+      /* Table ergonomics. */
+      .table-scroll { width:100%; overflow-x:auto; margin:14px 0; border-radius:10px; scrollbar-width:thin; }
+      .table-scroll > table { margin:0; min-width:720px; }
+      .scroll-hint { display:none; color:#758a9e; font-size:10.5px; text-align:right; margin:2px 2px 6px; }
+      @media (max-width:680px) {
+        .scroll-hint { display:block; }
+        .table-scroll { box-shadow:inset -18px 0 18px -22px rgba(255,255,255,.42); }
+        .symptom-table.mobile-cards, .symptom-table.mobile-cards tbody, .symptom-table.mobile-cards tr, .symptom-table.mobile-cards td { display:block; width:100%; min-width:0; }
+        .symptom-table.mobile-cards thead { display:none; }
+        .symptom-table.mobile-cards { border-collapse:separate; }
+        .symptom-table.mobile-cards tr { margin:0 0 10px; padding:9px 11px; border:1px solid var(--line); border-radius:9px; background:#111923; }
+        .symptom-table.mobile-cards td { border:0; padding:5px 0; background:transparent !important; }
+        .symptom-table.mobile-cards td::before { content:attr(data-label); display:block; color:#71869a; font:700 9.5px/1.4 var(--mono); letter-spacing:.04em; margin-bottom:2px; }
+      }
+
+      /* Public verification matrix. */
+      .public-matrix { margin:24px 0 34px; padding:18px; border:1px solid #36506a; border-radius:16px; background:linear-gradient(135deg,#0f1821,#141a24); box-shadow:0 12px 32px rgba(0,0,0,.15); }
+      .public-matrix-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:13px; }
+      .public-matrix-head h3 { max-width:none; margin:0; }
+      .public-matrix-head p { max-width:78ch; margin:6px 0 0; color:#91a4b7; font-size:13px; }
+      .public-matrix .source-links { display:flex; gap:7px; flex-wrap:wrap; margin-top:12px; }
+      .public-matrix .source-links a { font-size:11px; padding:3px 7px; border:1px solid #30495e; border-radius:999px; background:#0b141d; }
+      .matrix-note { margin-top:13px; padding:11px 13px; border-left:3px solid var(--warn); background:#211b10; color:#d9c18c; border-radius:0 8px 8px 0; font-size:12.5px; }
+      .matrix-table td:nth-child(1) { min-width:175px; }
+      .matrix-table td:nth-child(2) { min-width:145px; }
+
+      /* Five-minute troubleshooting card. */
+      .five-min-card { margin:18px 0 34px; padding:20px; border:1px solid #3e5670; border-radius:16px; background:radial-gradient(520px 210px at 8% 0%,rgba(77,163,255,.10),transparent 70%),#101923; }
+      .five-min-head { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; flex-wrap:wrap; margin-bottom:13px; }
+      .five-min-head h3 { max-width:none; margin:0; }
+      .five-min-head p { margin:4px 0 0; color:#8fa2b5; font-size:12.5px; }
+      .five-min-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+      .five-case { padding:12px; border:1px solid #2d3d4c; border-radius:10px; background:#0c141c; }
+      .five-case b { display:block; color:#e2ecf5; font-size:12px; margin-bottom:6px; }
+      .five-case span { color:#91a4b7; font-size:11.5px; line-height:1.5; }
+      .five-case.danger-case { border-color:#603032; background:#1c1114; }
+      @media (max-width:900px) { .five-min-grid { grid-template-columns:repeat(2,1fr); } }
+      @media (max-width:520px) { .five-min-grid { grid-template-columns:1fr; } }
+
+      /* Glossary tools. */
+      .glossary-tools { max-width:80ch; margin:14px auto 18px; display:flex; gap:9px; align-items:center; flex-wrap:wrap; }
+      .glossary-search { flex:1 1 320px; position:relative; }
+      .glossary-search input { width:100%; border:1px solid #304355; background:#0b1219; color:#dce7f1; border-radius:9px; padding:10px 12px 10px 34px; font:13px/1.4 inherit; outline:none; }
+      .glossary-search input:focus { border-color:#4d86b5; box-shadow:0 0 0 3px rgba(77,163,255,.09); }
+      .glossary-search::before { content:'⌕'; position:absolute; left:12px; top:7px; color:#7590a8; font-size:18px; }
+      .glossary-back { border:1px solid #304355; background:#111923; color:#a9bdcf; border-radius:9px; padding:9px 11px; cursor:pointer; font-size:12px; }
+      .glossary-count { color:#74899d; font-size:11.5px; }
+      .glossary-empty { display:none; max-width:80ch; margin:8px auto 16px; color:#ffcf75; font-size:12.5px; }
+
+
+      /* Media cache & seek explainer. */
+      .cache-explainer { margin:28px 0 36px; padding:20px; border:1px solid #35526d; border-radius:16px; background:radial-gradient(560px 220px at 8% 0%,rgba(100,216,255,.08),transparent 72%),#101821; }
+      .cache-explainer > h3 { max-width:none; margin:0 0 8px; }
+      .cache-explainer > p { max-width:80ch; }
+      .cache-pipeline { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:16px 0 18px; }
+      .cache-node { position:relative; padding:12px 10px; border:1px solid #2d4152; border-radius:10px; background:#0c141c; min-height:92px; }
+      .cache-node:not(:last-child)::after { content:'→'; position:absolute; right:-10px; top:34px; z-index:2; color:#647d92; }
+      .cache-node b { display:block; color:#deebf6; font-size:12.5px; margin-bottom:4px; }
+      .cache-node span { display:block; color:#8fa3b5; font-size:11.5px; line-height:1.5; }
+      .cache-node.hot { border-color:#48672f; background:#101a12; }
+      .cache-node.hot b { color:#aee8a1; }
+      .cache-facts { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:15px 0; }
+      .cache-fact { padding:13px; border:1px solid #2b3d4c; border-radius:10px; background:#0e161f; }
+      .cache-fact b { display:block; margin-bottom:5px; color:#dfeaf4; }
+      .cache-fact p { margin:0; color:#92a6b8; font-size:12.5px; line-height:1.6; }
+      .api-surface { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:15px 0; }
+      .api-box { border:1px solid #2d4051; border-radius:10px; padding:13px; background:#0e161f; }
+      .api-box h4 { margin:0 0 6px; }
+      .api-box code { white-space:nowrap; }
+      .api-box.good h4 { color:#9ee6bd; }
+      .api-box.limit h4 { color:#ffcf7a; }
+      .cache-compare td:first-child { font-weight:700; color:#dfeaf5; white-space:nowrap; }
+      .cache-quote { margin:14px 0 0; padding:12px 14px; border-left:3px solid var(--cyan); border-radius:0 9px 9px 0; background:#0d1821; color:#b9c9d8; font-size:13px; }
+      @media (max-width:860px) { .cache-pipeline { grid-template-columns:1fr 1fr; } .cache-node::after { display:none; } .cache-facts { grid-template-columns:1fr; } }
+      @media (max-width:600px) { .cache-pipeline,.api-surface { grid-template-columns:1fr; } .cache-explainer { padding:16px; } }
+    </style>
+  </head>
+  <body>
+    <div id="reading-progress" aria-hidden="true"><span></span></div>
+    <div id="mobile-section-bar" aria-live="polite"><b>阅读位置</b><span>开始</span></div>
+    <aside id="side-nav" aria-label="长文章节导航"></aside>
+    <header>
+      <div class="wrap">
+        <div class="eyebrow">H.265 / HEVC · FROM BYTES TO PIXELS</div>
+        <h1>先看懂“视频怎么走”，再理解 H.265 硬解为什么会黑屏</h1>
+        <p class="subtitle">这不是一篇从术语开始背的文档。先用 3 个结论建立直觉，再沿着“码流 → 搬运 → 解码 → 显示”四层往下看；最后进入 Windows / macOS / Android / Linux、NVIDIA 排障与 Dviz 原生 MPV 落地实录。</p>
+        <div class="hero-badges"><span>面向第一次接触视频链路的人</span><span>保留工程级技术细节</span><span>Lichtblick / Dviz 实测</span><span>公开资料交叉验证</span><span>2026-09-18</span></div>
+      </div>
+    </header>
+
+    <main>
+      <section class="start-here" aria-labelledby="start-title">
+        <h2 id="start-title">如果你只看 3 分钟，先记住这 3 件事</h2>
+        <p class="lead">后面的 17 节，包括 MPV 落地实录，本质上都在解释下面三句话。</p>
+        <div class="truth-grid">
+          <div class="truth"><span class="num">1</span><strong>H.265 只是“压缩说明书”</strong><p>它描述怎样还原画面；MP4、RTP、WebRTC、MCAP 解决的是“怎么装、怎么送、怎么找”。不要把编码格式和运输方式混成一件事。</p></div>
+          <div class="truth"><span class="num">2</span><strong>硬解成功 ≠ 屏幕有画面</strong><p>GPU 把 H.265 解成 YUV surface 只是中间一步。后面还要把这张 GPU 图像正确共享、转换、合成并显示。</p></div>
+          <div class="truth"><span class="num">3</span><strong>Linux 难点通常在“交接”</strong><p>真正容易出问题的常常不是 HEVC 算法，而是 libva、厂商驱动、DMA-BUF/modifier、Chromium/Electron 和多显卡之间是否能对上。</p></div>
+        </div>
+        <div class="mental-model" aria-label="四层心智模型">
+          <div class="layer"><span class="k">LAYER 1</span><h3>码流：画面怎么压缩</h3><p>HEVC / NAL / VPS-SPS-PPS / I-P-B / GOP。回答“解码器需要什么数据”。</p></div>
+          <div class="layer"><span class="k">LAYER 2</span><h3>搬运：数据怎么到达</h3><p>MP4、RTP、RTSP、WebRTC、DDS/MCAP。回答“边界、时间、丢包、seek 怎么处理”。</p></div>
+          <div class="layer"><span class="k">LAYER 3</span><h3>解码：谁把它还原</h3><p>CPU 软件解码，或 NVDEC / Quick Sync / VCN 等硬件视频单元。</p></div>
+          <div class="layer"><span class="k">LAYER 4</span><h3>显示：解出的图怎么上屏</h3><p>VideoFrame / GPU surface / DMA-BUF / GL / 合成器。黑屏经常发生在这里。</p></div>
+        </div>
+        <div class="one-line-rule"><b>故障定位只问三件事：</b> ① 有没有拿到完整可解码的 <a class="term-link" href="#term-au" data-tip="Access Unit：一张画面对应的一组 NAL；可以把它理解成“交给解码器的一整页压缩说明”。">AU</a>（Access Unit，一张画面对应的完整压缩数据单元）？ → ② 解码器有没有真的产出图像？ → ③ 这张图像有没有成功交给显示链？<div class="term-help">提示：正文中带虚线下划线的专业词都可以悬停查看解释，点击可跳到术语表。</div></div>
+      </section>
+
+      <div class="reading-path" aria-label="按需求阅读">
+        <a class="path-card" href="#s1"><b>我只想先弄懂原理</b><span>看 1 → 5：从视频链路到软解/硬解，先不碰平台坑。</span></a>
+        <a class="path-card" href="#s8"><b>我想知道“为什么会黑屏”</b><span>直接看 8 → 10：解码 surface、平台栈、DMA-BUF 一次串起来。</span></a>
+        <a class="path-card" href="#s15"><b>我正在排 Linux / NVIDIA</b><span>看 15 的失败时间线与 MPV 落地，再看 16 的决策树；按失败阶段定位。</span></a>
+      </div>
+
+      <div class="toc">
+        <div class="toc-head"><strong>完整目录 · 按“先原理、再平台、最后排障”分组</strong></div>
+        <div class="toc-groups">
+          <div class="toc-group"><b>A · 先把视频链路看懂</b><ol><li><a href="#s1">1. 全链路总览</a></li><li><a href="#s2">2. 封装与传输</a></li><li><a href="#s3">3. 拆包与组包</a></li><li><a href="#s4">4. NAL / GOP / 参考帧</a></li><li><a href="#s5">5. 软解 vs 硬解</a></li></ol></div>
+          <div class="toc-group"><b>B · 播放器真正怎么工作</b><ol start="6"><li><a href="#s6">6. WebRTC 与 RTSP</a></li><li><a href="#s7">7. MP4/fMP4 与 seek</a></li><li><a href="#s8">8. 一张图看懂硬解</a></li><li><a href="#s9">9. 四平台架构</a></li></ol></div>
+          <div class="toc-group"><b>C · Linux 为什么麻烦</b><ol start="10"><li><a href="#s10">10. 四方对齐 + DMA-BUF</a></li><li><a href="#s11">11. 三厂商驱动</a></li><li><a href="#s12">12. 私有 runtime</a></li><li><a href="#s13">13. Chrome vs Electron</a></li><li><a href="#s14">14. 多显卡与 GL</a></li></ol></div>
+          <div class="toc-group"><b>D · 项目落地与排障</b><ol start="15"><li><a href="#s15">15. NVIDIA 失败与 MPV 落地</a></li><li><a href="#s15-mpv">15.2 MPV 分支解决了什么</a></li><li><a href="#s15-public">15.3 公开验证矩阵</a></li><li><a href="#s16">16. 决策树与建议</a></li><li><a href="#s16-quick">16.3 5 分钟排障卡</a></li><li><a href="#s17">17. 术语表</a></li></ol></div>
+        </div>
+      </div>
+
+      <div class="evidence-legend" aria-label="证据类型说明">
+        <span class="label">证据标签：</span>
+        <span class="evidence-chip ev-standard">标准 / 官方文档</span>
+        <span class="evidence-chip ev-platform">平台机制</span>
+        <span class="evidence-chip ev-project">Dviz 实测</span>
+        <span class="evidence-chip ev-case">公开案例</span>
+        <span class="evidence-chip ev-watch">待验证 / 版本相关</span>
+        <span>关键结论尽量区分“通用机制”和“特定版本现场结果”。</span>
+      </div>
+
+      <div class="plain">
+        <strong>第一次看，先记这个比喻：</strong>
+        <p>把视频想成一部连续更新的连环画。摄像头画出原稿；H.265 编码器把相似画面压缩成“这一页与上一页哪里不同”的说明；MP4、RTP 或 MCAP 是装说明的盒子和运送方法；播放器拆开盒子，按顺序还原画面，再送到屏幕。某一页丢了，后面依赖它的几页也可能看不懂。</p>
+        <p class="limit">类比只帮助建立直觉。实际视频是按像素块预测和重建，包与画面也并非一一对应；需要精确规则时看各节的技术说明。</p>
+      </div>
+
+
+
+      <h2 id="s1" class="group-a" data-group-label="A · 原理">1. 全链路总览：采集 → 编码 → 封装 → 网络 → 解码 → 显示</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这一节只回答：一帧视频从摄像头到屏幕，中间到底经过哪些“工位”？</span></div>
+      <p>先把“视频文件”“实时流”和“Lichtblick 消息”放在同一张地图上。H.265（也叫 HEVC）是一套压缩视频的规则，主要回答“怎样用更少的数据描述画面”。它不负责网络重传、文件索引，也不负责把显卡里的解码结果显示到屏幕。</p>
+      <div class="plain"><strong>口语版：</strong>摄像头给出一张张原画；编码器把原画写成省空间的“画面说明书”；封装相当于装箱和贴标签；网络或文件负责运送；接收端按标签拆箱；解码器按说明书还原画；最后播放器把画交给屏幕。哪一步出问题，现象和修法都不同。</div>
+      <div class="chain" aria-label="H.265 视频全链路">
+        <div class="chain-step"><span class="n">01</span><strong>采集</strong><span>Sensor / Camera<br>YUV、RGB、RAW</span></div>
+        <div class="chain-step"><span class="n">02</span><strong>编码</strong><span>HEVC encoder<br>CTU、预测、CABAC</span></div>
+        <div class="chain-step"><span class="n">03</span><strong>封装</strong><span>MP4 / TS / RTP<br>或 DDS/MCAP 消息</span></div>
+        <div class="chain-step"><span class="n">04</span><strong>网络 / 存储</strong><span>HTTP、UDP、SRTP<br>或 MCAP 文件</span></div>
+        <div class="chain-step"><span class="n">05</span><strong>拆包</strong><span>按长度、PES、RTP<br>重建 access unit</span></div>
+        <div class="chain-step"><span class="n">06</span><strong>解码</strong><span>FFmpeg 或平台硬解<br>输出 YUV surface</span></div>
+        <div class="chain-step"><span class="n">07</span><strong>显示</strong><span>色彩、缩放、合成<br>VideoFrame → 屏幕</span></div>
+      </div>
+      <figure class="figure">
+        <svg viewBox="0 0 980 340" role="img" aria-label="H.265 从采集到显示的全链路和三种输入分支">
+          <defs><marker id="ar-full" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#7f93a8"></path></marker></defs>
+          <g font-size="12.5">
+            <rect x="20" y="34" width="132" height="62" rx="9" fill="#1b2531" stroke="#31414f"></rect>
+            <text x="86" y="60" fill="#dbe4ee" text-anchor="middle">摄像头 / 传感器</text><text x="86" y="80" fill="#94a3b4" text-anchor="middle">原始 YUV 帧</text>
+            <rect x="178" y="34" width="132" height="62" rx="9" fill="#3a2c10" stroke="#8a6a24"></rect>
+            <text x="244" y="60" fill="#ffd98a" text-anchor="middle">HEVC 编码器</text><text x="244" y="80" fill="#d8b262" text-anchor="middle">NAL / PTS / DTS</text>
+            <rect x="336" y="34" width="132" height="62" rx="9" fill="#12233a" stroke="#2f5f9e"></rect>
+            <text x="402" y="60" fill="#9fc6ff" text-anchor="middle">封装 / 消息化</text><text x="402" y="80" fill="#7fa9d8" text-anchor="middle">hvcC、PES 或 RTP</text>
+            <rect x="494" y="34" width="132" height="62" rx="9" fill="#1b2531" stroke="#31414f"></rect>
+            <text x="560" y="60" fill="#dbe4ee" text-anchor="middle">网络 / 文件</text><text x="560" y="80" fill="#94a3b4" text-anchor="middle">丢包、乱序、seek</text>
+            <rect x="652" y="34" width="132" height="62" rx="9" fill="#12233a" stroke="#2f5f9e"></rect>
+            <text x="718" y="60" fill="#9fc6ff" text-anchor="middle">拆包 / 重组</text><text x="718" y="80" fill="#7fa9d8" text-anchor="middle">完整 access unit</text>
+            <rect x="810" y="34" width="150" height="62" rx="9" fill="#3a2c10" stroke="#8a6a24"></rect>
+            <text x="885" y="60" fill="#ffd98a" text-anchor="middle">解码 → 显示</text><text x="885" y="80" fill="#d8b262" text-anchor="middle">CPU/GPU → 屏幕</text>
+          </g>
+          <g stroke="#7f93a8" stroke-width="1.5" marker-end="url(#ar-full)" fill="none"><path d="M154,65 L174,65"></path><path d="M312,65 L332,65"></path><path d="M470,65 L490,65"></path><path d="M628,65 L648,65"></path><path d="M786,65 L806,65"></path></g>
+          <g font-size="12.5">
+            <rect x="70" y="150" width="250" height="76" rx="9" fill="#132a20" stroke="#2f6b4a"></rect><text x="195" y="178" fill="#9ee6bd" text-anchor="middle">文件链：MP4 / fMP4</text><text x="195" y="200" fill="#7fc4a0" text-anchor="middle">moov 或 init segment + moof/mdat</text>
+            <rect x="365" y="150" width="250" height="76" rx="9" fill="#12233a" stroke="#2f5f9e"></rect><text x="490" y="178" fill="#9fc6ff" text-anchor="middle">流媒体链：MPEG-TS / RTP</text><text x="490" y="200" fill="#7fa9d8" text-anchor="middle">PES 或 RFC 7798 payload</text>
+            <rect x="660" y="150" width="250" height="76" rx="9" fill="#3a1622" stroke="#9e2f4d"></rect><text x="785" y="178" fill="#ff9db4" text-anchor="middle">机器人链：DDS / MCAP</text><text x="785" y="200" fill="#d87f96" text-anchor="middle">序列化消息包住 H.265 字节</text>
+          </g>
+          <g stroke="#7f93a8" stroke-width="1.3" marker-end="url(#ar-full)" fill="none"><path d="M195,228 L195,270 L715,270 L715,100"></path><path d="M490,228 L490,270"></path><path d="M785,228 L785,270"></path></g>
+          <text x="490" y="315" fill="#ffb020" font-size="13" text-anchor="middle">故障定位口诀：先问“有没有完整 AU”，再问“能否解码”，最后问“surface 能否显示”。</text>
+        </svg>
+        <figcaption>图 1 · 封装/传输层改变的是“怎么搬运码流”，不会改变 HEVC NAL 内部的解码规则。</figcaption>
+      </figure>
+      <div class="callout-row">
+        <div class="card"><h4>码流层</h4><p><code>VPS/SPS/PPS</code>、slice、参考帧和关键帧属于 HEVC；硬件或软件解码器最终都要理解它们。</p></div>
+        <div class="card"><h4>搬运层</h4><p>MP4、TS、RTP、DDS/MCAP 负责边界、时间戳、索引或可靠性；同一段 HEVC 可以被多种方式承载。</p></div>
+        <div class="card"><h4>显示层</h4><p>解码成功只代表得到 YUV 图像。还要处理 surface、DMA-BUF、色彩转换、合成器和多显卡归属。</p></div>
+      </div>
+
+      <h3 id="s1-bitrate">1.1 “码流 4 Mbps”是什么意思？其实说的是码率</h3>
+      <div class="plain"><strong>先纠正一个常见说法：</strong><strong>码流</strong>是压缩后那串数据本身，它没有一个单独的“数值”；<strong>码率（bitrate）</strong>才是这串数据每秒大约有多少。比如 <code>4 Mbps</code> 的意思是“平均每秒约 4 megabits 的压缩视频数据”。</div>
+      <table>
+        <thead><tr><th>看到的值</th><th>它真正表示什么</th><th>直觉</th></tr></thead>
+        <tbody>
+          <tr><td><code>500 kbps</code></td><td>每秒约 500 kilobits</td><td>数据量较小；是否够用取决于分辨率、帧率、画面复杂度和编码设置。</td></tr>
+          <tr><td><code>4 Mbps</code></td><td>每秒约 4 megabits</td><td>1 秒约 0.5 MB；连续 1 小时约 1.8 GB（只按视频数据粗算）。</td></tr>
+          <tr><td><code>20 Mbps</code></td><td>每秒约 20 megabits</td><td>1 秒约 2.5 MB；同样时长需要更多网络带宽和存储空间。</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><strong>不要把“码率”直接等同于“画质”。</strong>同样是 4 Mbps，静止会议画面可能很清楚，快速运动、雨雪、树叶或噪点很多的画面可能明显更难压。H.265/H.264、分辨率、帧率、GOP、编码器质量档位都会改变“同一码率能达到什么效果”。</div>
+      <div class="callout-row">
+        <div class="card"><h4>CBR：尽量固定</h4><p><strong>Constant Bitrate</strong>。编码器尽量让每秒数据量接近目标值，网络带宽更容易预算，但复杂画面可能需要牺牲质量。</p></div>
+        <div class="card"><h4>VBR：按画面变化</h4><p><strong>Variable Bitrate</strong>。简单画面少用数据，复杂画面多用数据；常看到“平均码率”和“峰值码率”两个概念。</p></div>
+        <div class="card"><h4>码率影响哪里？</h4><p>主要影响网络吞吐、文件大小和编码质量压力。它不是 HEVC 的 NAL type，也不决定某个 AU 是否完整。</p></div>
+      </div>
+      <p class="small">快速估算：只看视频数据时，<code>文件大小 ≈ 平均码率 × 时长 ÷ 8</code>。因此 1 Mbps 连续 1 小时大约是 450 MB；实际文件还会有音频、容器和索引等额外开销。</p>
+
+
+      <h2 id="s2" class="group-a" data-group-label="A · 原理">2. 封装 / 传输矩阵：同一段 HEVC 的五种外壳</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这一节只回答：MP4、RTP、WebRTC、MCAP 到底是在“编码视频”，还是只是在“搬视频”？</span></div>
+      <div class="read-note"><b>第一次阅读怎么抓重点：</b>这里只需记住 <span class="must">“HEVC 是内容，MP4/RTP/WebRTC/MCAP 是搬运方式”</span>。表里的 PAT/PMT、PCR、hvcC 等细节可等实际遇到对应场景再回来查。</div>
+      <p>“封装”是把压缩后的画面连同时间、位置等信息装进一种格式；“传输”是把它送到另一端。RTP 知道包的编号和时间，MCAP 知道消息在文件中的位置；它们都不会替解码器补出丢失的参考画面。</p>
+      <div class="plain"><strong>口语版：</strong>同一部电影可以放进盒装光盘、快递纸箱，也可以一页页发消息。电影内容没有因此变成另一部电影；变化的是怎么找到某一页、怎么知道播放时间，以及丢了一页时能否重发。下面的矩阵是在比较这些“外壳”。</div>
+      <table class="matrix">
+        <thead><tr><th>承载方式</th><th>典型内部结构</th><th>常见传输</th><th>时间 / seek</th><th>适用与坑</th></tr></thead>
+        <tbody>
+          <tr><td>MP4 / fMP4</td><td>ISO BMFF；MP4 用 <code>moov</code>，fMP4 用 init segment + <code>moof/mdat</code>；HEVC 参数在 <code>hvcC</code></td><td>文件、HTTP、MSE</td><td>sample 表提供索引；fMP4 按 fragment；需要 GOP 对齐</td><td>浏览器友好；封装转换或初始化段错会导致 SourceBuffer 失败</td></tr>
+          <tr><td>MPEG-TS</td><td>188-byte TS packet → PAT/PMT → PES → HEVC；视频 NAL 常见 Annex-B</td><td>UDP、RTP/TS、HLS</td><td>PCR/PTS/DTS；通常依赖外部索引，精确 seek 较弱</td><td>抗流式传输；包头开销和时间基换算容易出错</td></tr>
+          <tr><td>RTP / RTSP</td><td>RTP 序号 + 90 kHz timestamp + RFC 7798 H.265 payload；RTSP 是控制面</td><td>UDP；也可 RTP over TCP interleaved</td><td>RTP timestamp 用于播放；RTSP <code>Range</code> 控制定位</td><td>低延迟；丢包、乱序、FU 超时和关键帧恢复必须处理</td></tr>
+          <tr><td>WebRTC（SRTP）</td><td>RTP/RTCP 经 DTLS-SRTP 加密；SDP 协商 codec、payload type 和方向</td><td>ICE、UDP；TURN 中继时可能走 TCP/TLS</td><td>jitter buffer 做实时播放；通常没有任意历史 seek</td><td>自带反馈闭环；浏览器 HEVC 编解码能力差异大</td></tr>
+          <tr><td>DDS / MCAP</td><td>DDS/RTPS 数据样本或 MCAP record/chunk 包住序列化的 <code>CompressedVideo</code></td><td>DDS QoS 网络、MCAP 文件</td><td>消息时间戳和 MCAP 索引；仍须从 GOP 起点恢复</td><td>适合机器人诊断/回放；它不是 RTP，不提供 NACK/PLI 这类媒体语义</td></tr>
+        </tbody>
+      </table>
+      <p class="small">读表提示：MP4/fMP4 像带目录的文件；MPEG-TS 像不断送来的固定大小小包；RTP 像给每个包编号的实时快递；WebRTC 在此基础上加入加密与反馈；DDS/MCAP 则把视频作为机器人消息保存或传递。</p>
+      <div class="note"><strong>不要混淆：</strong>“RTP over RTSP”不是另一种视频编码。RTSP 负责 <code>OPTIONS/DESCRIBE/SETUP/PLAY/PAUSE/TEARDOWN</code> 等控制，RTP 才承载音视频，RTCP 负责统计和反馈；WebRTC 则把 RTP/RTCP 放进 SRTP，并增加 ICE、DTLS 和拥塞控制。</div>
+
+
+
+      <h2 id="s3" class="group-a" data-group-label="A · 原理">3. 拆包与组包：Annex-B、hvcC 与 RTP H.265</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这一节只回答：为什么收到网络包以后不能直接丢给解码器？</span></div>
+      <div class="read-note"><b>第一次阅读怎么抓重点：</b>先理解 <span class="must">“网络包 ≠ NAL ≠ AU（一张可解码画面）”</span>。AP/FU、90 kHz timestamp、PTS/DTS 属于 <span class="deep">工程细节</span>，排实时流时再深入。</div>
+      <div class="plain"><strong>先说“拆包”是什么：</strong>网络可能把一张压缩画面拆成多个小包，文件也可能把多张画面放在一个大盒子里。接收端先找出每个包的边界，再把属于同一张画面的数据凑齐，才能交给解码器。就像收到一摞按页码寄来的说明书，先分清哪几页属于同一章。</div>
+      <h3>3.1 Annex-B vs 长度前缀（HEVC 常由 hvcC 描述）</h3>
+      <p>压缩画面的基本小块叫 <strong>NAL 单元</strong>：它可能是一段图像数据，也可能是一条“如何解码”的设置。Annex-B 在每块前放固定起始码，像每张纸前印“新的一页”；MP4 通常在前面写长度，像先写“接下来 842 字节是一页”。<code>hvcC</code> 则是 MP4 中记录 HEVC 解码设置的卡片。</p>
+      <p class="small">规范入口：RTP H.265 payload 见 <a href="https://www.rfc-editor.org/rfc/rfc7798" target="_blank" rel="noreferrer">RFC 7798</a>；浏览器把 fMP4 交给 MSE 时可参考 <a href="https://www.w3.org/TR/media-source/" target="_blank" rel="noreferrer">W3C Media Source Extensions</a>。</p>
+      <table>
+        <thead><tr><th>格式</th><th>NAL 边界</th><th>参数集位置</th><th>常见上下文</th></tr></thead>
+        <tbody>
+          <tr><td>Annex-B</td><td><code>00 00 01</code> 或 <code>00 00 00 01</code> start code</td><td>VPS/SPS/PPS 常跟在关键 access unit 前；也可独立出现</td><td>摄像头、裸码流、MPEG-TS、Lichtblick CompressedVideo</td></tr>
+          <tr><td>长度前缀（HEVC / hvcC）</td><td>固定宽度长度字段（常见 4 bytes）+ NAL 内容，不带起始码</td><td>MP4 的 <code>hvcC</code> 通常保存 VPS/SPS/PPS；sample 用长度前缀区分 NAL</td><td>MP4/fMP4、MSE、部分硬解 API 输入。AVCC/avcC 更常用于称呼 H.264 的对应格式</td></tr>
+        </tbody>
+      </table>
+      <figure class="figure">
+        <svg viewBox="0 0 980 255" role="img" aria-label="Annex B 和 hvcC length prefixed 对比">
+          <text x="28" y="28" fill="#dbe4ee" font-size="14">Annex-B 裸码流</text>
+          <rect x="28" y="48" width="155" height="52" rx="7" fill="#26364a" stroke="#42698f"></rect><text x="105" y="79" fill="#9fc6ff" font-size="12" text-anchor="middle">00 00 00 01</text>
+          <rect x="191" y="48" width="105" height="52" rx="7" fill="#3a1622" stroke="#9e2f4d"></rect><text x="243" y="79" fill="#ff9db4" font-size="12" text-anchor="middle">VPS</text>
+          <rect x="304" y="48" width="155" height="52" rx="7" fill="#26364a" stroke="#42698f"></rect><text x="381" y="79" fill="#9fc6ff" font-size="12" text-anchor="middle">00 00 01</text>
+          <rect x="467" y="48" width="105" height="52" rx="7" fill="#3a1622" stroke="#9e2f4d"></rect><text x="519" y="79" fill="#ff9db4" font-size="12" text-anchor="middle">SPS/PPS</text>
+          <rect x="580" y="48" width="155" height="52" rx="7" fill="#26364a" stroke="#42698f"></rect><text x="657" y="79" fill="#9fc6ff" font-size="12" text-anchor="middle">00 00 01</text>
+          <rect x="743" y="48" width="205" height="52" rx="7" fill="#3a2c10" stroke="#8a6a24"></rect><text x="845" y="79" fill="#ffd98a" font-size="12" text-anchor="middle">slice NAL（I/P/B）</text>
+          <text x="28" y="145" fill="#dbe4ee" font-size="14">MP4 / fMP4 sample（hvcC）</text>
+          <rect x="28" y="165" width="125" height="52" rx="7" fill="#132a20" stroke="#2f6b4a"></rect><text x="90" y="187" fill="#9ee6bd" font-size="12" text-anchor="middle">length=2 bytes</text><text x="90" y="204" fill="#7fc4a0" font-size="11" text-anchor="middle">或 4 bytes</text>
+          <rect x="161" y="165" width="205" height="52" rx="7" fill="#3a2c10" stroke="#8a6a24"></rect><text x="263" y="196" fill="#ffd98a" font-size="12" text-anchor="middle">slice NAL</text>
+          <rect x="374" y="165" width="125" height="52" rx="7" fill="#132a20" stroke="#2f6b4a"></rect><text x="436" y="196" fill="#9ee6bd" font-size="12" text-anchor="middle">length</text>
+          <rect x="507" y="165" width="205" height="52" rx="7" fill="#3a2c10" stroke="#8a6a24"></rect><text x="610" y="196" fill="#ffd98a" font-size="12" text-anchor="middle">slice NAL</text>
+          <text x="730" y="185" fill="#94a3b4" font-size="12">VPS/SPS/PPS 不在每个 sample</text><text x="730" y="205" fill="#94a3b4" font-size="12">而在初始化段的 hvcC</text>
+        </svg>
+        <figcaption>图 2 · 只把 start code 替换成长度字段还不够：送入 MP4/MSE 时还要把参数集整理成 hvcC。</figcaption>
+      </figure>
+
+      <h3>3.2 RFC 7798：RTP 如何承载一枚 H.265 NAL</h3>
+      <p><strong>RTP</strong> 是实时音视频的“编号信封”：每个包带序号和播放时间。<strong>RFC 7798</strong> 是 H.265 装进这种信封的规则。小 NAL 可以直接装；几个小 NAL 可以合装成 AP（聚合包）；大 NAL 要拆成多个 FU（分片包）。接收端必须按序号拼回大 NAL，少一片就可能无法还原整张画面。</p>
+      <figure class="figure">
+        <svg viewBox="0 0 980 310" role="img" aria-label="RTP H265 single NAL aggregation packet fragmentation unit">
+          <text x="30" y="28" fill="#dbe4ee" font-size="14">RTP payload type 选择</text>
+          <rect x="30" y="52" width="280" height="80" rx="9" fill="#132a20" stroke="#2f6b4a"></rect><text x="170" y="80" fill="#9ee6bd" font-size="13" text-anchor="middle">Single NAL Unit</text><text x="170" y="104" fill="#7fc4a0" font-size="12" text-anchor="middle">一个 RTP 包装下一枚完整 NAL</text>
+          <rect x="350" y="52" width="280" height="80" rx="9" fill="#12233a" stroke="#2f5f9e"></rect><text x="490" y="80" fill="#9fc6ff" font-size="13" text-anchor="middle">AP（type=48）</text><text x="490" y="104" fill="#7fa9d8" font-size="12" text-anchor="middle">Aggregation：多枚小 NAL 聚合</text>
+          <rect x="670" y="52" width="280" height="80" rx="9" fill="#3a2c10" stroke="#8a6a24"></rect><text x="810" y="80" fill="#ffd98a" font-size="13" text-anchor="middle">FU（type=49）</text><text x="810" y="104" fill="#d8b262" font-size="12" text-anchor="middle">Fragmentation：大 NAL 分片</text>
+          <text x="30" y="175" fill="#dbe4ee" font-size="14">FU 重组：发送端拆，接收端按 sequence number 拼回</text>
+          <g font-size="12"><rect x="30" y="197" width="125" height="56" rx="7" fill="#26364a" stroke="#42698f"></rect><text x="92" y="220" fill="#9fc6ff" text-anchor="middle">RTP header</text><text x="92" y="238" fill="#7fa9d8" text-anchor="middle">seq / timestamp</text><rect x="163" y="197" width="105" height="56" rx="7" fill="#3a2c10" stroke="#8a6a24"></rect><text x="215" y="220" fill="#ffd98a" text-anchor="middle">FU header</text><text x="215" y="238" fill="#d8b262" text-anchor="middle">S / E / type</text><rect x="276" y="197" width="105" height="56" rx="7" fill="#3a2c10" stroke="#8a6a24"></rect><text x="328" y="220" fill="#ffd98a" text-anchor="middle">FU payload</text><text x="328" y="238" fill="#d8b262" text-anchor="middle">片段 1</text><rect x="389" y="197" width="105" height="56" rx="7" fill="#3a2c10" stroke="#8a6a24"></rect><text x="441" y="220" fill="#ffd98a" text-anchor="middle">FU payload</text><text x="441" y="238" fill="#d8b262" text-anchor="middle">片段 2</text><rect x="502" y="197" width="105" height="56" rx="7" fill="#3a2c10" stroke="#8a6a24"></rect><text x="554" y="220" fill="#ffd98a" text-anchor="middle">FU payload</text><text x="554" y="238" fill="#d8b262" text-anchor="middle">片段 N</text><rect x="630" y="197" width="190" height="56" rx="7" fill="#132a20" stroke="#2f6b4a"></rect><text x="725" y="220" fill="#9ee6bd" text-anchor="middle">恢复原始 2-byte NAL header</text><text x="725" y="238" fill="#7fc4a0" text-anchor="middle">再交给 Annex-B / decoder</text></g>
+          <g stroke="#7f93a8" stroke-width="1.4" fill="none" marker-end="url(#ar-full)"><path d="M157,225 L159,225"></path><path d="M270,225 L272,225"></path><path d="M383,225 L385,225"></path><path d="M496,225 L498,225"></path><path d="M609,225 L626,225"></path></g>
+          <text x="30" y="286" fill="#ffb020" font-size="12.5">组包不是“收到一个包就解码”：缺片、乱序、跨 AU、超过截止时间的 FU 都应丢弃并等待下一个随机访问点。</text>
+        </svg>
+        <figcaption>图 3 · RFC 7798 定义 H.265 over RTP 的 Single NAL、AP 和 FU 三种主要 payload 形态。</figcaption>
+      </figure>
+      <h3>3.3 重组与时间戳：四个必须同时维护的键</h3>
+      <div class="plain"><strong>口语版：</strong>SSRC 是“寄件人编号”，sequence number 是“第几封”，RTP timestamp 是“这几封属于哪一时刻的画面”。PTS 是“观众应该什么时候看这张图”，DTS 是“机器应该什么时候先解出它”。有 B 帧时，机器可能需要先解后面的参考画面，再把前面的画面显示出来，所以解码和观看顺序会不同。</div>
+      <div class="grid">
+        <div class="card"><h4>SSRC</h4><p>区分不同 RTP 流；不能把多路摄像头的 sequence number 混在一起。</p></div>
+        <div class="card"><h4>sequence number</h4><p>检测丢包、排序 FU/AP 和形成一枚 access unit 的包序列。</p></div>
+        <div class="card"><h4>RTP timestamp</h4><p>视频通常使用 90 kHz media clock；同一 access unit 的分片共享 timestamp。</p></div>
+        <div class="card"><h4>PTS / DTS / POC</h4><p>DTS 是解码顺序，PTS 是呈现顺序；B 帧会让两者不同，POC 则是 HEVC 内部图像顺序。</p></div>
+      </div>
+      <div class="danger"><strong>常见黑屏根因：</strong>把 RTP timestamp 当成毫秒、把 marker bit 当成关键帧标记、FU 只按到达顺序拼接，或在缺片后继续送 delta 帧。结果可能是画面停住、马赛克、解码器报错，甚至只能等下一个 IDR/CRA。</div>
+
+
+
+      <h2 id="s4" class="group-a" data-group-label="A · 原理">4. NAL → slice → GOP → I/P/B：解码器到底在等什么</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这一节只回答：解码器为什么常常必须等关键帧、参数集和参考帧？</span></div>
+      <div class="read-note"><b>这一节属于主线：</b><span class="must">NAL → AU → GOP → 参考帧</span> 是后面理解“为什么要等关键帧”和“为什么丢一包会连续花屏”的基础。</div>
+      <div class="plain"><strong>先看层级：</strong>NAL 像说明书中的一小段内容；slice（切片）是压缩图像的一部分；同一时刻的一组 NAL 组成一张可交给解码器处理的图像，叫 access unit（AU）；连续的图像按“谁依赖谁”形成 GOP（图像组）。这些是不同层次，不能把“一包网络数据”直接当成“一张完整画面”。</div>
+      <figure class="figure">
+        <svg viewBox="0 0 980 470" role="img" aria-label="从网络包到 NAL、AU 和 GOP 的分镜图">
+          <defs>
+            <marker id="ar-story-au" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#7f93a8"></path></marker>
+          </defs>
+          <text x="28" y="30" fill="#dbe4ee" font-size="15" font-weight="700">先记一句：网络包不是一帧。播放器要先拼零件，再拼成一张完整画面。</text>
+
+          <g font-size="12.5">
+            <text x="28" y="78" fill="#94a3b4">① 路上收到的是“包”</text>
+            <rect x="28" y="92" width="112" height="58" rx="9" fill="#26364a" stroke="#42698f"></rect>
+            <rect x="150" y="92" width="112" height="58" rx="9" fill="#26364a" stroke="#42698f"></rect>
+            <rect x="272" y="92" width="112" height="58" rx="9" fill="#26364a" stroke="#42698f"></rect>
+            <text x="84" y="117" fill="#9fc6ff" text-anchor="middle">RTP #101</text><text x="84" y="137" fill="#7fa9d8" text-anchor="middle">FU 起始片</text>
+            <text x="206" y="117" fill="#9fc6ff" text-anchor="middle">RTP #102</text><text x="206" y="137" fill="#7fa9d8" text-anchor="middle">FU 中间片</text>
+            <text x="328" y="117" fill="#9fc6ff" text-anchor="middle">RTP #103</text><text x="328" y="137" fill="#7fa9d8" text-anchor="middle">FU 结束片</text>
+
+            <path d="M402,121 L452,121" stroke="#7f93a8" stroke-width="1.6" marker-end="url(#ar-story-au)"></path>
+            <text x="427" y="104" fill="#ffb020" text-anchor="middle">重组</text>
+
+            <text x="468" y="78" fill="#94a3b4">② 先恢复成 NAL“零件”</text>
+            <rect x="468" y="92" width="136" height="58" rx="9" fill="#3a1622" stroke="#9e2f4d"></rect>
+            <rect x="614" y="92" width="136" height="58" rx="9" fill="#3a1622" stroke="#9e2f4d"></rect>
+            <rect x="760" y="92" width="188" height="58" rx="9" fill="#3a2c10" stroke="#8a6a24"></rect>
+            <text x="536" y="117" fill="#ff9db4" text-anchor="middle">VPS / SPS / PPS</text><text x="536" y="137" fill="#d87f96" text-anchor="middle">解码规则</text>
+            <text x="682" y="117" fill="#ff9db4" text-anchor="middle">slice NAL A</text><text x="682" y="137" fill="#d87f96" text-anchor="middle">画面的一部分</text>
+            <text x="854" y="117" fill="#ffd98a" text-anchor="middle">slice NAL B / C …</text><text x="854" y="137" fill="#d8b262" text-anchor="middle">同一时刻的其他部分</text>
+          </g>
+
+          <path d="M490,170 C490,205 490,205 490,226" stroke="#7f93a8" stroke-width="1.6" fill="none" marker-end="url(#ar-story-au)"></path>
+          <text x="515" y="205" fill="#ffb020" font-size="12.5">按时间戳 / 边界归组</text>
+
+          <text x="28" y="250" fill="#94a3b4" font-size="12.5">③ 多个属于同一画面的 NAL → 一个 AU（可以交给解码器的一张图）</text>
+          <rect x="28" y="266" width="430" height="82" rx="10" fill="#12233a" stroke="#2f5f9e"></rect>
+          <text x="243" y="294" fill="#9fc6ff" font-size="14" text-anchor="middle">Access Unit · 画面 #120</text>
+          <text x="243" y="318" fill="#7fa9d8" font-size="12" text-anchor="middle">[参数集] + [slice A] + [slice B] + …</text>
+          <text x="243" y="338" fill="#7fa9d8" font-size="11.5" text-anchor="middle">缺关键零件 → 这一张可能不能解</text>
+
+          <path d="M470,307 L526,307" stroke="#7f93a8" stroke-width="1.6" marker-end="url(#ar-story-au)"></path>
+          <text x="498" y="289" fill="#ffb020" font-size="12" text-anchor="middle">连续画面</text>
+
+          <text x="538" y="250" fill="#94a3b4" font-size="12.5">④ 多张 AU 之间还有“参考关系” → GOP</text>
+          <g font-size="12">
+            <rect x="538" y="266" width="88" height="62" rx="8" fill="#132a20" stroke="#2f6b4a"></rect>
+            <rect x="642" y="266" width="88" height="62" rx="8" fill="#12233a" stroke="#2f5f9e"></rect>
+            <rect x="746" y="266" width="88" height="62" rx="8" fill="#3a1622" stroke="#9e2f4d"></rect>
+            <rect x="850" y="266" width="88" height="62" rx="8" fill="#12233a" stroke="#2f5f9e"></rect>
+            <text x="582" y="290" fill="#9ee6bd" text-anchor="middle">IDR</text><text x="582" y="311" fill="#7fc4a0" text-anchor="middle">新起点</text>
+            <text x="686" y="290" fill="#9fc6ff" text-anchor="middle">P</text><text x="686" y="311" fill="#7fa9d8" text-anchor="middle">参考前面</text>
+            <text x="790" y="290" fill="#ff9db4" text-anchor="middle">B</text><text x="790" y="311" fill="#d87f96" text-anchor="middle">参考前后</text>
+            <text x="894" y="290" fill="#9fc6ff" text-anchor="middle">P</text><text x="894" y="311" fill="#7fa9d8" text-anchor="middle">继续依赖</text>
+          </g>
+          <g stroke="#ffb020" stroke-width="1.2" fill="none" marker-end="url(#ar-story-au)">
+            <path d="M626,284 C636,250 669,250 681,264"></path>
+            <path d="M730,284 C742,250 771,250 785,264"></path>
+            <path d="M834,284 C846,250 875,250 889,264"></path>
+          </g>
+
+          <rect x="28" y="384" width="920" height="58" rx="9" fill="#161d27" stroke="#2b3744"></rect>
+          <text x="48" y="409" fill="#dbe4ee" font-size="12.5">排障时按这个顺序问：</text>
+          <text x="195" y="409" fill="#9fc6ff" font-size="12.5">包收齐了吗？</text>
+          <text x="316" y="409" fill="#94a3b4" font-size="12.5">→</text>
+          <text x="348" y="409" fill="#ff9db4" font-size="12.5">NAL 拼对了吗？</text>
+          <text x="480" y="409" fill="#94a3b4" font-size="12.5">→</text>
+          <text x="510" y="409" fill="#ffd98a" font-size="12.5">AU 完整吗？</text>
+          <text x="610" y="409" fill="#94a3b4" font-size="12.5">→</text>
+          <text x="642" y="409" fill="#9ee6bd" font-size="12.5">参考链从 IDR/CRA 建起来了吗？</text>
+          <text x="48" y="431" fill="#94a3b4" font-size="11.5">不要把“收到一个 RTP 包”直接理解成“拿到一帧画面”。</text>
+        </svg>
+        <figcaption>图 4 · 从“网络包”到“可解码画面”的真正层级：RTP 包 → NAL → AU（一张画面）→ GOP（多张画面的参考关系）。</figcaption>
+      </figure>
+      <figure class="web-figure">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/1/13/HEVC_Block_Diagram.png" alt="HEVC 编码器与解码器内部的预测、变换、量化、熵编码和重建环路图" loading="lazy" referrerpolicy="no-referrer" />
+        <figcaption>网络参考图 A · HEVC 内部混合编码环路：预测、变换/量化、CABAC、去块与 SAO 共同产生码流和参考图像。</figcaption>
+        <a class="source" href="https://commons.wikimedia.org/wiki/File:HEVC_Block_Diagram.png" target="_blank" rel="noreferrer">来源：Wikimedia Commons · HEVC Block Diagram</a>
+      </figure>
+      <div class="plain"><strong>三类画面怎么理解：</strong>I 帧主要靠自己就能还原，像完整画；P 帧通常要参考已解出的画面，像“在上一张图上把车往右挪”；B 帧可能同时参考前后画面，像要先看到两张参照图才知道中间那张怎么画。<strong>重要边界：</strong>“I 帧”不必然等于任意位置都能直接开播；实际 seek 要找可随机访问的 IDR、CRA 等点，并处理参数集和前导图像。</div>
+      <figure class="web-figure">
+        <img src="https://patentimages.storage.googleapis.com/74/23/b2/820705daf4a420/imgf000024_0001.png" alt="HEVC 非 VCL NAL 单元类型表，包含 VPS、SPS、PPS 和访问单元相关类型" loading="lazy" referrerpolicy="no-referrer" />
+        <figcaption>网络参考图 B · HEVC NAL type 速查：参数集属于 non-VCL，slice/图像数据属于 VCL；关键帧类型也由 NAL type 区分。</figcaption>
+        <a class="source" href="https://patents.google.com/patent/WO2015140391A1/en" target="_blank" rel="noreferrer">来源：Google Patents · HEVC Non-VCL NAL Unit Types</a>
+      </figure>
+      <figure class="web-figure">
+        <img src="https://image3.slideserve.com/6666546/slide13-l.jpg" alt="HEVC GOP 中 I 帧、P 帧和 B 帧的排列与参考关系示意图" loading="lazy" referrerpolicy="no-referrer" />
+        <figcaption>网络参考图 C · GOP 参考关系示意：P 帧依赖前向参考，B 帧可能依赖前后参考，因此解码顺序和显示顺序会分离。</figcaption>
+        <a class="source" href="https://www.slideserve.com/sheila-morrison/contents-objective-hevc-overview-video-compression-standards-working-of-hevc-deblocking-filter" target="_blank" rel="noreferrer">来源：HEVC overview presentation · GOP Structure</a>
+      </figure>
+      <table>
+        <thead><tr><th>对象</th><th>它解决什么问题</th><th>丢失/错误时的表现</th></tr></thead>
+        <tbody>
+          <tr><td><span id="term-vps" class="glossary-anchor">VPS</span> / <span id="term-sps" class="glossary-anchor">SPS</span> / <span id="term-pps" class="glossary-anchor">PPS</span></td><td>解码能力、分辨率、色度、参考和 slice 配置</td><td>无法 configure，或参数变化后整段黑屏</td></tr>
+          <tr><td>DPB（Decoded Picture Buffer）</td><td>保存已解码参考图像，并按 POC 管理短期/长期参考</td><td>delta 帧找不到参考，画面冻结或花屏</td></tr>
+          <tr><td>IRAP / random access point</td><td>从一个新位置开始建立可解码的参考链</td><td>seek 只拿到 delta 帧时，必须继续回溯或等待关键帧</td></tr>
+        </tbody>
+      </table>
+      <p>VPS/SPS/PPS 是解码设置，近似于“画纸大小、颜色规则、怎么读后面的笔画”；DPB 是解码器暂存已画好参考图像的地方，像工作台；POC 是图像顺序编号。少了设置，解码器可能连画纸尺寸都不知道；少了参考图，后续“只写变化”的 P/B 帧也画不出来。</p>
+
+
+
+      <h2 id="s5" class="group-a" data-group-label="A · 原理">5. 软件解码 vs 硬件解码：谁在做哪一层</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这一节只回答：所谓“硬解”究竟把哪部分工作从 CPU 搬到了专用视频单元？</span></div>
+      <div class="read-note"><b>这一节属于主线：</b>重点不是背 API，而是理解 <span class="must">“硬解只替换了解码计算，不会自动替你完成搬运和显示”</span>。</div>
+      <div class="plain"><strong>口语版：</strong>软件解码像让通用工人（CPU）照着说明书一笔笔把画面还原；硬件解码像交给专门的印刷机（显卡或芯片里的视频单元）。印刷机省力，但开工前要找对机器和驱动，印好的纸还要能送到负责展示的窗口。FFmpeg 是常用的软件工具箱，libavcodec 是其中负责处理编解码的一部分；它也能调用硬件，不能把“使用 FFmpeg”直接等同于“CPU 解码”。</div>
+      <table>
+        <thead><tr><th>阶段</th><th>软件解码（FFmpeg / libavcodec）</th><th>硬件解码（平台媒体栈）</th></tr></thead>
+        <tbody>
+          <tr><td>输入处理</td><td><code>libavformat</code> 读 MP4/TS；RTP/RTSP 由 demuxer、protocol 和 jitter 逻辑处理</td><td>应用仍需处理网络/容器；硬件 API 接收完整 AU 或平台规定的 packet</td></tr>
+          <tr><td>解析与提交</td><td><code>libavcodec</code> parser 解析 HEVC NAL、参数集、参考关系</td><td>浏览器/驱动 parser + API：VA-API、D3D11/MFT、VideoToolbox、MediaCodec、NVDEC、V4L2</td></tr>
+          <tr><td>核心计算</td><td>CPU 执行 CABAC、逆变换、运动补偿、去块/SAO</td><td>GPU/SoC 媒体引擎执行；CPU 负责调度、同步和错误恢复</td></tr>
+          <tr><td>输出</td><td>通常得到 CPU 内存的 YUV frame，再 swscale / upload 到 GPU</td><td>得到 GPU surface（NV12 等），可能通过 DMA-BUF、D3D texture 或 CVPixelBuffer 零拷贝显示</td></tr>
+          <tr><td>失败形态</td><td>慢、占 CPU、掉帧，但通常容易复现和诊断</td><td>能力枚举、驱动 ABI、surface modifier、跨卡导入或浏览器 build flag 任一处失败</td></tr>
+        </tbody>
+      </table>
+      <div class="lane-grid">
+        <div class="lane"><h4>FFmpeg / libavcodec 栈</h4><p class="path">demux → parser → avcodec_send_packet → decode → swscale → render</p><p>优点是格式覆盖广、软件 fallback 清晰；硬件加速（如 NVDEC/VAAPI）仍需正确配置 frame context 与 surface 互操作。</p></div>
+        <div class="lane"><h4>浏览器 WebCodecs 栈</h4><p class="path">EncodedVideoChunk → VideoDecoder → VideoFrame → ImageBitmap / VideoTrack</p><p>API 简洁，但 codec 是否可用由浏览器构建和平台能力决定；<code>isConfigSupported()</code> 只是前置探测，不能替代连续真帧验收。</p></div>
+        <div class="lane"><h4>Dviz 当前路径</h4><p class="path">CompressedVideo → H.265 AU → GPU-aware auto → MPV / WebCodecs / MSE</p><p>Linux 桌面端的 DirectH265Video 会扫描可访问 DRM render node：NVIDIA 或非 <code>boot_vga</code> 的 AMD 独显优先 MPV，纯 Intel/集成显卡优先 Chromium VA-API，能力不足再回退 MSE。Web 端及不支持原生 surface 的桌面环境保留浏览器路径；Image/3D 的浏览器渲染仍依赖 Chromium WebGL2。</p></div>
+      </div>
+
+
+
+      <h2 id="s6" class="group-b" data-group-label="B · 播放器">6. WebRTC 与 RTSP：两条实时链</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这一节只回答：实时流丢包或乱序以后，WebRTC / RTSP 各自靠什么恢复？</span></div>
+      <div class="read-note"><b>按场景阅读：</b>做实时视频再重点看这一节。只要先记住：WebRTC 把反馈闭环做得更完整；RTSP 常由客户端/服务器自己决定重传与关键帧恢复能力。</div>
+      <p>两者都可能承载 H.265 实时视频，但控制方式不同。<strong>RTSP</strong> 像向摄像头遥控器发“开始、暂停、跳到这里”命令，真正的画面通常由 RTP 运送。<strong>WebRTC</strong> 是一套实时通话机制：双方先协商如何连接和加密，再送包、收反馈、调整传输。目标是在可接受的延迟内尽快恢复连续画面。</p>
+      <div class="plain"><strong>网络抖动是什么：</strong>包 1、2、3 发出时很整齐，路上却可能变成 1、3、2。jitter buffer（抖动缓冲区）像门口收件桌，短暂等迟到的 2 号包并重新排序。等太久会增加延迟，所以收件桌不能无限大。NACK 是“请补寄 2 号包”；PLI 是“这组画面已经接不上，请从一张新的完整画面开始”。PLI 是请求，发送端何时产生关键帧还取决于它的实现。</div>
+      <figure class="figure">
+        <svg viewBox="0 0 980 420" role="img" aria-label="WebRTC 和 RTSP 实时链路对比">
+          <defs><marker id="ar-live" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#7f93a8"></path></marker></defs>
+          <text x="30" y="30" fill="#9fc6ff" font-size="15">WebRTC（媒体面：SRTP；控制/反馈：RTCP）</text>
+          <g font-size="12"><rect x="30" y="54" width="145" height="55" rx="8" fill="#1b2531" stroke="#31414f"></rect><text x="102" y="77" fill="#dbe4ee" text-anchor="middle">采集 + 编码</text><text x="102" y="96" fill="#94a3b4" text-anchor="middle">HEVC encoder</text><rect x="205" y="54" width="145" height="55" rx="8" fill="#12233a" stroke="#2f5f9e"></rect><text x="277" y="77" fill="#9fc6ff" text-anchor="middle">RTP packetize</text><text x="277" y="96" fill="#7fa9d8" text-anchor="middle">+ DTLS-SRTP</text><rect x="380" y="54" width="145" height="55" rx="8" fill="#1b2531" stroke="#31414f"></rect><text x="452" y="77" fill="#dbe4ee" text-anchor="middle">ICE / 网络</text><text x="452" y="96" fill="#94a3b4" text-anchor="middle">UDP / TURN</text><rect x="555" y="54" width="145" height="55" rx="8" fill="#12233a" stroke="#2f5f9e"></rect><text x="627" y="77" fill="#9fc6ff" text-anchor="middle">jitter buffer</text><text x="627" y="96" fill="#7fa9d8" text-anchor="middle">排序、等迟到包</text><rect x="730" y="54" width="220" height="55" rx="8" fill="#3a2c10" stroke="#8a6a24"></rect><text x="840" y="77" fill="#ffd98a" text-anchor="middle">depacketize → decode → render</text><text x="840" y="96" fill="#d8b262" text-anchor="middle">NACK / PLI 反馈闭环</text></g>
+          <g stroke="#7f93a8" stroke-width="1.4" fill="none" marker-end="url(#ar-live)"><path d="M179,81 L201,81"></path><path d="M354,81 L376,81"></path><path d="M529,81 L551,81"></path><path d="M704,81 L726,81"></path></g>
+          <path d="M840,115 C840,145 627,145 627,112" stroke="#ffb020" stroke-width="1.4" stroke-dasharray="5 4" fill="none" marker-end="url(#ar-live)"></path><text x="730" y="142" fill="#ffb020" font-size="11.5">NACK：请求重传丢失 RTP 包；PLI：请求发送新关键帧</text>
+          <text x="30" y="207" fill="#ffb020" font-size="15">RTSP（控制面：RTSP；媒体面：RTP/RTCP）</text>
+          <g font-size="12"><rect x="30" y="231" width="180" height="55" rx="8" fill="#1b2531" stroke="#31414f"></rect><text x="120" y="254" fill="#dbe4ee" text-anchor="middle">客户端 ↔ RTSP Server</text><text x="120" y="273" fill="#94a3b4" text-anchor="middle">DESCRIBE / SETUP / PLAY</text><rect x="245" y="231" width="180" height="55" rx="8" fill="#12233a" stroke="#2f5f9e"></rect><text x="335" y="254" fill="#9fc6ff" text-anchor="middle">RTP / RTCP</text><text x="335" y="273" fill="#7fa9d8" text-anchor="middle">UDP 或 TCP interleaved</text><rect x="460" y="231" width="180" height="55" rx="8" fill="#1b2531" stroke="#31414f"></rect><text x="550" y="254" fill="#dbe4ee" text-anchor="middle">jitter / reorder</text><text x="550" y="273" fill="#94a3b4" text-anchor="middle">超时后丢弃不完整 AU</text><rect x="675" y="231" width="275" height="55" rx="8" fill="#3a2c10" stroke="#8a6a24"></rect><text x="812" y="254" fill="#ffd98a" text-anchor="middle">HEVC depacketize → decoder → display</text><text x="812" y="273" fill="#d8b262" text-anchor="middle">RTSP Range 可辅助 seek</text></g>
+          <g stroke="#7f93a8" stroke-width="1.4" fill="none" marker-end="url(#ar-live)"><path d="M214,258 L241,258"></path><path d="M429,258 L456,258"></path><path d="M644,258 L671,258"></path></g>
+          <rect x="30" y="335" width="920" height="52" rx="8" fill="#161d27" stroke="#2b3744"></rect><text x="50" y="357" fill="#dbe4ee" font-size="12.5">关键区别：WebRTC 的 NACK/PLI 通常由浏览器/媒体栈自动闭环；RTSP 客户端要看服务器是否实现重传、关键帧请求和 Range。</text><text x="50" y="377" fill="#94a3b4" font-size="12.5">两条链都不能把“收到 RTP 包”直接等同于“收到可显示的一帧”。</text>
+        </svg>
+        <figcaption>图 5 · WebRTC 把实时反馈、安全和 NAT 穿透纳入会话；RTSP 主要提供设备控制和媒体会话建立。</figcaption>
+      </figure>
+      <figure class="web-figure">
+        <img src="https://webrtcforthecurious.com/docs/images/05-jitterbuffer.png" alt="WebRTC 中 RTP 视频包经过网络抖动后进入 jitter buffer，再形成完整帧交给解码器" loading="lazy" referrerpolicy="no-referrer" />
+        <figcaption>网络参考图 D · jitter buffer 等待迟到包、吸收到达间隔抖动，再将完整帧释放给解码器。</figcaption>
+        <a class="source" href="https://webrtcforthecurious.com/docs/05-real-time-networking/" target="_blank" rel="noreferrer">来源：WebRTC for the Curious · Real-time Networking</a>
+      </figure>
+      <figure class="web-figure">
+        <img src="https://image1.slideserve.com/3131422/architecture-for-media-streaming-l.jpg" alt="RTSP/SDP 控制面与 RTP 媒体面分离的流媒体架构图" loading="lazy" referrerpolicy="no-referrer" />
+        <figcaption>网络参考图 E · RTSP/SDP 控制面与 RTP 媒体面分离：控制会话负责建立与控制，RTP 负责传输实际音视频。</figcaption>
+        <a class="source" href="https://www.slideserve.com/yitta/rtp-overview" target="_blank" rel="noreferrer">来源：RTP Overview · Media Streaming Architecture</a>
+      </figure>
+      <div class="note"><strong>PLI 不是 NACK：</strong>NACK 只针对已知丢失的 RTP 序号，请发送端重传；PLI 不指出哪个包丢了，而是告诉发送端“请尽快生成一张新的关键帧”，常用于参考链已经断掉的恢复。</div>
+
+
+
+      <h2 id="s7" class="group-b" data-group-label="B · 播放器">7. MP4 / fMP4 与 seek：为什么不能从任意字节开始播放</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这一节只回答：拖进度条时，为什么不能从目标时间点那一帧直接开始解？</span></div>
+      <div class="read-note"><b>按场景阅读：</b>做录像回放、拖进度条、MSE/fMP4 时再深入。核心只有一句：<span class="must">seek 不是跳到某个字节，而是找到能重新建立参考链的随机访问点。</span></div>
+      <div class="plain"><strong>口语版：</strong>MP4 像一本带目录的书：<code>moov</code> 是目录，告诉播放器画面在哪里、什么时候播放、怎样解码；<code>mdat</code> 是正文。fMP4 把后续正文分成一批批“小册子”，每批用 <code>moof</code> 标记，再配一个 <code>mdat</code> 存内容。seek 就是拖进度条；想从第 35 页看起，若第 35 页只写“与第 30 页相比变了什么”，播放器必须先找到能独立读懂的起点，再顺着解到第 35 页。</div>
+      <figure class="figure">
+        <svg viewBox="0 0 980 300" role="img" aria-label="MP4 moov moof mdat 和 seek GOP 对齐">
+          <text x="30" y="28" fill="#dbe4ee" font-size="14">普通 MP4</text>
+          <rect x="30" y="48" width="145" height="58" rx="8" fill="#132a20" stroke="#2f6b4a"></rect><text x="102" y="73" fill="#9ee6bd" text-anchor="middle">ftyp</text><text x="102" y="93" fill="#7fc4a0" text-anchor="middle">品牌 / 版本</text>
+          <rect x="185" y="48" width="245" height="58" rx="8" fill="#12233a" stroke="#2f5f9e"></rect><text x="307" y="73" fill="#9fc6ff" text-anchor="middle">moov</text><text x="307" y="93" fill="#7fa9d8" text-anchor="middle">sample table、hvcC、关键帧索引</text>
+          <rect x="440" y="48" width="510" height="58" rx="8" fill="#3a2c10" stroke="#8a6a24"></rect><text x="695" y="73" fill="#ffd98a" text-anchor="middle">mdat：length-prefixed HEVC samples</text><text x="695" y="93" fill="#d8b262" text-anchor="middle">I / P / B 按 sample 表解释</text>
+          <text x="30" y="148" fill="#dbe4ee" font-size="14">fMP4 / MSE</text>
+          <rect x="30" y="168" width="250" height="58" rx="8" fill="#12233a" stroke="#2f5f9e"></rect><text x="155" y="193" fill="#9fc6ff" text-anchor="middle">init segment</text><text x="155" y="213" fill="#7fa9d8" text-anchor="middle">ftyp + moov + hvcC</text>
+          <rect x="300" y="168" width="180" height="58" rx="8" fill="#132a20" stroke="#2f6b4a"></rect><text x="390" y="193" fill="#9ee6bd" text-anchor="middle">moof</text><text x="390" y="213" fill="#7fc4a0" text-anchor="middle">fragment 索引</text>
+          <rect x="500" y="168" width="180" height="58" rx="8" fill="#3a2c10" stroke="#8a6a24"></rect><text x="590" y="193" fill="#ffd98a" text-anchor="middle">mdat</text><text x="590" y="213" fill="#d8b262" text-anchor="middle">fragment 数据</text>
+          <rect x="700" y="168" width="250" height="58" rx="8" fill="#3a1622" stroke="#9e2f4d"></rect><text x="825" y="193" fill="#ff9db4" text-anchor="middle">seek target</text><text x="825" y="213" fill="#d87f96" text-anchor="middle">回到前一个可解码 GOP</text>
+          <path d="M680,257 L700,257" stroke="#ffb020" stroke-width="1.6"></path><text x="30" y="270" fill="#ffb020" font-size="12.5">任意位置的 P/B sample 可能依赖前面的 DPB；正确 seek = 找到目标前最近的 IRAP → 重建 decoder → 顺序解到目标时间。</text>
+        </svg>
+        <figcaption>图 6 · moov/moof 告诉播放器“样本在哪里、何时显示、从哪里能开始”，但 seek 的可解码起点仍由 GOP/IRAP 决定。</figcaption>
+      </figure>
+      <figure class="web-figure">
+        <img src="https://developers.google.com/youtube/images/live/dash-multiplexed-iso-bmff-init-segment.png" alt="ISO BMFF fMP4 初始化段中 ftyp、moov、mvex、trak 和 sample table 的嵌套结构" loading="lazy" referrerpolicy="no-referrer" />
+        <figcaption>网络参考图 F · fMP4 初始化段的 box 层级：播放器先从 ftyp/moov/hvcC 获得轨道和解码配置，再接收后续 media fragments。</figcaption>
+        <a class="source" href="https://developers.google.com/youtube/v3/live/guides/encoding-with-dash" target="_blank" rel="noreferrer">来源：Google for Developers · Delivering Live YouTube Content via DASH</a>
+      </figure>
+      <div class="grid">
+        <div class="card"><h4>moov</h4><p>普通 MP4 的全局元数据和 sample tables；若放在文件尾，网络播放要等它下载完，通常需要 fast-start。</p></div>
+        <div class="card"><h4>moof + mdat</h4><p>fMP4 的增量 fragment；MSE 先 append 初始化段，再按时间顺序 append media segments。</p></div>
+        <div class="card"><h4>GOP 对齐</h4><p>fragment 边界最好从 IRAP 开始。把一个 GOP 切成两个独立 fragment，后半段通常不能单独 seek 解码。</p></div>
+      </div>
+      <div class="danger"><strong>Lichtblick 的实际含义：</strong>seek/backfill 不能只取目标时刻的一条 H.265 delta 帧。当前路径最多回读目标前约 15 秒并保留最近 GOP；MSE 需要包含 VPS/SPS/PPS 的初始化关键帧，WebCodecs 需要先配置 decoder，再按顺序喂入参考链。</div>
+
+
+
+
+      <section class="cache-explainer" aria-labelledby="s7-cache">
+        <div class="evidence-row"><span class="evidence evidence-standard">标准 / Web API</span><span class="evidence evidence-platform">浏览器媒体栈</span></div>
+        <h3 id="s7-cache">7.1 为什么 40GB+ 蓝光“看过的地方”再 seek，仍然可以几乎无感？</h3>
+        <p>关键不只是“浏览器愿意缓存很多”，而是媒体播放链同时具备 <strong>时间轴、容器索引、字节范围随机读取、压缩数据缓冲和关键帧依赖</strong>。因此，播放器回到已经访问过的时间点时，可以复用之前取得的压缩数据或底层缓存，再从附近的随机访问点快速重新解码到目标帧；它并不需要把所有 4K 解码帧长期保存在内存里。</p>
+
+        <div class="cache-pipeline" aria-label="视频快速 seek 的五层路径">
+          <div class="cache-node"><b>① 时间目标</b><span>例如用户从 01:20:00 拖回 00:35:12</span></div>
+          <div class="cache-node"><b>② 容器索引</b><span>MP4 sample table / fragment 元数据把时间映射到 sample 与 byte offset</span></div>
+          <div class="cache-node hot"><b>③ 已有压缩数据</b><span>媒体缓冲、网络/磁盘缓存或 OS page cache 可能已经持有目标附近字节</span></div>
+          <div class="cache-node"><b>④ GOP / IRAP</b><span>回到目标前最近的 IDR/CRA，重建参考链</span></div>
+          <div class="cache-node"><b>⑤ 快速重解码</b><span>硬件只需重解目标附近的一小段，而不是重新播放整部视频</span></div>
+        </div>
+
+        <div class="cache-facts">
+          <div class="cache-fact"><b>缓存的主要是压缩字节</b><p>几十 GB 的蓝光文件本身已经是压缩视频；已访问的压缩数据可以相对经济地保留。相反，4K NV12 一帧约 12 MB，60 fps 的未压缩图像约 700+ MB/s，不可能为了 seek 把所有解码帧长期缓存。</p></div>
+          <div class="cache-fact"><b>HTTP Range 让大文件可随机读</b><p>服务器支持 <code>Range: bytes=…</code> 时，可返回 <code>206 Partial Content</code>。播放器不必重新下载整个 40GB 文件，只需请求目标 sample/GOP 附近的字节。</p></div>
+          <div class="cache-fact"><b>“几乎无感”可能来自多层复用</b><p>目标数据可能仍在媒体缓冲，也可能命中浏览器网络/磁盘缓存、操作系统 page cache；本地文件或高速 NAS 还可能让一次新的随机读取快到几乎感觉不到。</p></div>
+        </div>
+
+        <div class="api-surface">
+          <div class="api-box good"><h4>网页能看到的：时间范围</h4><p><code>video.buffered</code> 返回浏览器当前已缓冲的媒体时间范围；<code>video.seekable</code> 表示当前允许 seek 的时间范围；<code>video.played</code> 表示实际播放过的范围。它们返回的都是 <code>TimeRanges</code>，属于“媒体时间轴视图”。</p></div>
+          <div class="api-box limit"><h4>网页看不到的：内部 video cache</h4><p>没有标准 Web API 能列出“浏览器视频缓存文件”、读取其中某个 byte range、查询它实际落在 RAM/磁盘还是 OS page cache，也不能强制把任意数据写进这个私有媒体缓存。浏览器只把结果抽象成 buffered / seekable 等媒体状态。</p></div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="cache-compare">
+            <thead><tr><th>对象</th><th>浏览器天然理解什么</th><th>为什么 seek / 回看体验不同</th></tr></thead>
+            <tbody>
+              <tr><td><code>&lt;video src&gt;</code></td><td>duration、时间戳、sample/fragment、seekable/buffered、解码依赖</td><td>媒体栈能把“时间”映射到压缩数据，再从随机访问点恢复解码；目标字节若已缓存，回看非常快。</td></tr>
+              <tr><td>MSE <code>SourceBuffer</code></td><td>应用 append 进去的 coded media segments 与对应 <code>buffered</code> 时间范围</td><td>应用可 append / remove 并查询 buffered；但仍不能把浏览器内部媒体缓存当作普通文件读回来，SourceBuffer 也不是无限持久存储。</td></tr>
+              <tr><td><code>fetch()</code> / <code>ArrayBuffer</code></td><td>本质上只是 bytes；HTTP 层可以缓存 Response，但不知道其中哪个字节对应“第 35:12 的画面”</td><td>没有自动的 duration、sample index、GOP/关键帧依赖和 buffered/seekable 语义；若要获得同类随机访问体验，应用必须自己建立索引与缓存策略。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="scroll-hint">表格可横向滑动 →</div>
+
+        <div class="cache-quote"><strong>最重要的区别：</strong>视频 seek 快，不只是因为“缓存容量大”，而是因为浏览器媒体栈知道 <em>时间 → sample → byte range → 关键帧 → 解码</em> 这条关系。普通数据即使缓存了同样多的字节，也没有这套媒体语义。</div>
+
+        <p class="small">标准参考：<a href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/buffered" target="_blank" rel="noreferrer">MDN · HTMLMediaElement.buffered</a>、<a href="https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Audio_and_video_delivery/buffering_seeking_time_ranges" target="_blank" rel="noreferrer">Media buffering / seeking / TimeRanges</a>、<a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Range_requests" target="_blank" rel="noreferrer">HTTP range requests</a>、<a href="https://developer.mozilla.org/en-US/docs/Web/API/SourceBuffer" target="_blank" rel="noreferrer">MSE SourceBuffer</a>。</p>
+      </section>
+
+<h2 id="s8" class="group-b" data-group-label="B · 播放器">8. 一张图看懂硬解</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这一节是全文核心：硬件解码成功之后，为什么仍然可能黑屏？</span></div>
+      <div class="plain"><strong>先拆掉一个最常见的误区：</strong>“支持硬解”不是一个二元状态。真正播放成功至少要连续过 5 关；前一关成功，只证明前一关。</div>
+      <div class="success-ladder" aria-label="硬解成功的五个等级">
+        <div class="success-step"><span class="lv">LEVEL 1<br>能力可见</span><div><b>系统能枚举 HEVC 硬解能力</b><p>例如 vainfo、平台 capability 或驱动报告支持。它只说明“有这扇门”，没有证明应用真的走进去了。</p></div></div>
+        <div class="success-step"><span class="lv">LEVEL 2<br>配置接受</span><div><b>API 接受 codec/profile/config</b><p>例如 WebCodecs <code>isConfigSupported()</code> 或 decoder configure 成功。仍不能证明真实码流能持续解出。</p></div></div>
+        <div class="success-step"><span class="lv">LEVEL 3<br>真正出帧</span><div><b>连续真实数据触发 decoder output，得到 VideoFrame / surface</b><p>到这里才可以说“解码器确实产出了图像对象”。</p></div></div>
+        <div class="success-step"><span class="lv">LEVEL 4<br>像素有效</span><div><b>输出帧不是全黑、损坏或错误映射</b><p>可以抽样读回像素或用已知测试图验证。GPU surface 存在，并不保证采样解释正确。</p></div></div>
+        <div class="success-step"><span class="lv">LEVEL 5<br>成功上屏</span><div><b>surface 被正确导入、转换、合成并持续显示</b><p>DMA-BUF、modifier、ANGLE/GL、跨 GPU 等问题都可能让 LEVEL 3 成功而 LEVEL 5 失败。</p></div></div>
+      </div>
+      <div class="note"><strong>硬件解码 ≠ 零拷贝显示：</strong>GPU 解码后的画面可以直接以 GPU surface 继续合成，也可以先拷回 CPU 内存，再转换/上传显示。后者多一次拷贝、性能可能差一些，但路径更简单，因此完全可能出现“软件解码能播、硬解零拷贝反而黑屏”。这不是矛盾：两条路径经过的显示链不同。</div>
+      <p>把前面的收包、组帧放到一边，播放器内部还能拆成四步：识别说明书、还原画面、取得解码后的显存、送到屏幕。<strong>硬解成功只说明第二步顺利；屏幕仍可能是黑的。</strong></p>
+      <figure class="figure">
+        <svg viewBox="0 0 980 410" role="img" aria-label="硬件解码成功但仍可能黑屏的分镜图">
+          <defs>
+            <marker id="ar-hard-story" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#7f93a8"></path></marker>
+          </defs>
+          <text x="28" y="30" fill="#dbe4ee" font-size="15" font-weight="700">“硬解成功”只代表视频芯片把压缩数据还原成了一张 GPU 里的图。</text>
+          <text x="28" y="53" fill="#94a3b4" font-size="12.5">这张图还必须被浏览器/合成器“拿得到、看得懂、画得出来”，才会出现在屏幕上。</text>
+
+          <g font-size="12.5">
+            <rect x="28" y="92" width="175" height="96" rx="11" fill="#1b2531" stroke="#31414f"></rect>
+            <text x="115" y="119" fill="#dbe4ee" font-size="14" text-anchor="middle">① 压缩数据</text>
+            <text x="115" y="143" fill="#94a3b4" text-anchor="middle">NAL / AU</text>
+            <text x="115" y="164" fill="#94a3b4" text-anchor="middle">像“画面说明书”</text>
+
+            <rect x="235" y="92" width="175" height="96" rx="11" fill="#3a2c10" stroke="#8a6a24"></rect>
+            <text x="322" y="119" fill="#ffd98a" font-size="14" text-anchor="middle">② 视频芯片解码</text>
+            <text x="322" y="143" fill="#d8b262" text-anchor="middle">NVDEC / VCN / QSV</text>
+            <text x="322" y="164" fill="#d8b262" text-anchor="middle">这一步成功 = “硬解成功”</text>
+
+            <rect x="442" y="92" width="175" height="96" rx="11" fill="#3a1622" stroke="#9e2f4d"></rect>
+            <text x="529" y="119" fill="#ff9db4" font-size="14" text-anchor="middle">③ GPU 里的画面</text>
+            <text x="529" y="143" fill="#d87f96" text-anchor="middle">NV12 / surface</text>
+            <text x="529" y="164" fill="#d87f96" text-anchor="middle">还没真正“上屏”</text>
+
+            <rect x="766" y="92" width="186" height="96" rx="11" fill="#132a20" stroke="#2f6b4a"></rect>
+            <text x="859" y="119" fill="#9ee6bd" font-size="14" text-anchor="middle">④ 屏幕</text>
+            <text x="859" y="143" fill="#7fc4a0" text-anchor="middle">色彩转换 / 缩放 / 合成</text>
+            <text x="859" y="164" fill="#7fc4a0" text-anchor="middle">最终看到画面</text>
+          </g>
+
+          <g stroke="#7f93a8" stroke-width="1.7" marker-end="url(#ar-hard-story)" fill="none">
+            <path d="M205,140 L231,140"></path>
+            <path d="M412,140 L438,140"></path>
+            <path d="M621,140 L758,140"></path>
+          </g>
+
+          <rect x="630" y="77" width="124" height="126" rx="12" fill="#230f0f" stroke="#ff5f5f" stroke-width="1.5"></rect>
+          <text x="692" y="107" fill="#ff9d9d" font-size="13" text-anchor="middle" font-weight="700">最容易黑屏</text>
+          <text x="692" y="132" fill="#ff8a8a" font-size="11.5" text-anchor="middle">共享 fd</text>
+          <text x="692" y="151" fill="#ff8a8a" font-size="11.5" text-anchor="middle">format / modifier</text>
+          <text x="692" y="170" fill="#ff8a8a" font-size="11.5" text-anchor="middle">跨 GPU / GL 导入</text>
+          <text x="692" y="189" fill="#ff8a8a" font-size="11.5" text-anchor="middle">任一环节不匹配</text>
+
+          <text x="28" y="241" fill="#94a3b4" font-size="12.5">两种日志看起来都叫“没画面”，但排查方向完全不同：</text>
+          <rect x="28" y="258" width="442" height="105" rx="10" fill="#161d27" stroke="#2b3744"></rect>
+          <text x="48" y="286" fill="#ffb020" font-size="13.5" font-weight="700">A · 第②步都没成功</text>
+          <text x="48" y="311" fill="#dbe4ee" font-size="12.5">表现：decoder unsupported / 初始化失败 / 根本不出帧</text>
+          <text x="48" y="335" fill="#94a3b4" font-size="12">查：codec 支持、profile、驱动、VA-API / NVDEC 初始化</text>
+          <text x="48" y="355" fill="#94a3b4" font-size="11.5">→ 这是“解码问题”</text>
+
+          <rect x="490" y="258" width="462" height="105" rx="10" fill="#230f0f" stroke="#5c2424"></rect>
+          <text x="510" y="286" fill="#ff9d9d" font-size="13.5" font-weight="700">B · 第②步成功，但第③→④步断了</text>
+          <text x="510" y="311" fill="#dbe4ee" font-size="12.5">表现：帧尺寸正常、track live，屏幕/像素却全黑</text>
+          <text x="510" y="335" fill="#94a3b4" font-size="12">查：DMA-BUF、modifier、ANGLE/GL、跨 GPU 导入、合成器</text>
+          <text x="510" y="355" fill="#ff8a8a" font-size="11.5">→ 这是“显示交接问题”，不要继续只盯码流</text>
+
+          <text x="490" y="397" fill="#ffb020" font-size="12.5" text-anchor="middle">一句话：硬解 = “画出来了”；播放成功 = “这张 GPU 里的画还能顺利送到屏幕”。</text>
+        </svg>
+        <figcaption>图 7 · 把“硬解”和“显示”拆开看：②完成只证明视频芯片工作了；③→④的 GPU 图像交接失败仍会黑屏。</figcaption>
+      </figure>
+      <div class="note">
+        <strong>黑屏的两种典型：</strong>① 解码器根本没起来（配置被判 unsupported）；② 解码器在跑、帧却黑（第③步导出的显存没被正确采样）。我们在 NVIDIA 上遇到的是第 ② 种。
+      </div>
+
+
+
+      <h2 id="s9" class="group-b" data-group-label="B · 播放器">9. 四平台架构对比</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这一节只回答：为什么 Windows / macOS / Android 的媒体栈通常比 Linux 更“整套”？</span></div>
+      <p>“平台媒体栈”就是应用和视频解码芯片之间的一层层软件接口。可以把它看成插头、转换器和电器的组合：Windows、macOS、Android 各有系统提供的接法；Linux 则经常要让浏览器、libva、驱动、内核和显示系统分别配得上。下面四列就是在比较这些接法。</p>
+      <figure class="figure">
+        <svg viewBox="0 0 980 470" role="img" aria-label="四平台硬解栈对比">
+          <!-- column titles -->
+          <g font-size="15" fill="#dbe4ee" text-anchor="middle">
+            <text x="130" y="26">Windows</text>
+            <text x="375" y="26">macOS</text>
+            <text x="620" y="26">Android</text>
+            <text x="865" y="26">Linux</text>
+          </g>
+          <!-- Windows -->
+          <g>
+            <rect x="30" y="44" width="200" height="52" rx="8" fill="#1b2531" stroke="#31414f"></rect>
+            <text x="130" y="75" fill="#dbe4ee" font-size="13" text-anchor="middle">Chrome / 应用</text>
+            <rect x="30" y="106" width="200" height="58" rx="8" fill="#12233a" stroke="#2f5f9e"></rect>
+            <text x="130" y="130" fill="#9fc6ff" font-size="13" text-anchor="middle">Media Foundation</text>
+            <text x="130" y="150" fill="#7fa9d8" font-size="11.5" text-anchor="middle">+ D3D11 Video Decode</text>
+            <rect x="30" y="174" width="200" height="58" rx="8" fill="#25303d" stroke="#3a4b5c"></rect>
+            <text x="130" y="198" fill="#cfdcea" font-size="12.5" text-anchor="middle">NVIDIA/Intel/AMD</text>
+            <text x="130" y="218" fill="#9fb0c2" font-size="11.5" text-anchor="middle">厂商 D3D 驱动</text>
+            <rect x="30" y="242" width="200" height="46" rx="8" fill="#3a2c10" stroke="#8a6a24"></rect>
+            <text x="130" y="270" fill="#ffd98a" font-size="12.5" text-anchor="middle">GPU 解码单元</text>
+            <text x="130" y="312" fill="#37d67a" font-size="12.5" text-anchor="middle">OS 统一 · 装驱动即用</text>
+          </g>
+          <!-- macOS -->
+          <g>
+            <rect x="275" y="44" width="200" height="52" rx="8" fill="#1b2531" stroke="#31414f"></rect>
+            <text x="375" y="75" fill="#dbe4ee" font-size="13" text-anchor="middle">Chrome / 应用</text>
+            <rect x="275" y="106" width="200" height="58" rx="8" fill="#12233a" stroke="#2f5f9e"></rect>
+            <text x="375" y="130" fill="#9fc6ff" font-size="13" text-anchor="middle">VideoToolbox</text>
+            <text x="375" y="150" fill="#7fa9d8" font-size="11.5" text-anchor="middle">(AVFoundation 之下)</text>
+            <rect x="275" y="174" width="200" height="58" rx="8" fill="#25303d" stroke="#3a4b5c"></rect>
+            <text x="375" y="198" fill="#cfdcea" font-size="12.5" text-anchor="middle">Apple / Intel 驱动</text>
+            <text x="375" y="218" fill="#9fb0c2" font-size="11.5" text-anchor="middle">随系统更新</text>
+            <rect x="275" y="242" width="200" height="46" rx="8" fill="#3a2c10" stroke="#8a6a24"></rect>
+            <text x="375" y="270" fill="#ffd98a" font-size="12.5" text-anchor="middle">媒体引擎</text>
+            <text x="375" y="312" fill="#37d67a" font-size="12.5" text-anchor="middle">单栈 · 系统版本即驱动版本</text>
+          </g>
+          <!-- Android -->
+          <g>
+            <rect x="520" y="44" width="200" height="52" rx="8" fill="#1b2531" stroke="#31414f"></rect>
+            <text x="620" y="75" fill="#dbe4ee" font-size="13" text-anchor="middle">Chrome / 应用</text>
+            <rect x="520" y="106" width="200" height="58" rx="8" fill="#12233a" stroke="#2f5f9e"></rect>
+            <text x="620" y="130" fill="#9fc6ff" font-size="13" text-anchor="middle">MediaCodec</text>
+            <text x="620" y="150" fill="#7fa9d8" font-size="11.5" text-anchor="middle">Surface 直出</text>
+            <rect x="520" y="174" width="200" height="58" rx="8" fill="#25303d" stroke="#3a4b5c"></rect>
+            <text x="620" y="198" fill="#cfdcea" font-size="12.5" text-anchor="middle">厂商 BSP codec</text>
+            <text x="620" y="218" fill="#9fb0c2" font-size="11.5" text-anchor="middle">OMX / CCodec</text>
+            <rect x="520" y="242" width="200" height="46" rx="8" fill="#3a2c10" stroke="#8a6a24"></rect>
+            <text x="620" y="270" fill="#ffd98a" font-size="12.5" text-anchor="middle">SoC 解码单元</text>
+            <text x="620" y="312" fill="#37d67a" font-size="12.5" text-anchor="middle">BSP 兜底 · 能力启动时枚举</text>
+          </g>
+          <!-- Linux -->
+          <g>
+            <rect x="765" y="44" width="200" height="52" rx="8" fill="#1b2531" stroke="#31414f"></rect>
+            <text x="865" y="75" fill="#dbe4ee" font-size="13" text-anchor="middle">Chrome / Electron</text>
+            <rect x="765" y="106" width="200" height="52" rx="8" fill="#12233a" stroke="#2f5f9e"></rect>
+            <text x="865" y="138" fill="#9fc6ff" font-size="13" text-anchor="middle">libva（用户态）</text>
+            <rect x="765" y="168" width="200" height="58" rx="8" fill="#3a1622" stroke="#9e2f4d"></rect>
+            <text x="865" y="190" fill="#ff9db4" font-size="12" text-anchor="middle">iHD / radeonsi /</text>
+            <text x="865" y="208" fill="#ff9db4" font-size="12" text-anchor="middle">nvidia shim（社区）</text>
+            <rect x="765" y="236" width="200" height="52" rx="8" fill="#25303d" stroke="#3a4b5c"></rect>
+            <text x="865" y="258" fill="#cfdcea" font-size="12.5" text-anchor="middle">内核 DRM + 固件</text>
+            <text x="865" y="276" fill="#9fb0c2" font-size="11.5" text-anchor="middle">+ 合成器 X11/Wayland</text>
+            <text x="865" y="312" fill="#ff5f5f" font-size="12.5" text-anchor="middle">三方各自为政 · 版本极易错位</text>
+          </g>
+          <!-- separators -->
+          <g stroke="#2b3744" stroke-width="1">
+            <path d="M257,40 L257,330"></path>
+            <path d="M502,40 L502,330"></path>
+            <path d="M747,40 L747,330"></path>
+          </g>
+        </svg>
+        <figcaption>图 8 · 同样是四层，Linux 的“驱动层”被拆成了 libva + 驱动 so + 内核三份，没有权威统一者。</figcaption>
+      </figure>
+
+
+
+      <h2 id="s10" class="group-c" data-group-label="C · Linux">10. Linux 为什么难：四方对齐 + DMA-BUF</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这一节只回答：Linux 上“解码正常、显示黑屏”最常见的交接点在哪里？</span></div>
+      <div class="plain"><strong>口语版：</strong>视频解码器在显卡里画好一张图，浏览器的绘图部分还要“借到”这张图，才能显示。<code>DMA-BUF</code> 可以理解为共享这张图的“取件凭证”，<code>fd</code> 是凭证编号；<code>modifier</code> 则写明图像在显存里怎么排放，像仓库货架的摆放规则。拿到凭证却看不懂摆放规则，就可能出现“解码器说成功，屏幕却是黑的”。</div>
+      <h3>10.1 一次硬解要“四方对齐”</h3>
+      <figure class="figure">
+        <svg viewBox="0 0 980 300" role="img" aria-label="Linux 四方对齐">
+          <defs>
+            <marker id="ar2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L8,3 L0,6 z" fill="#7f93a8"></path>
+            </marker>
+          </defs>
+          <g>
+            <rect x="40" y="40" width="210" height="70" rx="10" fill="#12233a" stroke="#2f5f9e"></rect>
+            <text x="145" y="70" fill="#9fc6ff" font-size="13.5" text-anchor="middle">浏览器 / 应用</text>
+            <text x="145" y="92" fill="#7fa9d8" font-size="11.5" text-anchor="middle">需要 VA-API 版本达标 + 平台解码器编进来</text>
+            <rect x="380" y="40" width="220" height="70" rx="10" fill="#1b2531" stroke="#31414f"></rect>
+            <text x="490" y="70" fill="#dbe4ee" font-size="13.5" text-anchor="middle">libva 用户态</text>
+            <text x="490" y="92" fill="#94a3b4" font-size="11.5" text-anchor="middle">要能找到驱动 so 且 ABI 匹配</text>
+            <rect x="730" y="40" width="210" height="70" rx="10" fill="#3a1622" stroke="#9e2f4d"></rect>
+            <text x="835" y="70" fill="#ff9db4" font-size="13.5" text-anchor="middle">驱动 so</text>
+            <text x="835" y="92" fill="#d87f96" font-size="11.5" text-anchor="middle">iHD / radeonsi / shim</text>
+            <rect x="380" y="200" width="220" height="70" rx="10" fill="#25303d" stroke="#3a4b5c"></rect>
+            <text x="490" y="230" fill="#cfdcea" font-size="13.5" text-anchor="middle">内核 DRM + 固件</text>
+            <text x="490" y="252" fill="#9fb0c2" font-size="11.5" text-anchor="middle">真正提交解码任务</text>
+          </g>
+          <g stroke="#7f93a8" stroke-width="1.6" marker-end="url(#ar2)" fill="none">
+            <path d="M252,75 L376,75"></path>
+            <path d="M602,75 L726,75"></path>
+            <path d="M835,114 L835,150 L602,150 L602,196"></path>
+            <path d="M145,114 L145,235 L376,235"></path>
+          </g>
+          <text x="490" y="170" fill="#ffb020" font-size="12.5" text-anchor="middle">任意一层版本错位 → vaInitialize failed / 黑屏 / GPU hang</text>
+        </svg>
+        <figcaption>图 9 · Windows/macOS 把这四层打成一个整体；Linux 把它们拆开，任意错位即故障。</figcaption>
+      </figure>
+
+      <h3>10.2 DMA-BUF / modifier：黑屏的技术根源</h3>
+      <figure class="figure">
+        <svg viewBox="0 0 980 430" role="img" aria-label="用取件凭证理解 DMA-BUF 和 modifier">
+          <defs>
+            <marker id="ar-dmabuf-story" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#7f93a8"></path></marker>
+          </defs>
+          <text x="28" y="30" fill="#dbe4ee" font-size="15" font-weight="700">把 GPU 显存想成仓库：解码器把“画面货物”放进去，再把取件信息交给合成器。</text>
+          <text x="28" y="53" fill="#94a3b4" font-size="12.5">DMA-BUF fd 告诉你“货在哪”，format 告诉你“货是什么”，modifier 告诉你“货在货架上怎么摆”。</text>
+
+          <rect x="28" y="92" width="250" height="116" rx="11" fill="#3a2c10" stroke="#8a6a24"></rect>
+          <text x="153" y="120" fill="#ffd98a" font-size="14" text-anchor="middle">① 解码器：画面已解出来</text>
+          <rect x="64" y="139" width="178" height="45" rx="7" fill="#2b2518" stroke="#8a6a24"></rect>
+          <text x="153" y="158" fill="#d8b262" font-size="12" text-anchor="middle">GPU 仓库里的 YUV surface</text>
+          <text x="153" y="177" fill="#d8b262" font-size="11.5" text-anchor="middle">像“货物本体”</text>
+
+          <path d="M280,150 L350,150" stroke="#7f93a8" stroke-width="1.7" marker-end="url(#ar-dmabuf-story)"></path>
+          <text x="315" y="128" fill="#ffb020" font-size="12" text-anchor="middle">交接信息</text>
+
+          <rect x="354" y="86" width="272" height="128" rx="11" fill="#12233a" stroke="#2f5f9e"></rect>
+          <text x="490" y="114" fill="#9fc6ff" font-size="14" text-anchor="middle">② “取件凭证”</text>
+          <text x="384" y="143" fill="#dbe4ee" font-size="12.5">fd</text><text x="430" y="143" fill="#7fa9d8" font-size="12">→ 哪块共享缓冲区</text>
+          <text x="384" y="168" fill="#dbe4ee" font-size="12.5">format</text><text x="447" y="168" fill="#7fa9d8" font-size="12">→ NV12 / P010 …</text>
+          <text x="384" y="193" fill="#dbe4ee" font-size="12.5">modifier</text><text x="454" y="193" fill="#7fa9d8" font-size="12">→ 显存布局 / tiling 规则</text>
+
+          <path d="M630,150 L698,150" stroke="#7f93a8" stroke-width="1.7" marker-end="url(#ar-dmabuf-story)"></path>
+
+          <rect x="702" y="92" width="250" height="116" rx="11" fill="#1b2531" stroke="#31414f"></rect>
+          <text x="827" y="120" fill="#dbe4ee" font-size="14" text-anchor="middle">③ 合成器 / 浏览器来取</text>
+          <text x="827" y="147" fill="#94a3b4" font-size="12" text-anchor="middle">把共享缓冲区导入成纹理</text>
+          <text x="827" y="171" fill="#94a3b4" font-size="12" text-anchor="middle">再做色彩转换和绘制</text>
+          <text x="827" y="191" fill="#94a3b4" font-size="11.5" text-anchor="middle">关键：必须理解同一种布局</text>
+
+          <text x="28" y="257" fill="#94a3b4" font-size="12.5">然后只有两种结果：</text>
+
+          <rect x="28" y="276" width="442" height="112" rx="11" fill="#132a20" stroke="#2f6b4a"></rect>
+          <text x="50" y="305" fill="#9ee6bd" font-size="13.5" font-weight="700">✓ 认识这个 modifier</text>
+          <text x="50" y="332" fill="#dbe4ee" font-size="12.5">同一块 GPU 内存直接被采样 → 不需要拷回 CPU</text>
+          <text x="50" y="357" fill="#7fc4a0" font-size="12">结果：零拷贝、低延迟、画面正常</text>
+          <rect x="356" y="304" width="86" height="58" rx="7" fill="#20372a" stroke="#2f6b4a"></rect>
+          <text x="399" y="330" fill="#9ee6bd" font-size="11.5" text-anchor="middle">GPU</text><text x="399" y="349" fill="#7fc4a0" font-size="11.5" text-anchor="middle">→ 屏幕 ✓</text>
+
+          <rect x="490" y="276" width="462" height="112" rx="11" fill="#230f0f" stroke="#5c2424"></rect>
+          <text x="512" y="305" fill="#ff9d9d" font-size="13.5" font-weight="700">✗ 不认识 / 不能导入这个布局</text>
+          <text x="512" y="332" fill="#dbe4ee" font-size="12.5">fd 是真的、尺寸也对，但取到的像素无法正确解释</text>
+          <text x="512" y="357" fill="#ff8a8a" font-size="12">结果：导入失败、填黑、卡住，甚至跨卡路径直接失败</text>
+          <rect x="838" y="304" width="86" height="58" rx="7" fill="#100909" stroke="#5c2424"></rect>
+          <text x="881" y="330" fill="#ff9d9d" font-size="11.5" text-anchor="middle">屏幕</text><text x="881" y="349" fill="#ff8a8a" font-size="11.5" text-anchor="middle">全黑 ✗</text>
+
+          <text x="490" y="417" fill="#ffb020" font-size="12.5" text-anchor="middle">所以“3840×2160、track live、decoder 正常”仍不能证明像素真的成功送到了屏幕。</text>
+        </svg>
+        <figcaption>图 10 · DMA-BUF 可以理解成 GPU 画面的共享“取件凭证”；modifier 则说明显存布局。凭证正确但布局无法导入，也会出现“解码成功、画面全黑”。</figcaption>
+      </figure>
+      <div class="danger">
+        <strong>现场记录（NVIDIA）：</strong><code>video 3840×2160 / readyState 4 / track live</code>，但 <code>drawImage → getImageData</code> 得到 <code>min=0 max=0 mean=0</code>（纯黑），<code>currentTime</code> 卡住 —— 与图 10 下半支完全吻合。
+      </div>
+
+
+
+      <h2 id="s11" class="group-c" data-group-label="C · Linux">11. 三厂商驱动现实</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这一节只回答：Intel、AMD、NVIDIA 在 Linux VA-API 路线上，驱动链为什么不一样？</span></div>
+      <div class="project-evidence"><b>项目实录 / 版本相关：</b>这一节同时包含通用 Linux 驱动结构与本项目观察；具体驱动名、版本和可用性会随发行版、内核、GPU 与浏览器版本变化。</div>
+      <div class="plain"><strong>驱动是什么：</strong>它是操作系统和显卡之间的“翻译员”。Intel 的 <code>iHD</code>、AMD 的 <code>radeonsi</code> 是各自常见的 VA-API 翻译员；NVIDIA 在这条 Linux 浏览器路径上还需要社区提供的 <code>nvidia-vaapi-driver</code>，也就是把 VA-API 请求再转给 NVDEC 的转接头（shim）。转接头能被找到，不代表后面的画面共享和显示也一定成功。</div>
+      <figure class="figure">
+        <svg viewBox="0 0 980 330" role="img" aria-label="三厂商驱动矩阵">
+          <g>
+            <rect x="20" y="20" width="300" height="290" rx="12" fill="#121923" stroke="#2b3744"></rect>
+            <text x="170" y="50" fill="#6ea8fe" font-size="16" text-anchor="middle">Intel</text>
+            <rect x="40" y="66" width="260" height="52" rx="8" fill="#12233a" stroke="#2f5f9e"></rect>
+            <text x="170" y="88" fill="#9fc6ff" font-size="12" text-anchor="middle">iHD_drv_video.so（新版）</text>
+            <text x="170" y="106" fill="#7fa9d8" font-size="11" text-anchor="middle">老平台另有 i965</text>
+            <text x="40" y="150" fill="#37d67a" font-size="12.5">✓ 官方驱动，私有 runtime 可打包</text>
+            <text x="40" y="176" fill="#ffb020" font-size="12.5">△ 版本敏感：Arrow Lake 需 ≥24.3.4</text>
+            <text x="40" y="202" fill="#94a3b4" font-size="12">实测：1920×1536 HEVC 成功</text>
+            <text x="40" y="228" fill="#94a3b4" font-size="12">渲染器 ANGLE (Intel, Mesa, GL 4.6)</text>
+            <text x="170" y="272" fill="#37d67a" font-size="14" text-anchor="middle">首选路径</text>
+          </g>
+          <g>
+            <rect x="340" y="20" width="300" height="290" rx="12" fill="#121923" stroke="#2b3744"></rect>
+            <text x="490" y="50" fill="#f7b955" font-size="16" text-anchor="middle">AMD</text>
+            <rect x="360" y="66" width="260" height="52" rx="8" fill="#12233a" stroke="#2f5f9e"></rect>
+            <text x="490" y="88" fill="#9fc6ff" font-size="12" text-anchor="middle">radeonsi_drv_video.so</text>
+            <text x="490" y="106" fill="#7fa9d8" font-size="11" text-anchor="middle">来自 Mesa</text>
+            <text x="360" y="150" fill="#37d67a" font-size="12.5">✓ 系统 Mesa 通常自带</text>
+            <text x="360" y="176" fill="#ffb020" font-size="12.5">△ 与 Mesa/内核版本耦合</text>
+            <text x="360" y="202" fill="#ff8a5b" font-size="12.5">✗ 无法私有打包（体积/内核相关）</text>
+            <text x="360" y="228" fill="#94a3b4" font-size="12">本项目未做同配置实测</text>
+            <text x="490" y="272" fill="#ffb020" font-size="14" text-anchor="middle">依赖系统栈</text>
+          </g>
+          <g>
+            <rect x="660" y="20" width="300" height="290" rx="12" fill="#121923" stroke="#5c2424"></rect>
+            <text x="810" y="50" fill="#ff5f5f" font-size="16" text-anchor="middle">NVIDIA</text>
+            <rect x="680" y="66" width="260" height="52" rx="8" fill="#3a1622" stroke="#9e2f4d"></rect>
+            <text x="810" y="88" fill="#ff9db4" font-size="12" text-anchor="middle">nvidia_drv_video.so</text>
+            <text x="810" y="106" fill="#d87f96" font-size="11" text-anchor="middle">社区 shim，非官方</text>
+            <text x="680" y="150" fill="#ff5f5f" font-size="12.5">✗ 无官方 libva，必须 shim 翻译成 NVDEC</text>
+            <text x="680" y="176" fill="#ffb020" font-size="12.5">△ egl 后端驱动 ≥525 回归</text>
+            <text x="680" y="202" fill="#ff5f5f" font-size="12.5">✗ direct 后端写坏 GPU（实测挂死）</text>
+            <text x="680" y="228" fill="#94a3b4" font-size="12">发行版版本旧，Chromium 需 ≥0.0.18</text>
+            <text x="810" y="272" fill="#ff5f5f" font-size="14" text-anchor="middle">不建议 Chromium VA-API</text>
+          </g>
+        </svg>
+        <figcaption>图 11 · 同一套 VA-API，在 Intel 是“官方驱动 + 可私有化”，在 NVIDIA 变成“社区 shim + 高危内核接口”。</figcaption>
+      </figure>
+
+
+
+      <h2 id="s12" class="group-c" data-group-label="C · Linux">12. 为什么要私有 runtime</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这一节只回答：为什么项目要带自己的运行时库，而不能完全相信系统环境？</span></div>
+      <div class="project-evidence"><b>项目实录 / 版本相关：</b>这一节是 Lichtblick / Dviz 的分发策略与兼容性实录，不是所有 Linux 应用都必须采用私有 runtime。</div>
+      <div class="plain"><strong>runtime 是什么：</strong>程序运行时实际加载的一组库和驱动文件，可理解为随身携带的“零件包”。系统自带的零件若太旧或不匹配，应用才考虑自己的包；但零件包也要适配当前 Ubuntu 版本。<code>ABI</code> 像插头尺寸和螺纹规格：文件在磁盘上，不等于当前系统能把它装上。</div>
+      <figure class="figure">
+        <svg viewBox="0 0 980 320" role="img" aria-label="私有 runtime 加载流程">
+          <defs>
+            <marker id="ar4" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L8,3 L0,6 z" fill="#7f93a8"></path>
+            </marker>
+          </defs>
+          <g font-size="12.5">
+            <rect x="20" y="30" width="200" height="60" rx="9" fill="#1b2531" stroke="#31414f"></rect>
+            <text x="120" y="55" fill="#dbe4ee" text-anchor="middle">launcher 启动</text>
+            <text x="120" y="75" fill="#94a3b4" text-anchor="middle">枚举 /dev/dri 读 vendor</text>
+
+            <rect x="260" y="30" width="200" height="60" rx="9" fill="#12233a" stroke="#2f5f9e"></rect>
+            <text x="360" y="55" fill="#9fc6ff" text-anchor="middle">选定单一 GPU profile</text>
+            <text x="360" y="75" fill="#7fa9d8" text-anchor="middle">Intel→AMD→NVIDIA</text>
+
+            <rect x="500" y="30" width="220" height="60" rx="9" fill="#3a2c10" stroke="#8a6a24"></rect>
+            <text x="610" y="55" fill="#ffd98a" text-anchor="middle">vainfo 实测探测</text>
+            <text x="610" y="75" fill="#d8b262" text-anchor="middle">HEVC VLD profile 是否存在</text>
+
+            <rect x="760" y="30" width="200" height="60" rx="9" fill="#132a20" stroke="#2f6b4a"></rect>
+            <text x="860" y="55" fill="#9ee6bd" text-anchor="middle">注入环境变量</text>
+            <text x="860" y="75" fill="#7fc4a0" text-anchor="middle">LIBVA_DRIVER_NAME/PATH</text>
+          </g>
+          <g stroke="#7f93a8" stroke-width="1.6" marker-end="url(#ar4)" fill="none">
+            <path d="M222,60 L256,60"></path>
+            <path d="M462,60 L496,60"></path>
+            <path d="M722,60 L756,60"></path>
+          </g>
+          <g font-size="12">
+            <rect x="120" y="140" width="360" height="140" rx="10" fill="#121923" stroke="#2b3744"></rect>
+            <text x="140" y="166" fill="#dbe4ee">私有 runtime 为什么必要</text>
+            <text x="140" y="192" fill="#94a3b4">• Chromium 对 VA-API 有最低版本要求（≥1.17）</text>
+            <text x="140" y="214" fill="#94a3b4">• 新 GPU 需要新驱动（如 Arrow Lake ≥24.3.4）</text>
+            <text x="140" y="236" fill="#94a3b4">• Chromium 有驱动 blocklist，旧版被判“不可用”</text>
+            <text x="140" y="258" fill="#94a3b4">• libva/驱动/发行版 ABI 必须匹配 → 按版本分目录</text>
+          </g>
+          <g font-size="12">
+            <rect x="520" y="140" width="440" height="140" rx="10" fill="#230f0f" stroke="#5c2424"></rect>
+            <text x="540" y="166" fill="#ffb3b3">glibc 向后兼容陷阱</text>
+            <text x="540" y="192" fill="#d99">Ubuntu 24.04 编出的 so 需要 GLIBC_2.38 →</text>
+            <text x="540" y="214" fill="#d99">20.04/22.04 直接 dlopen 失败</text>
+            <text x="540" y="240" fill="#9ee6bd">对策：按最老支持的发行版（20.04）编译，一份覆盖全部</text>
+            <text x="540" y="262" fill="#d99">Debian sid 预编译包也不能用（缺 GStreamer 1.28 符号）</text>
+          </g>
+        </svg>
+        <figcaption>图 12 · 私有 runtime = 与目标发行版 ABI 匹配的 libva + 解码驱动，随应用携带并实测后启用。</figcaption>
+      </figure>
+
+
+
+      <h2 id="s13" class="group-c" data-group-label="C · Linux">13. 为什么 Chrome 能硬解，Chromium / Electron 不能</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这一节只回答：同一台机器上 Chrome 能硬解，Electron 为什么仍可能失败？</span></div>
+      <div class="project-evidence"><b>项目实录 / 版本相关：</b>这一节关于 Chrome / Electron 差异的结论依赖具体 Chromium/Electron 构建、feature flag 与 GPU sandbox；把它当作排障方法，而不是永久不变的产品能力表。</div>
+      <p>Chrome、Chromium、Electron 都与浏览器技术有关，却可能是用不同的功能开关编译出来的。像同一款汽车，不同配置单装了不同零件：硬件在机器里，浏览器没带对应解码模块或没开启平台路径，也用不上它。这里比较的是本项目涉及的构建与运行配置；不同系统、版本和发行包的实际能力仍需测试。</p>
+      <figure class="figure">
+        <svg viewBox="0 0 980 360" role="img" aria-label="Chrome 与 Chromium 构建差异">
+          <g>
+            <rect x="20" y="20" width="400" height="320" rx="12" fill="#121923" stroke="#2b3744"></rect>
+            <text x="220" y="50" fill="#ffb020" font-size="15" text-anchor="middle">Chromium / Electron 默认构建</text>
+            <rect x="45" y="70" width="350" height="46" rx="8" fill="#230f0f" stroke="#5c2424"></rect>
+            <text x="220" y="99" fill="#ff9d9d" font-size="12.5" text-anchor="middle"> 无 proprietary_codecs（HEVC 专利受限）</text>
+            <rect x="45" y="126" width="350" height="46" rx="8" fill="#230f0f" stroke="#5c2424"></rect>
+            <text x="220" y="155" fill="#ff9d9d" font-size="12.5" text-anchor="middle">✗ enable_platform_hevc=false</text>
+            <rect x="45" y="182" width="350" height="46" rx="8" fill="#230f0f" stroke="#5c2424"></rect>
+            <text x="220" y="211" fill="#ff9d9d" font-size="12.5" text-anchor="middle">✗ use_vaapi=false（无 VA-API delegate）</text>
+            <rect x="45" y="238" width="350" height="46" rx="8" fill="#230f0f" stroke="#5c2424"></rect>
+            <text x="220" y="267" fill="#ff9d9d" font-size="12.5" text-anchor="middle"> 运行时 feature flags 未开</text>
+            <text x="220" y="316" fill="#ff5f5f" font-size="13" text-anchor="middle">结果：isConfigSupported → unsupported</text>
+          </g>
+          <g>
+            <path d="M440,180 L540,180" stroke="#7f93a8" stroke-width="2" marker-end="url(#ar2)"></path>
+            <text x="490" y="168" fill="#94a3b4" font-size="12" text-anchor="middle">必须自建</text>
+          </g>
+          <g>
+            <rect x="560" y="20" width="400" height="320" rx="12" fill="#121923" stroke="#2f6b4a"></rect>
+            <text x="760" y="50" fill="#37d67a" font-size="15" text-anchor="middle">定制 Electron（本项目）</text>
+            <rect x="585" y="70" width="350" height="46" rx="8" fill="#132a20" stroke="#2f6b4a"></rect>
+            <text x="760" y="99" fill="#9ee6bd" font-size="12.5" text-anchor="middle">✓ proprietary_codecs=true</text>
+            <rect x="585" y="126" width="350" height="46" rx="8" fill="#132a20" stroke="#2f6b4a"></rect>
+            <text x="760" y="155" fill="#9ee6bd" font-size="12.5" text-anchor="middle">✓ ffmpeg_branding="Chrome"</text>
+            <rect x="585" y="182" width="350" height="46" rx="8" fill="#132a20" stroke="#2f6b4a"></rect>
+            <text x="760" y="211" fill="#9ee6bd" font-size="12.5" text-anchor="middle">✓ enable_platform_hevc / hevc_parser+hw_decoder / use_vaapi</text>
+            <rect x="585" y="238" width="350" height="46" rx="8" fill="#132a20" stroke="#2f6b4a"></rect>
+            <text x="760" y="267" fill="#9ee6bd" font-size="12.5" text-anchor="middle">✓ PlatformHEVCDecoderSupport / AcceleratedVideoDecodeLinuxGL / VaapiIgnoreDriverChecks</text>
+            <text x="760" y="316" fill="#37d67a" font-size="13" text-anchor="middle">结果：Chromium 150 真·硬解可用</text>
+          </g>
+        </svg>
+        <figcaption>图 13 · Chrome 与本项目定制 Electron 的构建设置不同；最终是否能硬解仍要在目标机验证。</figcaption>
+      </figure>
+      <div class="note">
+        旧开关 <code>VaapiVideoDecoder</code> / <code>AcceleratedVideoDecoder</code> 在当前 Chromium 150 上<b>不能</b>再打开，否则会阻止 VA-API context 创建。这也是必须精确自建而不是“多开几个 flag”的原因。
+      </div>
+      <div class="project-evidence"><b>当前产品路径：</b>上图说明 Chromium 硬解探索及其构建差异。后续 Linux DirectH265Video 增加了独立 MPV 播放后端，<code>auto</code> 会根据 DRM render node 在独显机器优先选 MPV、在纯 Intel/集成显卡优先选 Chromium VA-API；Chromium 仍用于页面和 WebGL2 3D，浏览器视频后端保留作兼容路径。见 <a href="#s15-mpv">MPV 落地实录</a>。</div>
+
+
+
+      <h2 id="s14" class="group-c" data-group-label="C · Linux">14. 多显卡绑定与 GL 后端成败</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这一节只回答：两块 GPU、GLX/EGL/ANGLE 混在一起时，怎样才算“自洽”？</span></div>
+      <div class="project-evidence"><b>项目实录 / 版本相关：</b>这一节来自本项目多显卡与 GL/ANGLE 实测。变量组合是现场证据，换 GPU、桌面会话或 Chromium 版本后必须重新验证。</div>
+      <div class="plain"><strong>口语版：</strong>电脑里如果有两块显卡，解码可能在 A 卡，显示窗口却在 B 卡，像厨房在一栋楼、取餐窗口在另一栋楼。把解码和显示绑定到同一块卡，可以少一次跨楼搬运，也减少双方不认识对方“货架格式”的机会。这里的 <code>profile</code> 是一组预先搭配好的显卡选择、驱动和绘图设置。</div>
+      <h3>14.1 单一 profile：解码与合成锁在同一块卡</h3>
+      <figure class="figure">
+        <svg viewBox="0 0 980 300" role="img" aria-label="多显卡绑定">
+          <defs>
+            <marker id="ar5" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L8,3 L0,6 z" fill="#7f93a8"></path>
+            </marker>
+          </defs>
+          <rect x="30" y="30" width="250" height="90" rx="10" fill="#1b2531" stroke="#31414f"></rect>
+          <text x="155" y="58" fill="#dbe4ee" font-size="13" text-anchor="middle">枚举 /dev/dri/renderD*</text>
+          <text x="155" y="80" fill="#94a3b4" font-size="11.5" text-anchor="middle">读 PCI vendor (8086/1002/10de)</text>
+          <text x="155" y="100" fill="#94a3b4" font-size="11.5" text-anchor="middle">LICHTBLICK_GPU_BACKEND 可指定</text>
+          <path d="M282,75 L336,75" stroke="#7f93a8" stroke-width="1.6" marker-end="url(#ar5)"></path>
+          <rect x="340" y="20" width="620" height="110" rx="10" fill="#12233a" stroke="#2f5f9e"></rect>
+          <text x="650" y="46" fill="#9fc6ff" font-size="13" text-anchor="middle">同一块物理 GPU 的一组自洽变量</text>
+          <text x="360" y="72" fill="#7fa9d8" font-size="11.5">render-node-override / hardware-video-device-path / LIBVA_DRM_DEVICE</text>
+          <text x="360" y="94" fill="#7fa9d8" font-size="11.5">DRI_PRIME + MESA_VK_DEVICE_SELECT（Intel/AMD）</text>
+          <text x="360" y="116" fill="#7fa9d8" font-size="11.5">__GLX_VENDOR_LIBRARY_NAME + GLVND EGL + Vulkan ICD + LIBVA_DRIVER_NAME/PATH</text>
+          <!-- good vs bad -->
+          <rect x="30" y="170" width="440" height="100" rx="10" fill="#132a20" stroke="#2f6b4a"></rect>
+          <text x="250" y="198" fill="#9ee6bd" font-size="12.5" text-anchor="middle">✓ 解码与合并在同一卡 → 零拷贝 DMABUF</text>
+          <text x="250" y="224" fill="#7fc4a0" font-size="11.5" text-anchor="middle">帧直接进画面，稳定</text>
+          <rect x="510" y="170" width="440" height="100" rx="10" fill="#230f0f" stroke="#5c2424"></rect>
+          <text x="730" y="198" fill="#ff9d9d" font-size="12.5" text-anchor="middle">✗ 解码在 A 卡、合成在 B 卡 → 跨卡 DMA-BUF</text>
+          <text x="730" y="224" fill="#d99" font-size="11.5" text-anchor="middle">黑屏 / 撕裂 / 拷贝开销，甚至驱动异常</text>
+        </svg>
+        <figcaption>图 14 · 早期 Chromium VA-API 实验需要让解码与合成配置自洽；后来的 MPV 路径把浏览器 3D 渲染和视频解码分开选择。</figcaption>
+      </figure>
+
+      <h3>14.2 GL 后端选择：三败一成</h3>
+      <table>
+        <thead><tr><th>组合</th><th>结果</th><th>现场日志指纹</th></tr></thead>
+        <tbody>
+          <tr><td>X11 + <code>--use-gl=angle --use-angle=gl</code></td><td><span class="tag ok">采用</span></td><td>唯一能建立 EGL surface 的稳定路径</td></tr>
+          <tr><td>ANGLE <code>gl-egl</code></td><td><span class="tag bad">失败</span></td><td><code>No suitable EGL configs found</code> / <code>eglCreateWindowSurface EGL_BAD_MATCH</code></td></tr>
+          <tr><td>ANGLE + Vulkan</td><td><span class="tag bad">失败</span></td><td><code>Initialization of all (0) EGL display types failed</code></td></tr>
+          <tr><td>NVIDIA + <code>__NV_PRIME_RENDER_OFFLOAD=1</code></td><td><span class="tag bad">失败</span></td><td><code>ANGLE Display::initialize error 12289: Invalid visual ID requested</code>（移除后恢复）</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><strong>教训：</strong>多显卡不是“设置越多越好”。在已用 GLX/EGL vendor 强制 NVIDIA 后，再加 PRIME offload 会打挂 ANGLE——要的是<b>恰好自洽</b>的一组值。</div>
+      <div class="project-evidence"><b>后续实现：</b>上表记录的是 Chromium VA-API 调试组合，不是 MPV 分支的全部 GPU 策略。原生 MPV 不继承浏览器的 PRIME/Vulkan 设备绑定；浏览器继续选自己的 ANGLE/WebGL2 设备。见 <a href="#s15-mpv">15.2 的双显卡处理</a>。</div>
+
+
+
+      <div class="quick-diagnose" aria-label="三步故障定位">
+        <div class="diag"><b>① 连完整 AU 都没有</b><p>先查 RTP/FU 重组、时间戳、参数集、seek 起点。此时换驱动通常没有意义。</p></div>
+        <div class="diag"><b>② 解码器没有产出帧</b><p>再查 codec support、VA-API/NVDEC 初始化、profile/level、驱动 ABI 与真正的硬解调用。</p></div>
+        <div class="diag"><b>③ 有帧但屏幕黑</b><p>重点转向 surface、DMA-BUF/modifier、ANGLE/GL、跨 GPU 导入与合成器，不要再只查码流。</p></div>
+      </div>
+      <h2 id="s15" class="group-d" data-group-label="D · 落地 / 排障">15. NVIDIA 失败时间线（实录）</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这一节按失败阶段读日志：驱动没加载、解码没出帧、surface 交接失败、还是 GPU hang？</span></div>
+      <div class="project-evidence"><b>项目实录 / 版本相关：</b>下面是 Lichtblick / Dviz 在特定 NVIDIA、驱动、Chromium/Electron 组合上的失败记录。它的价值是展示“怎样逐层排除”，不是宣称所有 NVIDIA/Linux 都会复现同样结果。</div>
+      <div class="trouble-track" aria-label="NVIDIA Chromium VA-API 路径排障状态轨道">
+        <div class="trouble-track-head"><b>NVIDIA → Chromium VA-API 路径 · 项目实录状态轨道</b><span>这是失败路径的证据归纳，不代表 MPV 分支当前状态。</span></div>
+        <div class="trouble-rail">
+          <a class="trouble-node ok" href="#s15-step-init"><span class="state">✓</span><b>输入</b><small>AU / 参数集可送入</small></a>
+          <a class="trouble-node ok" href="#s15-step-init"><span class="state">✓</span><b>初始化</b><small>shim / VA-API 可建立</small></a>
+          <a class="trouble-node warn" href="#s15-step-black"><span class="state">△</span><b>解码输出</b><small>拿到 frame / surface</small></a>
+          <a class="trouble-node bad" href="#s15-step-black"><span class="state">✕</span><b>像素</b><small>读回全 0 / 纯黑</small></a>
+          <a class="trouble-node bad" href="#s15-step-fd"><span class="state">✕</span><b>Surface 交接</b><small>FD / modifier 风险</small></a>
+          <a class="trouble-node bad" href="#s15-step-black"><span class="state">✕</span><b>显示</b><small>Chromium 合成失败</small></a>
+          <a class="trouble-node bad" href="#s15-step-hang"><span class="state">✕</span><b>稳定性</b><small>direct 曾触发 GPU hang</small></a>
+        </div>
+      </div>
+      <div class="plain"><strong>先看最终定位，再看时间线证据：</strong>本项目已经跨过“驱动找不到”和“硬解能力未启用”这两关；后续问题主要集中在 <b>NVIDIA 解码 surface → Chromium/ANGLE 合成链</b>。其中 direct backend 还出现过 GPU hang，因此不能因为 <code>va_openDriver() returns 0</code> 或 <code>video_decode=enabled</code> 就判断整条路径可用于生产。</div>
+      <div class="plain"><strong>怎么读下面的日志：</strong>这段记录按“找到驱动 → 初始化 → 解出画面 → 交给浏览器显示”的顺序推进。<code>vaInitialize failed</code> 像翻译员没到岗；<code>FD ownership violation</code> 像两个环节对同一张取件凭证的归属有冲突；“帧全黑”说明包和尺寸可能正确，但画面交接没成功；GPU hang 则是显卡自身卡死。每一步的成功只证明这一关通过。</div>
+      <div class="tl">
+        <div class="step badstep" id="s15-step-driver">
+          <h4>① 没有 shim → 弹窗提示硬解不可用</h4>
+          <pre>libva info: Trying to open /usr/lib/x86_64-linux-gnu/dri/nvidia_drv_video.so
+libva info: va_openDriver() returns -1
+vaInitialize failed with error code -1 (unknown libva error)</pre>
+        </div>
+        <div class="step badstep" id="s15-step-package">
+          <h4>② 发行版预编译包不可用（Ubuntu 0.0.8 / Debian sid 0.0.18）</h4>
+          <pre>// direct 后端不支持 open kernel module
+init_nvdriver nv_alloc_object NV01_ROOT_CLIENT failed
+// Debian sid 0.0.18 缺符号
+libgstcodecparsers-1.0.so.0: undefined symbol: gst_util_floor_log2</pre>
+        </div>
+        <div class="step okstep" id="s15-step-init">
+          <h4>③ 自建私有 shim（去 GStreamer）→ Chromium 成功加载</h4>
+          <p>Ubuntu 20.04 构建机编译 v0.0.18，仅依赖 <code>libEGL.so.1/libc/libm</code>；vainfo 通过；GPU 进程 <code>va_openDriver() returns 0</code>、<code>Selecting Direct backend</code>。</p>
+        </div>
+        <div class="step badstep" id="s15-step-angle">
+          <h4>④ ANGLE 崩溃 → 根因 PRIME offload</h4>
+          <pre>ANGLE Display::initialize error 12289: Invalid visual ID requested
+eglInitialize OpenGL failed with error EGL_NOT_INITIALIZED</pre>
+          <p>移除 <code>__NV_PRIME_RENDER_OFFLOAD=1</code> 后 GL 恢复：<code>opengl=enabled_on</code>、<code>video_decode=enabled</code>、<code>ANGLE (NVIDIA Quadro T2000, OpenGL 4.5)</code>。</p>
+        </div>
+        <div class="step warnstep" id="s15-step-fd">
+          <h4>⑤ FD 所有权崩溃 → 补丁 0013</h4>
+          <pre>Crashing due to FD ownership violation:
+  #2 ... close
+  #3 ... nvCreateSurfaces2
+GPU process exited unexpectedly: exit_code=133</pre>
+          <p>shim 关闭了 Chromium 仍持有的 fd，而 Chromium 在 Linux 非 component 构建里无条件自检。修复：补丁 0013 + 环境变量（<b>命令开关不会传到所有子进程，必须用环境变量</b>）。</p>
+        </div>
+        <div class="step badstep" id="s15-step-black">
+          <h4>⑥ 帧全黑（未解决）</h4>
+          <pre>video 3840×2160 / readyState 4 / track live
+drawImage → getImageData: min=0 max=0 mean=0   // 纯黑
+video.currentTime 卡住不前进</pre>
+          <p>第 ③ 步导出的 NVIDIA 私有 modifier 未被正确映射/采样；现有 libyuv/VAImage 补丁按 Intel 调校。</p>
+        </div>
+        <div class="step badstep" id="s15-step-hang">
+          <h4>⑦ GPU 挂死（不可接受）</h4>
+          <pre>NVRM: krcWatchdog_IMPL: RC watchdog: GPU is probably locked!
+NVRM: nvAssertFailedNoLog: Assertion failed: GPPut &lt; WATCHDOG_GPFIFO_ENTRIES
+NVRM: GPU0 rpcRmApiAlloc_GSP: GspRmAlloc failed ... status=0x62</pre>
+          <p>之后 <code>nvidia-smi</code> → <code>No devices were found</code>，需重启。direct 后端直连厂商不稳定内核 API，属高危路径。</p>
+        </div>
+      </div>
+
+      <h3>15.1 失败根因归类</h3>
+      <table>
+        <thead><tr><th>层次</th><th>问题</th><th>可修性</th></tr></thead>
+        <tbody>
+          <tr><td>软件分发</td><td>shim 版本旧 / 缺符号</td><td><span class="tag ok">可修</span>：私有预编译 + 校验 + 最老 glibc 基线</td></tr>
+          <tr><td>显卡选择</td><td>PRIME offload 打挂 ANGLE</td><td><span class="tag ok">可修</span>：移除冗余变量</td></tr>
+          <tr><td>浏览器自检</td><td>Chromium FD ownership 自检</td><td><span class="tag ok">可修</span>：Chromium 补丁 + 环境变量</td></tr>
+          <tr><td>格式 / 映射</td><td>NVIDIA 私有 modifier 帧为黑</td><td><span class="tag warn">难</span>：需为 NVIDIA 走 CPU(libyuv) 转换并实测</td></tr>
+          <tr><td>内核稳定性</td><td>direct 后端写坏 GPU GPFIFO</td><td><span class="tag bad">不可接受</span>：应改用 NVDEC 直连（mpv/FFmpeg）</td></tr>
+        </tbody>
+      </table>
+
+
+
+      <h3 id="s15-mpv">15.2 MPV 分支：从“建议直连 NVDEC”到可用的桌面播放链</h3>
+      <div class="project-evidence"><b>项目实录 / 当前实现：</b>以下描述对应 Dviz 的 Linux 原生 H.265 视频 surface。它解决的是 DirectH265Video 的播放链，不能推导出所有 Image/3D 纹理都改走 MPV，也不能推导出 MPV 在所有机器上都比浏览器省资源。</div>
+      <div class="plain"><strong>口语版：</strong>浏览器继续画界面和 3D，面板继续从 MCAP/消息流取压缩视频；只把完整的 H.265 帧交给独立 MPV 进程解码和显示。这样 NVIDIA 不必经过 Chromium 的 VA-API shim，视频显示也不再依赖 Chromium 把解码 surface 导入自己的合成器。</div>
+      <h4>为什么把 Linux 桌面视频的优先路径改为 MPV</h4>
+      <p>最初希望沿用 WebCodecs/MSE：数据、视频和 3D 都留在 Chromium，面板内嵌也最自然。为此项目尝试了带 HEVC/VA-API 能力的定制 Electron、私有 libva/驱动、GPU 节点选择和 ANGLE 参数。它们解决了“能否找到解码器、能否建立解码上下文”的问题，却没有自动解决“解出的帧能否稳定显示”。NVIDIA 路径曾依次出现 <code>vaInitialize</code> 失败、FD 所有权冲突、解码帧全黑，以及 direct 后端导致的 GPU hang；这些现象和证据见上方时间线。</p>
+      <p>继续把 NVIDIA 视频接在 Chromium VA-API shim 上，就要同时维护厂商驱动、shim、Electron 构建、GPU 进程与 surface 导入/合成的兼容性。对多路 4K 视频加 3D 的场景，浏览器还要承担视频帧转换与合成；这是一项待测的负载风险，不能仅凭架构推断一定更慢。MPV 已有 VA-API/NVDEC 解码与视频输出链，独立进程直接呈现视频，让 Chromium 专注界面和 WebGL2，也避开了当时尚未解决的 NVIDIA → Chromium 视频 surface 交接问题。</p>
+      <p><strong>实际决策是按 GPU 调整优先级，而不是移除浏览器解码。</strong>Linux X11 或有 XWayland 的 Wayland 会话由 capability IPC 扫描可访问 DRM render node：NVIDIA 或非 <code>boot_vga</code> 的 AMD 独显在 <code>auto</code> 下优先 MPV，纯 Intel/集成显卡优先 Chromium VA-API；Web 端、纯 Wayland、macOS、Windows 仍使用浏览器路径，桌面用户也能手动选择 <code>native</code> 或 <code>browser</code>。MPV 仍有回拷、独立窗口层级、X11 嵌入与 runtime 分发成本，所以是否更省 CPU/GPU 必须按目标机实测。</p>
+      <div class="lane-grid">
+        <div class="lane"><h4>数据与控制仍在面板</h4><p class="path">MCAP / topic → DirectH265Video → Annex-B AU → MessagePort → preload / IPC → MPV stdin</p><p>面板保留 topic 选择、seek、暂停、关键帧等待和位置占位；主进程按窗口归属管理 session。丢掉参考链后等待带 VPS/SPS/PPS 的随机访问帧再恢复。</p></div>
+        <div class="lane"><h4>解码与显示交给原生进程</h4><p class="path">MPV → VA-API / NVDEC → gpu-next（旧版回退 gpu）→ X11 子窗口</p><p>主进程创建透明原生窗口，把 X11 Window ID 传给 <code>mpv --wid</code>。auto 在 NVIDIA/非 <code>boot_vga</code> AMD 独显上优先 MPV；MPV 自行选择 <code>vaapi-copy</code> 或 <code>nvdec-copy</code>，不继承 Chromium 的 GPU 绑定。</p></div>
+        <div class="lane"><h4>Chromium 保留自己的职责</h4><p class="path">Electron → ANGLE / WebGL2 → 页面与 3D</p><p>浏览器 GPU 选择按可访问的 render node、厂商和启动覆盖决定；MPV 启动时清掉浏览器专用的 PRIME/Vulkan 设备变量，自行选择解码与显示设备。</p></div>
+      </div>
+      <table class="symptom-table">
+        <thead><tr><th>桌面环境</th><th>分支的选择</th><th>仍需验证</th></tr></thead>
+        <tbody>
+          <tr><td>X11 + Intel-only / 集成显卡</td><td><code>auto</code> 优先 Chromium VA-API；可显式选择 MPV</td><td>VA-API render node、真实画面和多路负载。</td></tr>
+          <tr><td>X11 + AMD 独显</td><td><code>auto</code> 优先原生 MPV，通常为 <code>vaapi-copy</code></td><td>PCI <code>boot_vga</code> 判断、目标驱动 HEVC profile 和真实画面。</td></tr>
+          <tr><td>X11 + NVIDIA，含 Intel+NVIDIA</td><td>检测到 NVIDIA 专有驱动时默认 <code>nvdec-copy</code>；浏览器和 MPV 分别选 GPU。</td><td>显示设备与解码设备组合、WebGL2、连续播放。</td></tr>
+          <tr><td>Wayland 会话 + XWayland</td><td>启动阶段将 Electron 切到 X11 窗口，再使用同一套 <code>--wid</code> 嵌入。</td><td>目标桌面的 XWayland socket、窗口层级和外接屏行为。</td></tr>
+          <tr><td>纯 Wayland、Web、macOS、Windows</td><td>此 MPV surface 路径不可用，使用浏览器播放后端。</td><td>各平台自身的 WebCodecs/MSE 能力。</td></tr>
+        </tbody>
+      </table>
+      <h4>落地时遇到的问题，分别怎样处理</h4>
+      <table class="symptom-table">
+        <thead><tr><th>现场问题</th><th>根因或定位</th><th>分支里的处理</th></tr></thead>
+        <tbody>
+          <tr><td>日志显示硬解，视频仍黑屏</td><td>Intel VA-API 输出的多平面 DMA-BUF modifier 无法被当前 Vulkan 显示链导入；混合 GPU 的 CUDA/Vulkan 零拷贝也可能跨卡失败。</td><td>默认使用 <code>vaapi-copy</code> / <code>nvdec-copy</code>：视频单元仍硬解，但解码帧回拷后再上传给 MPV 显示。纯 NVIDIA 可显式试 <code>nvdec</code>，需实测。</td></tr>
+          <tr><td>双显卡机器上 3D 或视频选错卡</td><td>把浏览器的 VA-API/render node 选择强加给 MPV，或强制所有机器使用 Intel，会让 ANGLE、NVDEC 与显示设备冲突。</td><td>浏览器按 DRM 节点和 <code>boot_vga</code> 选择；仅选到 Intel/AMD 时绑定 Chromium VA-API，NVIDIA 保留 ANGLE GL。MPV 不继承浏览器的 GPU 绑定，使用自己的硬解后端。</td></tr>
+          <tr><td>Wayland 下 <code>--wid</code> 无法嵌入</td><td><code>--wid</code> 接收 X11 Window ID，原生 Wayland 窗口没有这个 ID。</td><td>启动时若 Wayland 会话有可用 XWayland，自动让 Electron 使用 X11 窗口，再复用原方案；纯 Wayland 回到浏览器路径。<code>LICHTBLICK_FORCE_XWAYLAND=0</code> 可关闭自动切换。</td></tr>
+          <tr><td>窗口移动、缩放或弹层后视频错位/遮挡</td><td>MPV 画在独立 OS 窗口上，DOM 的位置和 z-index 不会自动控制它。</td><td>renderer 上报占位 rect，主进程按内容区换算位置；父窗口移动时只更新坐标。最小化、面板不可见或菜单/对话框遮到视频时暂时隐藏 surface。</td></tr>
+          <tr><td>高码率时画面不出现或切换后卡住</td><td>转手的 MessagePort 对 access unit 使用 transferable 时消息未送达；把 Node <code>stdin.write()</code> 的 16 KB highWaterMark 返回值误判成解码拥塞，会不断丢关键帧。</td><td>跨桥消息使用结构化克隆；不以 <code>write()</code> 布尔值判断 MPV 解码进度；seek/重置后重新等待完整关键帧。</td></tr>
+          <tr><td>退出时残留窗口或 <code>BadWindow</code></td><td>先销毁 X11 surface，MPV 仍可能访问它。</td><td>关闭端口和 stdin，发送 <code>SIGTERM</code>，等待进程退出后再销毁 surface；1 秒未退才发 <code>SIGKILL</code>。退出码 0 不显示为错误。</td></tr>
+          <tr><td>开发机可播，目标机安装后 MPV 启动失败</td><td>构建机二进制依赖目标机没有的 glibc/库，或目标机只有 <code>libmpv</code> 没有可执行程序。</td><td>Deb 安装时按目标 Ubuntu 版本下载并校验带 manifest/SHA256SUMS 的 runtime；下载失败时使用系统 <code>mpv</code>，旧版无 <code>gpu-next</code> 时回退 <code>gpu</code>。</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><strong>怎么确认真的解决：</strong>面板能持续显示非黑画面，MPV 日志出现 <code>Using hardware decoding (vaapi-copy)</code> 或 <code>(nvdec-copy)</code>，同时 3D 的 WebGL2 可创建。<code>*-copy</code> 表示硬解后有回拷，不能当成零拷贝；仅看到 <code>video_decode=enabled</code> 或 MPV 进程存在都不够。</div>
+      <p>面板提供 <code>auto</code>、<code>native</code>、<code>browser</code> 三种后端选择：<code>auto</code> 按独显/集成显卡选择 MPV 或 Chromium VA-API 并保留浏览器回退；<code>native</code> 用于明确观察原生错误；<code>browser</code> 用于兼容和性能对照。比较性能时用同一版本 Dviz、同一 MCAP、同一窗口尺寸与播放倍速，分别记录 1 路和多路视频加 3D 时的 CPU/GPU、内存、首帧时间、丢帧和稳定性。</p>
+      <h4>15.2.1 `sk` 现场资源对比</h4>
+      <p>在 Intel-only 的 <code>sk</code> 上，单路 H.265、同一窗口/布局/倍速，各采样 10 秒：</p>
+      <table class="symptom-table">
+        <thead><tr><th>路径</th><th>renderer CPU</th><th>GPU process CPU</th><th>播放进程 CPU</th><th>进程 CPU 合计</th><th>进程 RSS 合计</th></tr></thead>
+        <tbody>
+          <tr><td>native MPV（<code>vaapi-copy</code>）</td><td>68.6%</td><td>18.4%</td><td>23.0%</td><td>112.6%</td><td>约 1.83 GiB</td></tr>
+          <tr><td>Chromium VA-API</td><td>60.1%</td><td>19.3%</td><td>—</td><td>80.8%</td><td>约 1.70 GiB</td></tr>
+        </tbody>
+      </table>
+      <div class="plain"><strong>如何解读：</strong>该样本中 Chromium VA-API 的进程 CPU 约低 28%，所以纯 Intel/集成显卡不应默认强制 MPV。它不是所有 GPU、分辨率和布局的理论排名；<code>vaapi-copy</code>/<code>nvdec-copy</code> 的帧回拷、3D 面板和驱动版本都需要重新测量。</div>
+
+
+      <section class="public-matrix" id="s15-public" aria-labelledby="s15-public-title">
+        <div class="public-matrix-head">
+          <div>
+            <div class="concept-key"><span class="evidence-chip ev-case">公开案例</span><span class="evidence-chip ev-standard">官方 / 项目文档交叉验证</span><span class="evidence-chip ev-watch">不是 Dviz benchmark</span></div>
+            <h3 id="s15-public-title">15.3 公开资料验证矩阵：硬件能解，不代表整条链都能显示</h3>
+            <p>这一节不比较 Intel / AMD / NVIDIA 谁“更快”，也不填无法横向比较的 CPU/GPU 百分比。它只回答两件事：公开资料能否证明该硬件路径确实具备 HEVC 硬解能力；以及公开案例里，decoder 已经工作之后是否仍可能在 runtime、纹理、显示同步或合成阶段失败。</p>
+          </div>
+        </div>
+        <table class="matrix-table">
+          <thead><tr><th>公开环境</th><th>已确认路径</th><th>公开资料能证明什么</th><th>同时暴露出的边界 / 故障</th><th>证据类型</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><b>Intel UHD 630</b><br><span class="small">Coffee Lake / iHD / VA-API</span></td>
+              <td><code>vaapi</code> / <code>vaapi-copy</code></td>
+              <td>Intel 的 VA 驱动资料把 Coffee Lake 列为支持平台，并记录 HEVC 与 HEVC 10-bit 解码能力；2026 年一个 UHD 630 案例中，宿主机 <code>vainfo</code> 有 HEVC Main/Main10 VLD，直接 FFmpeg VA-API 对同一 4K HEVC 文件可输出 3840×2160 VAAPI frame。</td>
+              <td>同一机器进入 Flatpak/Jellyfin Desktop 后，mpv 的 <code>hevc-vaapi-copy</code> 仍可能“Could not create device”并回退软件解码。说明硬件与 host VA-API 正常，不保证应用 sandbox/runtime 的 hwdec device 能创建。</td>
+              <td><span class="evidence-chip ev-standard">平台能力</span> <span class="evidence-chip ev-case">应用案例</span></td>
+            </tr>
+            <tr>
+              <td><b>AMD Ryzen 7 5700G</b><br><span class="small">Vega / Mesa 24.0.5</span></td>
+              <td><code>vaapi</code> → <code>vaapi[p010]</code></td>
+              <td>mpv 公开日志在 3840×2160 59.94 fps HEVC 上明确出现 <code>Using hardware decoding (vaapi)</code> 与 <code>VO: [gpu-next] ... vaapi[p010]</code>，可作为“10-bit HEVC 已进入硬解输出”的直接证据。</td>
+              <td>同一案例在 4K HDR + 高质量 GPU profile 下仍大量掉帧，使用更轻的 profile 后改善。瓶颈可能已经转移到 tone mapping、scaling、shader 或显示同步，而不是 decoder 本身。</td>
+              <td><span class="evidence-chip ev-case">mpv issue</span></td>
+            </tr>
+            <tr>
+              <td><b>AMD RX 6700 XT</b><br><span class="small">RadeonSI / Mesa</span></td>
+              <td><code>vaapi</code></td>
+              <td>公开案例的 <code>vainfo</code> 明确枚举 <code>VAProfileHEVCMain</code> 和 <code>VAProfileHEVCMain10</code> 的 <code>VAEntrypointVLD</code>；Jellyfin 当前 Linux AMD 文档也把 VA-API + Mesa RadeonSI 作为首选路径。</td>
+              <td>旧 Mesa/mpv 组合曾在 HEVC 10-bit + VA-API 下出现画面 artifact；另有 4K + Vulkan 组合出现格式/尺寸相关紫屏案例。再次说明“VLD 可见”不是最终显示验收。</td>
+              <td><span class="evidence-chip ev-platform">RadeonSI</span> <span class="evidence-chip ev-case">历史案例</span></td>
+            </tr>
+            <tr>
+              <td><b>NVIDIA RTX 3090</b><br><span class="small">driver 555 / Wayland / Vulkan</span></td>
+              <td><code>nvdec-copy</code></td>
+              <td>NVIDIA 官方 SDK 明确支持 Linux HEVC NVDEC；mpv 当前手册也把 <code>nvdec</code>/<code>nvdec-copy</code> 作为 NVIDIA 推荐硬解路径。公开 RTX 3090 日志中，4K HEVC 明确进入 <code>Using hardware decoding (nvdec-copy)</code>。</td>
+              <td>案例本身仍出现大量 delayed / mistimed / dropped frames，问题集中在 Wayland/Vulkan 输出同步与显示节奏，而不是“有没有 NVDEC”。</td>
+              <td><span class="evidence-chip ev-standard">官方</span> <span class="evidence-chip ev-case">mpv issue</span></td>
+            </tr>
+            <tr>
+              <td><b>NVIDIA RTX 4070 SUPER</b><br><span class="small">Linux 2026 / 10-bit HEVC HDR</span></td>
+              <td>standalone mpv：正常<br>libmpv Render API：异常</td>
+              <td>2026 年公开最小复现里，同一个 4K/1080p 10-bit HEVC HDR 文件在 standalone mpv 的 <code>--vo=gpu</code> 与 <code>--vo=gpu-next</code> + 硬解下正常；说明 decoder + mpv 自己的视频输出链可以工作。</td>
+              <td>进入 Qt 提供的 OpenGL context、通过 libmpv Render API 合成字幕时，硬解视频 plane 会 artifact / black，而字幕仍能画。这个案例与本文的核心模型高度一致：失败点可以发生在“已解码图像 → 宿主渲染/合成”阶段。</td>
+              <td><span class="evidence-chip ev-case">2026 最小复现</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="matrix-note"><b>如何使用这张表：</b>它不能证明某个型号在 Dviz 中一定稳定，也不能拿来比较三家 GPU 的性能。它能支持的是更窄的结论：Intel / AMD / NVIDIA 都有成熟的 Linux HEVC 硬解路径；与此同时，公开案例反复证明 runtime、sandbox、GPU surface、渲染 API 和显示同步仍能让“已经硬解”的视频黑屏、花屏、掉帧或回退。因此生产验收仍然要继续检查真实非黑像素、显示链、多 GPU 归属和长时间稳定性。</div>
+        <div class="source-links" aria-label="公开验证来源">
+          <a href="https://github.com/intel/media-driver/blob/master/docs/media_features.md" target="_blank" rel="noreferrer">Intel media-driver feature matrix</a>
+          <a href="https://github.com/andrewrabert/jellium-desktop/issues/636" target="_blank" rel="noreferrer">UHD 630 / VA-API app regression</a>
+          <a href="https://jellyfin.org/docs/general/post-install/transcoding/hardware-acceleration/amd/" target="_blank" rel="noreferrer">Jellyfin AMD / VA-API</a>
+          <a href="https://github.com/mpv-player/mpv/issues/13946" target="_blank" rel="noreferrer">Ryzen 5700G / 4K HDR</a>
+          <a href="https://github.com/mpv-player/mpv/issues/10681" target="_blank" rel="noreferrer">RX 6700 XT / HEVC artifact</a>
+          <a href="https://developer.nvidia.com/video-codec-sdk" target="_blank" rel="noreferrer">NVIDIA Video Codec SDK</a>
+          <a href="https://mpv.io/manual/stable/" target="_blank" rel="noreferrer">mpv hwdec manual</a>
+          <a href="https://github.com/mpv-player/mpv/issues/14434" target="_blank" rel="noreferrer">RTX 3090 / Wayland Vulkan</a>
+          <a href="https://github.com/mpv-player/mpv/issues/18259" target="_blank" rel="noreferrer">RTX 4070 SUPER / libmpv black plane</a>
+          <a href="https://github.com/elFarto/nvidia-vaapi-driver/blob/master/README.md" target="_blank" rel="noreferrer">nvidia-vaapi-driver README</a>
+        </div>
+      </section>
+
+      <h2 id="s16" class="group-d" data-group-label="D · 落地 / 排障">16. 决策树与建议</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这一节把全文压回工程动作：针对目标平台，应该优先走哪条验证路径？</span></div>
+      <p>把前面的故障串起来，选解码方案就像选路线：先看目标机器提供哪条路，再验证整段视频能否从解码一路走到真实画面。图中的绿色、黄色和红色是<strong>本项目现场经验</strong>，不是对所有电脑和驱动版本的保证。</p>
+      <h3>16.1 先按“现象 → 层次 → 验证”定位</h3>
+      <table class="symptom-table">
+        <thead><tr><th>你看到的现象</th><th>优先怀疑哪一层</th><th>第一步怎么验证</th></tr></thead>
+        <tbody>
+          <tr><td>decoder 一直没有 output</td><td>码流 / 解码输入</td><td>确认 AU 是否完整，VPS/SPS/PPS 是否可用，profile/level 是否被真实 decoder 接受；不要先查显示链。</td></tr>
+          <tr><td>能拿到 VideoFrame / surface，但读回全 0 或纯黑</td><td>surface 内容 / 映射</td><td>用已知测试视频抽样像素；检查 format、modifier、导入与颜色/采样路径。</td></tr>
+          <tr><td>Chrome 正常，Electron 黑屏或回退软解</td><td>runtime / Chromium 构建 / flags</td><td>对比两边 Chromium 版本、GPU feature status、启动参数、环境变量和 GPU 进程日志。</td></tr>
+          <tr><td>CPU 很高但画面正常</td><td>硬解没有真正生效或发生 CPU fallback</td><td>看 decoder backend / GPU video engine，而不是只看“支持 HEVC”或配置成功。</td></tr>
+          <tr><td>实时流播几秒后花屏、冻结，要等下一次关键帧恢复</td><td>RTP/FU / 参考链</td><td>查 sequence gap、FU 缺片、AU 丢弃策略，以及是否请求/等待新的 IDR/CRA。</td></tr>
+          <tr><td>解码日志正常，但窗口始终黑屏</td><td>显示 / DMA-BUF / ANGLE / 跨 GPU</td><td>先验证 LEVEL 4 像素是否有效，再检查 surface 导入、modifier 和解码/渲染 GPU 是否一致。</td></tr>
+          <tr><td>MPV 有进程却没有原生画面</td><td>窗口嵌入 / 数据桥 / 关键帧</td><td>确认是 X11 或 XWayland，检查 session 的首个 AU 是否写入 stdin、是否在等待带参数集的关键帧；不要把 <code>stdin.write() === false</code> 当成解码失败。</td></tr>
+          <tr><td>视频能播但主窗口移动后画面留在原处</td><td>独立原生窗口布局</td><td>检查父窗口 move 事件和内容区相对偏移；只更新 surface 坐标，避免移动时重建视频输出。</td></tr>
+          <tr><td>出现 NVIDIA Xid、GPU hang，随后 nvidia-smi 异常</td><td>驱动 / 内核稳定性</td><td>停止把它当普通“黑屏”继续试参数；保存内核日志，回退高风险路径并重启恢复 GPU。</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><strong>排障顺序：</strong>先证明数据完整，再证明 decoder 真正出帧，再证明像素有效，最后才查显示。不要用后一级的“绿色状态”反推前一级，也不要用 <code>vainfo</code> 或 <code>isConfigSupported()</code> 代替真帧验收。</div>
+      <figure class="figure">
+        <svg viewBox="0 0 980 360" role="img" aria-label="决策树">
+          <defs>
+            <marker id="ar6" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L8,3 L0,6 z" fill="#7f93a8"></path>
+            </marker>
+          </defs>
+          <g font-size="12.5">
+            <rect x="380" y="14" width="220" height="44" rx="9" fill="#1b2531" stroke="#31414f"></rect>
+            <text x="490" y="42" fill="#dbe4ee" text-anchor="middle">需要 H.265 硬解？</text>
+
+            <rect x="60" y="90" width="240" height="52" rx="9" fill="#12233a" stroke="#2f5f9e"></rect>
+            <text x="180" y="112" fill="#9fc6ff" text-anchor="middle">Windows / macOS / Android</text>
+            <text x="180" y="132" fill="#7fa9d8" text-anchor="middle">用平台统一媒体栈即可</text>
+
+            <rect x="360" y="90" width="200" height="52" rx="9" fill="#1b2531" stroke="#31414f"></rect>
+            <text x="460" y="112" fill="#dbe4ee" text-anchor="middle">Linux · Intel</text>
+            <text x="460" y="132" fill="#37d67a" text-anchor="middle">MPV VA-API；保留浏览器路径</text>
+
+            <rect x="600" y="90" width="200" height="52" rx="9" fill="#1b2531" stroke="#31414f"></rect>
+            <text x="700" y="112" fill="#dbe4ee" text-anchor="middle">Linux · AMD</text>
+            <text x="700" y="132" fill="#ffb020" text-anchor="middle">MPV VA-API；验证驱动</text>
+
+            <rect x="820" y="90" width="150" height="52" rx="9" fill="#3a1622" stroke="#9e2f4d"></rect>
+            <text x="895" y="112" fill="#ff9db4" text-anchor="middle">Linux · NVIDIA</text>
+            <text x="895" y="132" fill="#d87f96" text-anchor="middle">见下方分支</text>
+
+            <rect x="640" y="190" width="300" height="60" rx="9" fill="#132a20" stroke="#2f6b4a"></rect>
+            <text x="790" y="214" fill="#9ee6bd" text-anchor="middle">推荐：NVDEC 直连（mpv / FFmpeg）</text>
+            <text x="790" y="236" fill="#7fc4a0" text-anchor="middle">绕开 Chromium VA-API shim 与视频合成</text>
+
+            <rect x="640" y="270" width="300" height="76" rx="9" fill="#230f0f" stroke="#5c2424"></rect>
+            <text x="790" y="294" fill="#ffb3b3" text-anchor="middle">非要 Chromium VA-API：私有 shim(direct) + 关 FD 自检</text>
+            <text x="790" y="316" fill="#ff9d9d" text-anchor="middle">风险：帧黑、4K 可能挂 GPU，不建议默认发布</text>
+            <text x="790" y="338" fill="#ff9d9d" text-anchor="middle">且必须显式 opt-in + 明确警告</text>
+          </g>
+          <g stroke="#7f93a8" stroke-width="1.5" marker-end="url(#ar6)" fill="none">
+            <path d="M490,60 L490,72 L180,72 L180,86"></path>
+            <path d="M490,60 L460,86"></path>
+            <path d="M490,60 L490,72 L700,72 L700,86"></path>
+            <path d="M490,60 L490,72 L895,72 L895,86"></path>
+            <path d="M895,144 L895,170 L790,170 L790,186"></path>
+            <path d="M895,144 L895,250 L790,250 L790,266"></path>
+          </g>
+        </svg>
+        <figcaption>图 15 · NVIDIA 的 Dviz 桌面视频优先验证 MPV/NVDEC；是否稳定和更省资源仍要在目标显卡、显示模式及多路负载下实测。</figcaption>
+      </figure>
+
+      <h3>16.2 工程实践建议</h3>
+      <ul>
+        <li><b>能力探测当硬门槛</b>：不以“文件存在 / GPU 报 enabled”判定成功；要跑 <code>vainfo</code> 出 HEVC VLD，并在应用内确认真·非黑帧。</li>
+        <li><b>危险后端默认关闭</b>：NVIDIA direct 后端 opt-in，文档写明“可能挂 GPU、需重启”。</li>
+        <li><b>跨进程配置用环境变量</b>：Chromium 只把白名单开关传给子进程。</li>
+        <li><b>基线构建</b>：跨发行版二进制按最老 glibc 编译，携带 manifest + SHA256SUMS。</li>
+        <li><b>自洽 > 冗余</b>：多显卡环境设置要刚好自洽，多设反而触发浏览器/驱动 bug。</li>
+        <li><b>分开验证视频和 3D</b>：MPV 硬解日志、连续非黑画面、Chromium WebGL2 与窗口移动/退出清理都应分别通过。</li>
+      </ul>
+
+
+
+
+      <section class="five-min-card" id="s16-quick" aria-labelledby="s16-quick-title">
+        <div class="five-min-head">
+          <div><h3 id="s16-quick-title">16.3 5 分钟排障卡</h3><p>先按现象把问题塞进正确层级；这张卡适合截图、贴 Wiki 或现场排障。</p></div>
+          <span class="evidence-chip ev-project">来自本文排障顺序</span>
+        </div>
+        <div class="five-min-grid">
+          <div class="five-case"><b>① decoder 没有 output</b><span>先查 AU 是否完整、VPS/SPS/PPS、profile/level、seek 是否从可随机访问点开始。不要先折腾显示链。</span></div>
+          <div class="five-case"><b>② 有 VideoFrame / surface，但黑</b><span>先抽样真实像素；确认不是全 0，再查 format、modifier、映射、颜色转换和纹理导入。</span></div>
+          <div class="five-case"><b>③ Chrome 能播，Electron 不行</b><span>对比 Chromium 版本、构建能力、sandbox、GPU flags、环境变量、运行时库和 GPU 进程日志。</span></div>
+          <div class="five-case"><b>④ CPU 很高但画面正常</b><span>优先怀疑软件 fallback。确认实际 decoder backend 和 GPU Video Decode engine，不要把 capability 当成已启用。</span></div>
+          <div class="five-case danger-case"><b>⑤ Xid / GPU hang</b><span>停止继续把它当普通黑屏试参数。先保留内核 / NVIDIA 日志，退出高风险路径并恢复 GPU，再回到安全后端验证。</span></div>
+        </div>
+      </section>
+
+      <h2 id="s17" class="group-d" data-group-label="D · 落地 / 排障">17. 术语表</h2>
+      <div class="section-answer"><span class="q">本节问题</span><span class="a">这里不是要背术语；遇到陌生词时再回来查“它在哪一层、影响什么”。</span></div>
+      <p>前面遇到不熟悉的词，可以在这里按“是什么 → 怎么记 → 为什么影响播放”回查。正文中带虚线下划线的术语可悬停查看一句话解释，点击会直接定位到这里。</p>
+      <div class="glossary-tools">
+        <div class="glossary-search"><input id="glossary-search" type="search" placeholder="搜索术语或影响，例如 DMA、NAL、黑屏、时间戳…" autocomplete="off" aria-label="搜索术语表" /></div>
+        <button class="glossary-back" id="glossary-back" type="button">↩ 返回刚才阅读位置</button>
+        <span class="glossary-count" id="glossary-count"></span>
+      </div>
+      <div class="glossary-empty" id="glossary-empty">没有匹配项。可以换一个更短的关键词。</div>
+      <table id="glossary-table">
+        <thead><tr><th>术语</th><th>是什么、怎么记</th><th>对播放有什么影响</th></tr></thead>
+        <tbody>
+          <tr><td><span id="term-hevc" class="glossary-anchor">H.265 / HEVC</span></td><td>压缩视频画面的规则；像把连续的画压缩成更省空间的说明书。</td><td>播放器必须有能读这份说明书的解码器。</td></tr>
+          <tr><td><span id="term-bitstream" class="glossary-anchor">码流 / bitstream</span></td><td>编码器把原始画面压缩后得到的一串连续字节数据；在 HEVC 里由 NAL、参数集、slice 等语法单元组成。可以把它理解成“压缩后的画面说明书正文”。“裸码流”表示这些压缩数据没有再装进 MP4、MPEG-TS 等容器。</td><td>播放器必须先从文件、网络包或消息中恢复出正确的码流边界，并进一步组成完整 AU，解码器才能还原画面；码流损坏、截断或参数缺失都会导致解码失败。</td></tr>
+          <tr><td><span id="term-bitrate" class="glossary-anchor">码率 / bitrate</span> / <span id="term-cbr" class="glossary-anchor">CBR</span> / <span id="term-vbr" class="glossary-anchor">VBR</span></td><td>码率表示压缩数据每秒有多少，常用 kbps / Mbps。CBR 尽量维持固定目标码率；VBR 会根据画面复杂度上下波动。日常说“码流是 4 Mbps”，更准确的说法其实是“码率是 4 Mbps”。</td><td>影响网络带宽、文件大小和编码器可分配给画面的数据量；码率太低时复杂画面更容易出现细节损失，但它和“AU 是否完整”“硬解是否成功”不是同一个概念。</td></tr>
+          <tr><td><span id="term-nal" class="glossary-anchor">NAL</span> / <span id="term-rbsp" class="glossary-anchor">RBSP</span> / <span id="term-au" class="glossary-anchor">AU</span></td><td>NAL 是一小块码流，RBSP 是去掉防止误认起始码的填充字节后的内容；AU（access unit）是一张图像对应的一组 NAL。像纸片、纸片上的正文、拼成的一页。</td><td>边界拆错或 AU 没拼齐，解码器就收不到完整图像。</td></tr>
+          <tr><td><span id="term-slice" class="glossary-anchor">slice</span> / <span id="term-ctu" class="glossary-anchor">CTU</span></td><td>slice 是图像编码的一部分；CTU 是 HEVC 切分图像的基本大块。像把一页画分区处理。</td><td>丢掉一块可能影响本帧及依赖它的后续帧。</td></tr>
+          <tr><td>VPS / SPS / PPS</td><td>三类 HEVC 解码设置，分别涉及视频、序列和图像层；像先写明纸张和画法规则。NAL type 为 32 / 33 / 34。</td><td>缺少或变化后未更新，可能无法开始解码或画面异常。</td></tr>
+          <tr><td><span id="term-ipb" class="glossary-anchor">I / P / B 帧</span></td><td>I 帧主要靠自己；P 帧参考已解出的图；B 帧可能参考前后图。像完整画、修改稿、需要两张参照图的中间稿。</td><td>参考图丢失时，后续 P/B 帧可能解不出来。</td></tr>
+          <tr><td><span id="term-gop" class="glossary-anchor">GOP</span> / <span id="term-irap" class="glossary-anchor">IRAP</span> / <span id="term-idr" class="glossary-anchor">IDR</span> / <span id="term-cra" class="glossary-anchor">CRA</span></td><td>GOP 是一组有参考关系的画面；IRAP 是允许随机访问的图像类别，IDR 和 CRA 是其中两种。像从一个可开读的章节起点往后读。</td><td>拖进度条要从合适起点恢复，不能直接扔给解码器一张中间的差分帧。</td></tr>
+          <tr><td><span id="term-dpb" class="glossary-anchor">DPB</span> / <span id="term-poc" class="glossary-anchor">POC</span></td><td>DPB 是解码器保存参考图像的工作台；POC 是图像顺序编号。</td><td>帮助解码器找到参考图并按正确顺序输出。</td></tr>
+          <tr><td><span id="term-annexb" class="glossary-anchor">Annex-B</span> / <span id="term-hvcc" class="glossary-anchor">hvcC</span></td><td>Annex-B 用固定起始码隔开 NAL；hvcC 是 MP4 里记录 HEVC 参数的配置盒，sample 常用长度前缀隔开 NAL。</td><td>容器转换时要改边界并带上正确解码设置。</td></tr>
+          <tr><td><span id="term-rtp" class="glossary-anchor">RTP</span> / <span id="term-rtcp" class="glossary-anchor">RTCP</span> / <span id="term-rtsp" class="glossary-anchor">RTSP</span></td><td>RTP 运送并编号音视频包；RTCP 回报丢包等情况；RTSP 发开始、暂停等控制命令。像快递、回执和遥控器。</td><td>负责实时传输与控制，不能代替 HEVC 解码。</td></tr>
+          <tr><td><span id="term-ap" class="glossary-anchor">AP</span> / <span id="term-fu" class="glossary-anchor">FU</span> / <span id="term-ssrc" class="glossary-anchor">SSRC</span></td><td>AP 把多枚小 NAL 聚合进一个 RTP 包；FU 把一枚过大的 NAL 拆成多个 RTP 包；SSRC 标识“这一路 RTP 流是谁”。像拼箱、拆箱和寄件人编号。</td><td>FU 少一片或把不同 SSRC 混在一起，AU 就可能拼不完整，后续解码直接失败。</td></tr>
+          <tr><td><span id="term-mpegts" class="glossary-anchor">MPEG-TS</span> / <span id="term-pes" class="glossary-anchor">PES</span> / <span id="term-patpmt" class="glossary-anchor">PAT / PMT</span> / <span id="term-pcr" class="glossary-anchor">PCR</span></td><td>MPEG-TS 是固定 188 字节包的流媒体容器；PAT/PMT 告诉播放器节目和轨道在哪里；PES 承载一段音视频数据；PCR 帮助恢复播放时钟。</td><td>节目表、时间基或 PES 重组出错时，即使里面的 HEVC 本身没坏，也可能找不到视频轨、时间漂移或无法组成完整 AU。</td></tr>
+          <tr><td><span id="term-webrtc" class="glossary-anchor">WebRTC</span> / <span id="term-srtp" class="glossary-anchor">SRTP</span></td><td>WebRTC 是建立实时通话与媒体传输的一套机制；SRTP 是加密后的 RTP。</td><td>连接协商、加密、反馈与丢包恢复会影响实时观看。</td></tr>
+          <tr><td><span id="term-sdp" class="glossary-anchor">SDP</span> / <span id="term-ice" class="glossary-anchor">ICE</span> / <span id="term-turn" class="glossary-anchor">TURN</span></td><td>SDP 描述双方要用什么媒体、编码和方向；ICE 尝试找到可连通的网络路径；TURN 是直连失败时可用的中继。像“谈规格 → 找路 → 必要时绕中转站”。</td><td>这些阶段失败时，问题还没走到 HEVC 解码：可能根本没有媒体包到达。</td></tr>
+          <tr><td><span id="term-jitter" class="glossary-anchor">jitter buffer</span></td><td>抖动缓冲区；像门口收件桌，短暂等迟到的包并重新排序。</td><td>缓冲太短易丢画面，太长会增加延迟。</td></tr>
+          <tr><td><span id="term-nack" class="glossary-anchor">NACK</span> / <span id="term-pli" class="glossary-anchor">PLI</span></td><td>两种 RTCP 反馈：NACK 说“补寄这个包”；PLI 说“请尽快来一张新关键帧”。</td><td>前者补缺片，后者帮助恢复断掉的参考链。</td></tr>
+          <tr><td><span id="term-pts" class="glossary-anchor">PTS</span> / <span id="term-dts" class="glossary-anchor">DTS</span></td><td>PTS 是观众看的时间；DTS 是机器先解码的时间。像书页的阅读顺序和印刷顺序。</td><td>B 帧存在时二者可能不同，混用会导致乱序或卡顿。</td></tr>
+          <tr><td><span id="term-mp4" class="glossary-anchor">MP4</span> / <span id="term-fmp4" class="glossary-anchor">fMP4</span> / <span id="term-mse" class="glossary-anchor">MSE</span></td><td>MP4 是视频文件盒；fMP4 把它分成可逐批发送的片段；MSE 是浏览器接收这些片段的接口。</td><td>初始化段和片段顺序错误，网页视频可能无法播放。</td></tr>
+          <tr><td><span id="term-moov" class="glossary-anchor">moov</span> / <span id="term-moof" class="glossary-anchor">moof</span> / <span id="term-mdat" class="glossary-anchor">mdat</span></td><td>moov 是文件或初始化段的目录；moof 是一个片段的目录；mdat 存放实际媒体数据。</td><td>目录缺失或时间索引错，播放器找不到样本或 seek 位置。</td></tr>
+          <tr><td><span id="term-ffmpeg" class="glossary-anchor">FFmpeg</span> / <span id="term-libavcodec" class="glossary-anchor">libavcodec</span></td><td>FFmpeg 是音视频处理工具箱；libavcodec 是其中的编解码库，也能调用硬件。</td><td>决定谁解析和还原画面，是否使用 CPU 取决于具体配置。</td></tr>
+          <tr><td><span id="term-mcap" class="glossary-anchor">MCAP</span> / <span id="term-dds" class="glossary-anchor">DDS</span></td><td>MCAP 是常见机器人/自动驾驶数据记录容器；DDS 是常见实时数据分发中间件。它们可以把 H.265 字节作为一条消息记录或发送，但本身不是视频编码。</td><td>它们负责“保存/搬运这条消息”，不自动提供 RTP 的分片重组、NACK/PLI 等媒体语义。</td></tr>
+          <tr><td><span id="term-nvdec" class="glossary-anchor">NVDEC</span> / <span id="term-quicksync" class="glossary-anchor">Quick Sync</span> / <span id="term-vcn" class="glossary-anchor">VCN</span></td><td>NVIDIA / Intel / AMD 芯片里的专用视频解码单元，像专门的印刷机。</td><td>减少 CPU 解码负担，但仍需驱动和显示链路配合。</td></tr>
+          <tr><td><span id="term-vaapi" class="glossary-anchor">VA-API</span> / <span id="term-libva" class="glossary-anchor">libva</span></td><td>VA-API 是 Linux 常用的视频硬件加速接口规范；libva 是它在用户态最常见的实现库，负责接收应用/浏览器的 VA-API 调用，并加载对应厂商的 VA 驱动。可以把 VA-API 理解成“插座标准”，libva 是“插座和转接座”。</td><td>浏览器即使支持 VA-API，也要经过 libva 找到并正确加载 iHD、radeonsi、nvidia_drv_video 等驱动；这里失败时通常连硬件解码设备都初始化不了。</td></tr>
+          <tr><td><span id="term-v4l2" class="glossary-anchor">V4L2 M2M</span></td><td>Linux V4L2 的 memory-to-memory 视频处理/编解码接口，常见于 ARM SoC 等平台。</td><td>需要对应内核设备和驱动支持；它与 VA-API/libva 是另一条 Linux 视频加速路径。</td></tr>
+          <tr><td><span id="term-mf" class="glossary-anchor">Media Foundation</span> / <span id="term-d3d11" class="glossary-anchor">D3D11 Video</span></td><td>Windows 的媒体和视频加速接口。</td><td>把应用请求接到系统的视频解码与显卡资源上。</td></tr>
+          <tr><td><span id="term-videotoolbox" class="glossary-anchor">VideoToolbox</span> / <span id="term-mediacodec" class="glossary-anchor">MediaCodec</span></td><td>Apple 系统 / Android 的视频编解码接口。</td><td>为应用提供通往设备视频解码单元的标准入口。</td></tr>
+          <tr><td><span id="term-surface" class="glossary-anchor">surface / YUV / NV12</span></td><td>surface 是解码后图像所在的缓冲区；YUV 是常见视频颜色表示，NV12 是常见的 YUV 像素布局。可以把 surface 想成“GPU 里已经画好的画布”。</td><td>解码器产出 surface 只说明“画好了”；浏览器或应用还必须能读取、转换并显示这张画布。</td></tr>
+          <tr><td><span id="term-dmabuf" class="glossary-anchor">DMA-BUF</span> / <span id="term-gbm" class="glossary-anchor">GBM</span> / <span id="term-modifier" class="glossary-anchor">modifier</span></td><td>DMA-BUF 用于跨组件共享显卡缓冲区；GBM 管理这类缓冲区；modifier 描述图像在显存里的布局。像取件凭证、仓库管理员、货架摆法。</td><td>拿到缓冲区却看不懂布局时，可能出现“解码成功但画面黑”。</td></tr>
+          <tr><td><span id="term-angle" class="glossary-anchor">ANGLE</span> / <span id="term-gl" class="glossary-anchor">GL</span> / <span id="term-egl" class="glossary-anchor">EGL</span></td><td>ANGLE 帮浏览器对接图形后端；GL 是绘图接口，EGL 负责建立绘图环境。像转换插头和接线口。</td><td>后端组合不匹配时，显卡可能能解码却不能正常绘制。</td></tr>
+          <tr><td><span id="term-x11" class="glossary-anchor">X11</span> / <span id="term-glx" class="glossary-anchor">GLX</span> / <span id="term-prime" class="glossary-anchor">PRIME</span></td><td>X11 是 Linux 传统窗口系统；GLX 用于在 X11 中建立 OpenGL 上下文；PRIME 常用于多 GPU 之间的渲染/显示协作。可以把它们理解成“窗口系统、OpenGL 接口、多显卡转接机制”。</td><td>在多显卡机器上，解码 GPU、渲染 GPU 和最终显示 GPU 没对齐时，常出现跨卡导入失败或黑屏。</td></tr>
+          <tr><td><span id="term-chromium" class="glossary-anchor">Chromium</span> / <span id="term-electron" class="glossary-anchor">Electron</span></td><td>Chromium 是浏览器内核/浏览器项目；Electron 把 Chromium 与 Node.js 等运行时打包成桌面应用框架。Electron 带的是它自己的 Chromium 构建，不等于系统 Chrome。</td><td>同一台机器 Chrome 能硬解、Electron 不能，并不矛盾：二者构建参数、版本、sandbox、GPU flags 和依赖都可能不同。</td></tr>
+          <tr><td><span id="term-videodecoder" class="glossary-anchor">VideoDecoder</span> / <span id="term-videoframe" class="glossary-anchor">VideoFrame</span></td><td>WebCodecs 的解码器对象和解码后的一帧图像。</td><td>有 VideoFrame 还要确认它能真正送到屏幕。</td></tr>
+          <tr><td><span id="term-runtime" class="glossary-anchor">runtime</span> / <span id="term-abi" class="glossary-anchor">ABI</span> / <span id="term-shim" class="glossary-anchor">shim</span></td><td>runtime 是运行时零件包；ABI 是二进制接口的匹配规则；shim 是连接两套不同接口的转接头。</td><td>缺零件、规格不合或转接头不稳，都可能使硬解失败。</td></tr>
+          <tr><td><span id="term-nvidia-vaapi" class="glossary-anchor">nvidia-vaapi-driver</span></td><td>社区提供的 VA-API 转接头，把请求交给 NVIDIA 的解码能力；有 egl / direct 等路径。</td><td>能加载还需继续验证连续输出、非黑画面及显卡稳定性。</td></tr>
+          <tr><td><span id="term-xid" class="glossary-anchor">Xid</span> / <span id="term-gpfifo" class="glossary-anchor">GPFIFO</span></td><td>NVIDIA 驱动错误编号 / 显卡命令队列，像设备报警码和待执行任务队列。</td><td>出现 GPU hang 时可帮助定位是显示问题还是显卡本身卡死。</td></tr>
+        </tbody>
+      </table>
+
+      <footer>
+        <p>相关实现文档：<code>docs/features/h265/</code>、<code>docs/features/nvidia-vaapi-private/</code>、<code>docs/features/native-h265-video-surface/</code>、<code>runtime/README.md</code>、<code>electron-private/README.md</code>。</p>
+        <p>网络参考图：<a href="https://commons.wikimedia.org/wiki/File:HEVC_Block_Diagram.png" target="_blank" rel="noreferrer">HEVC Block Diagram</a>、<a href="https://patents.google.com/patent/WO2015140391A1/en" target="_blank" rel="noreferrer">HEVC NAL type 表</a>、<a href="https://www.slideserve.com/sheila-morrison/contents-objective-hevc-overview-video-compression-standards-working-of-hevc-deblocking-filter" target="_blank" rel="noreferrer">HEVC GOP</a>、<a href="https://webrtcforthecurious.com/docs/05-real-time-networking/" target="_blank" rel="noreferrer">WebRTC Jitter Buffer</a>、<a href="https://www.slideserve.com/yitta/rtp-overview" target="_blank" rel="noreferrer">RTSP/RTP Architecture</a>、<a href="https://developers.google.com/youtube/v3/live/guides/encoding-with-dash" target="_blank" rel="noreferrer">fMP4 Init Segment</a>；标准参考：<a href="https://www.rfc-editor.org/rfc/rfc7798" target="_blank" rel="noreferrer">RFC 7798</a>、<a href="https://www.w3.org/TR/media-source/" target="_blank" rel="noreferrer">MSE</a>。</p>
+        <p>公开硬解验证补充：<a href="https://mpv.io/manual/stable/" target="_blank" rel="noreferrer">mpv hardware decoding</a>、<a href="https://developer.nvidia.com/video-codec-sdk" target="_blank" rel="noreferrer">NVIDIA Video Codec SDK</a>、<a href="https://github.com/elFarto/nvidia-vaapi-driver/blob/master/README.md" target="_blank" rel="noreferrer">nvidia-vaapi-driver</a>、<a href="https://jellyfin.org/docs/general/post-install/transcoding/hardware-acceleration/" target="_blank" rel="noreferrer">Jellyfin HWA</a>、<a href="https://jellyfin.org/docs/general/post-install/transcoding/hardware-acceleration/known-issues/" target="_blank" rel="noreferrer">Jellyfin known issues</a>。</p>
+        <p>本页为科普、公开资料交叉验证与项目实录，含现场日志；公开 issue 仅代表其明确记录的软硬件组合，硬件行为随驱动、runtime、窗口系统和应用版本变化，请以目标机实测为准。</p>
+      </footer>
+    </main>
+
+
+    <script>
+      (() => {
+        const chapters = [
+          {name:'A · 先把视频链路看懂', ids:['s1','s2','s3','s4','s5']},
+          {name:'B · 播放器真正怎么工作', ids:['s6','s7','s8','s9']},
+          {name:'C · Linux 为什么麻烦', ids:['s10','s11','s12','s13','s14']},
+          {name:'D · 项目落地与排障', ids:['s15','s16','s17']},
+        ];
+        const titleOf = id => document.getElementById(id)?.textContent?.trim() || id;
+
+        // Long-form navigation + progress.
+        const side = document.getElementById('side-nav');
+        if (side) {
+          side.innerHTML = '<div class="nav-title">READING MAP</div>' + chapters.map((g,gi) => `
+            <div class="nav-group" data-group="${gi}">
+              <span class="nav-group-name">${g.name}</span>
+              <div class="nav-links">${g.ids.map(id => `<a href="#${id}" data-id="${id}">${titleOf(id)}</a>`).join('')}</div>
+            </div>`).join('');
+        }
+        const progress = document.querySelector('#reading-progress > span');
+        const mobileBar = document.querySelector('#mobile-section-bar span');
+        const sectionHeads = [...document.querySelectorAll('h2[id^="s"]')].filter(h => /^s\d+$/.test(h.id));
+        let activeId = 's1';
+        const groupFor = id => chapters.findIndex(g => g.ids.includes(id));
+        function updateActive(id) {
+          activeId = id || activeId;
+          const gi = groupFor(activeId);
+          document.querySelectorAll('#side-nav .nav-group').forEach((g,i) => g.classList.toggle('active', i === gi));
+          document.querySelectorAll('#side-nav a').forEach(a => a.classList.toggle('active', a.dataset.id === activeId));
+          if (mobileBar) mobileBar.textContent = titleOf(activeId).replace(/^\d+\.\s*/, '');
+        }
+        const io = new IntersectionObserver(entries => {
+          const visible = entries.filter(e => e.isIntersecting).sort((a,b) => Math.abs(a.boundingClientRect.top) - Math.abs(b.boundingClientRect.top));
+          if (visible[0]) updateActive(visible[0].target.id);
+        }, {rootMargin:'-12% 0px -75% 0px', threshold:[0,1]});
+        sectionHeads.forEach(h => io.observe(h));
+        addEventListener('scroll', () => {
+          const el = document.documentElement;
+          const denom = el.scrollHeight - innerHeight;
+          if (progress) progress.style.width = (denom > 0 ? Math.min(100, Math.max(0, scrollY / denom * 100)) : 0) + '%';
+        }, {passive:true});
+        updateActive(activeId);
+
+        // Wrap tables to make wide technical tables usable on touch screens.
+        document.querySelectorAll('table').forEach(table => {
+          if (table.parentElement?.classList.contains('table-scroll')) return;
+          const wrapper = document.createElement('div');
+          wrapper.className = 'table-scroll';
+          const hint = document.createElement('div');
+          hint.className = 'scroll-hint';
+          hint.textContent = '↔ 表格可横向滑动';
+          table.parentNode.insertBefore(hint, table);
+          table.parentNode.insertBefore(wrapper, table);
+          wrapper.appendChild(table);
+          if (table.classList.contains('symptom-table')) {
+            table.classList.add('mobile-cards');
+            const labels = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
+            table.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td,i) => td.dataset.label = labels[i] || ''));
+          }
+        });
+
+        // Fold raw logs, preserving the key line in the summary.
+        document.querySelectorAll('.tl pre').forEach(pre => {
+          const parent = pre.closest('.step');
+          const lines = pre.textContent.split('\n').map(s => s.trim()).filter(Boolean);
+          const keyRx = /(failed|error|violation|black|locked|assert|no devices|egl_not_initialized|va_opendriver|returns -1|exit_code)/i;
+          const key = lines.find(l => keyRx.test(l)) || lines[0] || '日志';
+          const details = document.createElement('details');
+          details.className = 'log-fold';
+          const level = parent?.classList.contains('okstep') ? 'FIXED' : parent?.classList.contains('warnstep') ? 'WARN' : 'ERROR';
+          const summary = document.createElement('summary');
+          const badge = document.createElement('span'); badge.className='log-level'; badge.textContent=level;
+          const code = document.createElement('code'); code.textContent=key;
+          summary.append(badge, code);
+          const full = document.createElement('pre');
+          lines.forEach((line, idx) => {
+            const span = document.createElement('span');
+            if (keyRx.test(line)) span.className='log-hit';
+            span.textContent=line;
+            full.append(span);
+            if (idx < lines.length-1) full.append(document.createTextNode('\n'));
+          });
+          details.append(summary, full);
+          pre.classList.add('log-source');
+          pre.after(details);
+        });
+
+        // Glossary search + return-to-context.
+        const search = document.getElementById('glossary-search');
+        const table = document.getElementById('glossary-table');
+        const count = document.getElementById('glossary-count');
+        const empty = document.getElementById('glossary-empty');
+        const rows = table ? [...table.querySelectorAll('tbody tr')] : [];
+        const renderCount = n => { if (count) count.textContent = `${n} / ${rows.length} 项`; if (empty) empty.style.display = n ? 'none' : 'block'; };
+        if (search) {
+          search.addEventListener('input', () => {
+            const q = search.value.trim().toLowerCase(); let n=0;
+            rows.forEach(row => { const yes = !q || row.textContent.toLowerCase().includes(q); row.style.display = yes ? '' : 'none'; if (yes) n++; });
+            renderCount(n);
+          });
+          renderCount(rows.length);
+        }
+        document.addEventListener('click', e => {
+          const a = e.target.closest?.('.term-link');
+          if (!a) return;
+          sessionStorage.setItem('glossary-return-y', String(scrollY));
+        });
+        document.getElementById('glossary-back')?.addEventListener('click', () => {
+          const y = Number(sessionStorage.getItem('glossary-return-y'));
+          if (Number.isFinite(y)) scrollTo({top:y, behavior:'smooth'}); else history.back();
+        });
+      })();
+    </script>
+    <script>
+      (() => {
+        const terms = {
+          "裸码流": ["#term-bitstream", "没有再装进 MP4、MPEG-TS 等容器的压缩视频字节流；HEVC 常见为 Annex-B 形式。"],
+          "bitstream": ["#term-bitstream", "码流：编码器压缩后产生的连续字节数据，是解码器真正要理解的内容。"],
+          "码流": ["#term-bitstream", "编码器把原始画面压缩后产生的连续字节数据；在 HEVC 中包含 NAL、参数集、slice 等。"],
+          "bitrate": ["#term-bitrate", "码率：压缩数据每秒的数据量，常用 kbps / Mbps；例如 4 Mbps。"],
+          "码率": ["#term-bitrate", "压缩视频每秒的数据量；4 Mbps 描述的是码率，不是码流本身的一个值。"],
+          "CBR": ["#term-cbr", "Constant Bitrate：编码器尽量让每秒数据量保持接近目标值。"],
+          "VBR": ["#term-vbr", "Variable Bitrate：根据画面复杂度动态分配数据量，常关注平均和峰值码率。"],
+          "Access Unit": ["#term-au", "AU 的全称：一张画面对应的一组 NAL，可作为一个解码处理单元。"],
+          "AU": ["#term-au", "Access Unit：一张画面对应的一组 NAL；可理解为交给解码器的一整页压缩说明。"],
+          "NAL": ["#term-nal", "Network Abstraction Layer unit：HEVC 码流的一小块基本单元。"],
+          "RBSP": ["#term-rbsp", "NAL 去掉防误判起始码的填充后，真正承载语法数据的部分。"],
+          "GOP": ["#term-gop", "Group of Pictures：一组存在参考关系的连续画面。"],
+          "IRAP": ["#term-irap", "可用于随机访问/重新建立解码参考链的一类图像。"],
+          "IDR": ["#term-idr", "一种强随机访问点，会清理旧的参考关系。"],
+          "CRA": ["#term-cra", "一种随机访问点，规则比 IDR 更宽松，可伴随前导图像。"],
+          "VPS": ["#term-vps", "HEVC 的 Video Parameter Set，视频层解码参数。"],
+          "SPS": ["#term-sps", "HEVC 的 Sequence Parameter Set，包含分辨率等序列级参数。"],
+          "PPS": ["#term-pps", "HEVC 的 Picture Parameter Set，图像级解码参数。"],
+          "DPB": ["#term-dpb", "Decoded Picture Buffer：解码器保存参考图像的缓冲区。"],
+          "POC": ["#term-poc", "Picture Order Count：HEVC 内部用于描述图像显示顺序的编号。"],
+          "Annex-B": ["#term-annexb", "用 00 00 01 / 00 00 00 01 起始码分隔 NAL 的码流格式。"],
+          "hvcC": ["#term-hvcc", "MP4 中记录 HEVC 解码配置的结构，sample 通常以长度字段分隔 NAL。"],
+          "RTP": ["#term-rtp", "实时媒体传输协议：给音视频包加序号、时间戳等信息。"],
+          "RTCP": ["#term-rtcp", "RTP 的控制/反馈协议，用于统计、NACK、PLI 等反馈。"],
+          "RTSP": ["#term-rtsp", "流媒体会话控制协议：负责 DESCRIBE、SETUP、PLAY 等控制。"],
+          "AP": ["#term-ap", "Aggregation Packet：一个 RTP 包里聚合多枚较小的 H.265 NAL。"],
+          "FU": ["#term-fu", "Fragmentation Unit：把一枚过大的 H.265 NAL 拆成多个 RTP 包传输。"],
+          "SSRC": ["#term-ssrc", "RTP 流源标识；用来区分不同发送源/不同媒体流。"],
+          "MPEG-TS": ["#term-mpegts", "MPEG Transport Stream：以 188-byte TS packet 连续传输音视频的容器。"],
+          "PES": ["#term-pes", "Packetized Elementary Stream：TS 中承载音视频 elementary stream 数据的分组层。"],
+          "PAT": ["#term-patpmt", "Program Association Table：MPEG-TS 中告诉播放器节目与 PMT 在哪里。"],
+          "PMT": ["#term-patpmt", "Program Map Table：MPEG-TS 中描述某个节目有哪些音视频轨。"],
+          "PCR": ["#term-pcr", "Program Clock Reference：MPEG-TS 中用于恢复播放时钟的时间基参考。"],
+          "WebRTC": ["#term-webrtc", "浏览器/实时通信常用的一整套连接、媒体、安全和反馈机制。"],
+          "SRTP": ["#term-srtp", "加密保护后的 RTP。"],
+          "SDP": ["#term-sdp", "Session Description Protocol：描述双方媒体能力、codec、payload type 和方向等协商信息。"],
+          "ICE": ["#term-ice", "Interactive Connectivity Establishment：WebRTC 用来寻找双方可连通网络路径的机制。"],
+          "TURN": ["#term-turn", "Traversal Using Relays around NAT：直连失败时通过中继服务器转发媒体。"],
+          "jitter buffer": ["#term-jitter", "抖动缓冲区：短暂等待迟到包并重新排序，以换取更稳定播放。"],
+          "NACK": ["#term-nack", "反馈“哪些 RTP 包丢了，请重传”。"],
+          "PLI": ["#term-pli", "反馈“参考链断了，请尽快发送新的关键画面”。"],
+          "PTS": ["#term-pts", "Presentation Timestamp：这张画面应该什么时候显示。"],
+          "DTS": ["#term-dts", "Decode Timestamp：这张画面应该什么时候进入解码。"],
+          "fMP4": ["#term-fmp4", "Fragmented MP4：把 MP4 切成可逐段发送/追加的片段。"],
+          "MP4": ["#term-mp4", "常见媒体容器，负责把视频样本、时间和索引组织起来。"],
+          "MSE": ["#term-mse", "Media Source Extensions：网页把媒体片段逐步送入浏览器播放器的接口。"],
+          "moov": ["#term-moov", "MP4 的主要元数据/索引盒，告诉播放器样本如何组织。"],
+          "moof": ["#term-moof", "fMP4 中描述当前媒体片段样本信息的盒。"],
+          "mdat": ["#term-mdat", "MP4/fMP4 中真正存放媒体字节数据的盒。"],
+          "FFmpeg": ["#term-ffmpeg", "常用音视频工具链/库集合，不等同于只做 CPU 软件解码。"],
+          "libavcodec": ["#term-libavcodec", "FFmpeg 中负责音视频编解码的核心库。"],
+          "MCAP": ["#term-mcap", "机器人/自动驾驶领域常用的数据记录容器，可把 H.265 字节作为消息保存。"],
+          "DDS": ["#term-dds", "Data Distribution Service：机器人/实时系统常见的数据分发中间件。"],
+          "NVDEC": ["#term-nvdec", "NVIDIA GPU 中的专用视频解码能力/接口。"],
+          "Quick Sync": ["#term-quicksync", "Intel 的硬件视频编解码能力。"],
+          "VCN": ["#term-vcn", "AMD GPU/SoC 中的视频编解码硬件模块。"],
+          "VA-API": ["#term-vaapi", "Linux 常用的视频硬件加速接口规范；应用通过它请求 GPU/视频单元解码。"],
+          "libva": ["#term-libva", "VA-API 的用户态实现库：接收应用的 VA-API 调用，并加载 Intel/AMD/NVIDIA 等对应的 VA 驱动。"],
+          "V4L2 M2M": ["#term-v4l2", "Linux V4L2 的 memory-to-memory 视频处理/编解码接口。"],
+          "Media Foundation": ["#term-mf", "Windows 的媒体处理框架。"],
+          "D3D11 Video": ["#term-d3d11", "Windows Direct3D 11 的视频解码/处理接口。"],
+          "VideoToolbox": ["#term-videotoolbox", "Apple 平台的视频硬件编解码框架。"],
+          "MediaCodec": ["#term-mediacodec", "Android 平台的媒体编解码接口。"],
+          "DMA-BUF": ["#term-dmabuf", "Linux 跨驱动/组件共享 GPU 缓冲区的机制，可理解为 GPU 图像的共享凭证。"],
+          "GBM": ["#term-gbm", "Generic Buffer Management：Linux 图形栈中管理 GPU buffer 的接口。"],
+          "modifier": ["#term-modifier", "描述 GPU 图像在显存中如何排列/tiling 的布局信息。"],
+          "surface": ["#term-surface", "解码后图像所在的缓冲区/画布；硬解成功往往只是得到了它。"],
+          "NV12": ["#term-surface", "一种常见 YUV 4:2:0 像素布局，硬件视频解码常输出这种格式。"],
+          "YUV": ["#term-surface", "视频常用的亮度+色度颜色表示方式。"],
+          "ANGLE": ["#term-angle", "浏览器常用的图形 API 转译层，把上层绘图请求接到具体后端。"],
+          "EGL": ["#term-egl", "连接 OpenGL ES 与窗口/显示系统、创建图形上下文和 surface 的接口。"],
+          "X11": ["#term-x11", "Linux 传统窗口系统；负责窗口与显示交互。"],
+          "GLX": ["#term-glx", "OpenGL 与 X11 之间创建图形上下文/交换缓冲的接口。"],
+          "PRIME": ["#term-prime", "Linux 多 GPU 场景中常见的渲染卸载与跨 GPU 协作机制。"],
+          "Chromium": ["#term-chromium", "Chrome/Electron 所基于的浏览器内核项目；具体构建能力取决于版本和编译配置。"],
+          "Electron": ["#term-electron", "把 Chromium 与 Node.js 等打包成桌面应用的框架；它使用自己的 Chromium 构建。"],
+          "VideoDecoder": ["#term-videodecoder", "WebCodecs 中的解码器对象。"],
+          "VideoFrame": ["#term-videoframe", "WebCodecs 中表示一帧已解码视频图像的对象。"],
+          "runtime": ["#term-runtime", "应用运行时携带的一组依赖零件/库。"],
+          "ABI": ["#term-abi", "Application Binary Interface：二进制组件之间必须遵守的接口约定。"],
+          "shim": ["#term-shim", "用于连接两套接口/版本的薄转接层。"],
+          "nvidia-vaapi-driver": ["#term-nvidia-vaapi", "社区 VA-API 转接驱动，把 VA-API 请求连接到 NVIDIA 解码能力。"],
+          "GPFIFO": ["#term-gpfifo", "NVIDIA GPU 命令提交队列相关机制。"],
+          "Xid": ["#term-xid", "NVIDIA 驱动报告 GPU/驱动异常时使用的错误编号。"]
+        };
+        const root = document.querySelector('main');
+        const glossary = document.querySelector('#s17')?.parentElement;
+        if (!root) return;
+        const names = Object.keys(terms).sort((a,b) => b.length - a.length);
+        const escaped = names.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        const rx = new RegExp('(' + escaped.join('|') + ')', 'g');
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            const el = node.parentElement;
+            if (!el || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+            if (el.closest('a, code, pre, script, style, svg, #s17, #s17 ~ *')) return NodeFilter.FILTER_REJECT;
+            return rx.test(node.nodeValue) ? (rx.lastIndex=0, NodeFilter.FILTER_ACCEPT) : (rx.lastIndex=0, NodeFilter.FILTER_REJECT);
+          }
+        });
+        const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+        for (const node of nodes) {
+          const text=node.nodeValue; rx.lastIndex=0; let m, last=0; const frag=document.createDocumentFragment();
+          while((m=rx.exec(text))) {
+            if(m.index>last) frag.append(text.slice(last,m.index));
+            const [href, tip]=terms[m[0]];
+            const a=document.createElement('a'); a.className='term-link'; a.href=href; a.dataset.tip=tip; a.textContent=m[0];
+            frag.append(a); last=m.index+m[0].length;
+          }
+          if(last<text.length) frag.append(text.slice(last));
+          node.replaceWith(frag);
+        }
+      })();
+    </script>
+  </body>
+</html>

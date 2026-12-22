@@ -1,0 +1,18 @@
+# === IDE ===
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# === Maven ===
+target/
+.flattened-pom.xml
+
+# === OS ===
+.DS_Store
+Thumbs.db
+
+# === Logs ===
+*.log
+logs/
+

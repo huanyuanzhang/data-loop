@@ -1,0 +1,245 @@
+{
+  "carId": "2507_3516",
+  "camParam": [
+   {
+    "name": "front_wide_camera",
+    "xi": 0,
+    "fx": 1010.29,
+    "fy": 1010.24,
+    "cx": 951.815,
+    "cy": 767.457,
+    "distortion": [
+     -0.0597065,
+     -0.00909702,
+     -1.18001e-05,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "imageWidth": 1920,
+    "imageHeight": 1536,
+    "imageFormat": "UYUV",
+    "rotation": {
+     "yaw": -1.56598234,
+     "pitch": 0.0114733595,
+     "roll": -1.5782032
+    },
+    "translation": {
+     "x": 5.31517935,
+     "y": -0.0232285392,
+     "z": 2.78163505
+    },
+    "cameraModel": "EQUIDISTANT"
+   },
+   {
+    "name": "front_middle_camera",
+    "xi": 0,
+    "fx": 1828.24,
+    "fy": 1827.53,
+    "cx": 940.264,
+    "cy": 644.721,
+    "distortion": [
+     -0.37564,
+     0.143803,
+     0,
+     0,
+     0,
+     0,
+     -0.000120393,
+     -0.000375829
+    ],
+    "imageWidth": 1920,
+    "imageHeight": 1280,
+    "imageFormat": "UYUV",
+    "rotation": {
+     "yaw": -1.55294859,
+     "pitch": 0.0117209926,
+     "roll": -1.57036817
+    },
+    "translation": {
+     "x": 5.31332254,
+     "y": 0.0816326812,
+     "z": 2.77355623
+    },
+    "cameraModel": "PINHOLE"
+   },
+   {
+    "name": "leftfront_wide_camera",
+    "xi": 0,
+    "fx": 1010.12,
+    "fy": 1009.99,
+    "cx": 961.793,
+    "cy": 762.662,
+    "distortion": [
+     -0.0598886,
+     -0.00922163,
+     -4.18564e-05,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "imageWidth": 1920,
+    "imageHeight": 1536,
+    "imageFormat": "UYUV",
+    "rotation": {
+     "yaw": -0.71267575,
+     "pitch": 0.00905643683,
+     "roll": -1.98129761
+    },
+    "translation": {
+     "x": 3.32782793,
+     "y": 1.25752783,
+     "z": 1.52684569
+    },
+    "cameraModel": "EQUIDISTANT"
+   },
+   {
+    "name": "rightfront_wide_camera",
+    "xi": 0,
+    "fx": 1000.98,
+    "fy": 1000.77,
+    "cx": 958.716,
+    "cy": 766.799,
+    "distortion": [
+     -0.0600133,
+     -0.00868899,
+     -0.000311967,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "imageWidth": 1920,
+    "imageHeight": 1536,
+    "imageFormat": "UYUV",
+    "rotation": {
+     "yaw": -2.43414736,
+     "pitch": 0.00828120951,
+     "roll": -1.98644614
+    },
+    "translation": {
+     "x": 3.32912827,
+     "y": -1.26467717,
+     "z": 1.51717
+    },
+    "cameraModel": "EQUIDISTANT"
+   },
+   {
+    "name": "leftrear_wide_camera",
+    "xi": 0,
+    "fx": 1009.35,
+    "fy": 1009.45,
+    "cx": 957.761,
+    "cy": 767.276,
+    "distortion": [
+     -0.0588776,
+     -0.0107554,
+     0.000814867,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "imageWidth": 1920,
+    "imageHeight": 1536,
+    "imageFormat": "UYUV",
+    "rotation": {
+     "yaw": 0.719216883,
+     "pitch": 0.0270835962,
+     "roll": -2.04357338
+    },
+    "translation": {
+     "x": 4.27106285,
+     "y": 1.25109088,
+     "z": 2.94044113
+    },
+    "cameraModel": "EQUIDISTANT"
+   },
+   {
+    "name": "rightrear_wide_camera",
+    "xi": 0,
+    "fx": 1007.24,
+    "fy": 1007.21,
+    "cx": 959.615,
+    "cy": 767.152,
+    "distortion": [
+     -0.0587198,
+     -0.0107531,
+     0.000857023,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "imageWidth": 1920,
+    "imageHeight": 1536,
+    "imageFormat": "UYUV",
+    "rotation": {
+     "yaw": 2.42470455,
+     "pitch": -0.0309563577,
+     "roll": -2.06140256
+    },
+    "translation": {
+     "x": 4.27225924,
+     "y": -1.26103222,
+     "z": 2.93243337
+    },
+    "cameraModel": "EQUIDISTANT"
+   },
+   {
+    "name": "front_short_camera",
+    "xi": 2.37923,
+    "fx": 1242.47,
+    "fy": 1242.43,
+    "cx": 963.622,
+    "cy": 768.739,
+    "distortion": [
+     3.39872,
+     -1.72308,
+     0,
+     0,
+     0,
+     0,
+     -0.00224407,
+     0.00097543
+    ],
+    "imageWidth": 1920,
+    "imageHeight": 1536,
+    "imageFormat": "UYUV",
+    "rotation": {
+     "yaw": -1.57812083,
+     "pitch": 0.00142074318,
+     "roll": -2.16569877
+    },
+    "translation": {
+     "x": 6.48420048,
+     "y": -0.00388366,
+     "z": 1.09394658
+    },
+    "cameraModel": "MEI"
+   }
+  ],
+  "lidarParam": [
+   {
+    "name": "front_long_lidar",
+    "rotation": {
+     "yaw": -0.00609351788,
+     "pitch": -0.0175786652,
+     "roll": 0.00310097868
+    },
+    "translation": {
+     "x": 5.993,
+     "y": 0,
+     "z": 1.905
+    }
+   }
+  ],
+  "time": "2025/6/16"
+ }

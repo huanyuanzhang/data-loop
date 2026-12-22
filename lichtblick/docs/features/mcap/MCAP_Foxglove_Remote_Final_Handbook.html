@@ -1,0 +1,4340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>MCAP & Foxglove Remote 最终技术手册：结构、二进制、索引、Seek、Range 与性能</title>
+<style>
+:root{
+  --bg:#0b1020;--panel:#111827;--panel2:#172033;--text:#e5edf8;--muted:#9fb0c5;
+  --line:#2b3a52;--accent:#7dd3fc;--accent2:#86efac;--warn:#facc15;--danger:#fca5a5;
+  --code:#070b14;--blue:#93c5fd;--purple:#c4b5fd;
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif;line-height:1.72}
+.layout{display:grid;grid-template-columns:310px minmax(0,1fr);min-height:100vh}
+nav{position:sticky;top:0;height:100vh;overflow:auto;padding:22px 18px;background:#0d1324;border-right:1px solid var(--line)}
+nav h1{font-size:17px;margin:0 0 12px} nav .sub{font-size:12px;color:var(--muted);margin-bottom:18px}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:5px 8px;border-radius:6px;font-size:13px}
+nav a:hover{background:var(--panel2);color:var(--text)}
+main{width:100%;max-width:1260px;margin:0 auto;padding:46px 58px 90px}
+h1{font-size:38px;line-height:1.25;margin:0 0 16px}h2{font-size:29px;margin-top:58px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:22px;margin-top:34px}h4{font-size:17px;margin-top:26px}
+p{margin:12px 0}.lead{font-size:18px;color:#d2dbea}.muted{color:var(--muted)}strong{color:#f7fbff}
+pre{background:var(--code);border:1px solid var(--line);border-radius:11px;padding:18px;overflow:auto;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#dbeafe}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#1b2639;padding:2px 6px;border-radius:5px;color:#dff6ff}
+pre code{background:transparent;padding:0}
+.note,.tip,.warn,.danger{background:var(--panel);border-left:4px solid var(--accent);padding:14px 16px;border-radius:8px;margin:18px 0}
+.tip{border-left-color:var(--accent2)}.warn{border-left-color:var(--warn)}.danger{border-left-color:var(--danger)}
+table{width:100%;border-collapse:collapse;margin:18px 0 28px;font-size:14px}
+th,td{border:1px solid var(--line);padding:10px 12px;vertical-align:top}th{background:#182238;text-align:left}td{background:#101728}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:18px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card b{color:var(--accent2)}ul,ol{padding-left:22px}li{margin:5px 0}
+hr{border:0;border-top:1px solid var(--line);margin:38px 0}
+.tag{display:inline-block;padding:2px 7px;border:1px solid var(--line);border-radius:999px;color:var(--blue);font-size:12px;margin-right:4px}
+@media(max-width:980px){.layout{grid-template-columns:1fr}nav{position:relative;height:auto;border-right:0;border-bottom:1px solid var(--line)}main{padding:28px 20px 60px}}
+
+/* Foxglove remote-MCAP visual section */
+.viz-wrap{background:#0b1220;border:1px solid var(--line);border-radius:14px;padding:18px;margin:20px 0;overflow:auto}
+.viz-title{font-weight:700;font-size:15px;margin:0 0 10px;color:#f8fbff}
+.viz-sub{font-size:12px;color:var(--muted);margin:0 0 14px}
+svg.diagram{display:block;min-width:820px;width:100%;height:auto}
+svg.diagram text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 0;font-size:12px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legend .good::before{background:#22c55e}.legend .warnc::before{background:#f59e0b}.legend .bad::before{background:#ef4444}.legend .info::before{background:#38bdf8}
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:16px 0}
+.metric{background:#0e1729;border:1px solid var(--line);border-radius:10px;padding:12px}
+.metric strong{display:block;color:#93c5fd}.metric small{color:var(--muted)}
+.flowline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.flowbox{padding:8px 10px;background:#101a2d;border:1px solid #334155;border-radius:8px}.arrow{color:#7dd3fc;font-weight:bold}
+.callout-red{border:1px solid #7f1d1d;background:#240d12;border-radius:10px;padding:13px 15px;margin:16px 0}
+.callout-green{border:1px solid #14532d;background:#0c2015;border-radius:10px;padding:13px 15px;margin:16px 0}
+.source-list li{margin:7px 0}.source-list a{word-break:break-all}
+
+
+.final-banner{
+  background:linear-gradient(135deg,#0e2238,#14213d 55%,#161b33);
+  border:1px solid #365678;border-radius:16px;padding:20px 22px;margin:22px 0 30px;
+}
+.final-banner h3{margin:0 0 8px;color:#dff6ff}.final-banner p{margin:6px 0;color:#b8c7da}
+.scope-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:18px 0}
+.scope-card{background:#0e1729;border:1px solid #2b3a52;border-radius:11px;padding:13px}
+.scope-card strong{display:block;color:#93c5fd;margin-bottom:5px}
+.coverage-table td:first-child{font-weight:700;color:#dbeafe;white-space:nowrap}
+.appendix{
+  background:#0b111d;border:1px solid #34445c;border-radius:14px;padding:22px;margin-top:24px
+}
+.appendix h3{color:#bfdbfe}.appendix h4{color:#c4b5fd}
+.appendix blockquote{margin:14px 0;padding:10px 14px;border-left:4px solid #38bdf8;background:#0d1728;color:#dbeafe}
+.appendix table{font-size:13px}
+.appendix hr{margin:30px 0}
+.case-study{background:#241315;border:1px solid #7f1d1d;border-radius:14px;padding:16px;margin:18px 0}
+.case-study strong{color:#fecaca}
+.source-badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid #475569;color:#cbd5e1;margin-right:6px}
+
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+<h1>MCAP 完整教程</h1>
+<div class="sub">从 Record 到索引、二进制、Reader / Writer 全流程</div>
+<a href="#intro">0. 先建立心智模型</a>
+<a href="#file-layout">1. 文件整体结构</a>
+<a href="#record">2. Record 是什么</a>
+<a href="#opcode">3. Opcode</a>
+<a href="#schema">4. Schema</a>
+<a href="#dynamic-schema">5. Schema/Channel 动态出现</a>
+<a href="#channel">6. Channel</a>
+<a href="#message">7. Message</a>
+<a href="#encoding">8. Encoding / Compression</a>
+<a href="#binary-basics">9. 二进制基础规则</a>
+<a href="#schema-bytes">10. Schema 二进制</a>
+<a href="#channel-bytes">11. Channel 二进制</a>
+<a href="#message-bytes">12. Message 二进制</a>
+<a href="#chunk">13. Chunk</a>
+<a href="#chunk-bytes">14. Chunk 二进制</a>
+<a href="#message-index">15. Message Index</a>
+<a href="#message-index-bytes">16. Message Index 二进制</a>
+<a href="#chunk-index">17. Chunk Index</a>
+<a href="#offsets">18. 三套 Offset 坐标系</a>
+<a href="#summary">19. Summary</a>
+<a href="#summary-offset">20. Summary Offset</a>
+<a href="#footer">21. Footer</a>
+<a href="#reader">22. Reader 随机读取全过程</a>
+<a href="#writer">23. Writer 写入全过程</a>
+<a href="#four-topics">24. 4 Topic / 10 Message</a>
+<a href="#statistics">25. Statistics</a>
+<a href="#failure">26. 没 Summary / 异常中断</a>
+<a href="#pitfalls">27. 常见误区</a>
+<a href="#parser">28. 极简 Parser 骨架</a>
+<a href="#writer-code">29. 极简 Writer 骨架</a>
+<a href="#qa-reconstruction">30. 对话逐问逐答</a>
+<a href="#foxglove-remote">31. Foxglove 远程 MCAP</a>
+<a href="#remote-full-transcript">32. Foxglove 完整逐段回答</a>
+<a href="#cheatsheet">33. 最终速查</a>
+</nav>
+
+<main>
+<section id="intro">
+<h1>MCAP & Foxglove Remote 最终技术手册</h1>
+<p class="lead">这份文档把我们前面对话里关于 MCAP 的内容完整整理成一篇教程，不再只是摘要。重点不是“背规范”，而是建立一个能自己写 Reader / Writer、能看十六进制、能理解索引与随机访问的心智模型。</p>
+
+<div class="final-banner">
+  <h3>最终文档版 · 2026-09-18</h3>
+  <p>这份版本不再以“摘要”为目标，而是以<strong>完整沉淀前面对话</strong>为目标：MCAP 基础结构、二进制、索引、Reader/Writer、Foxglove 远程 Range/Seek、Topic 变多后的性能问题、公开案例、诊断方法都保留。</p>
+  <p>其中关于 MCAP 文件格式、HTTP Range、官方 Reader 能力的描述按当前官方文档核对；关于当前 Foxglove 商业前端内部具体 cursor / panel 调度，明确标为“实现层推导”，不冒充已看到闭源源码。</p>
+</div>
+
+<h3>这份最终版覆盖什么</h3>
+<div class="scope-grid">
+  <div class="scope-card"><strong>MCAP 文件格式</strong>Record、Opcode、Schema、Channel、Message、Chunk、Index、Summary、Footer。</div>
+  <div class="scope-card"><strong>二进制层</strong>Little-endian、长度前缀、逐字节 Schema/Channel/Message/Index 示例。</div>
+  <div class="scope-card"><strong>Reader / Writer</strong>随机读取、完整 Writer 流程图、Chunk flush、两套 offset 坐标系。</div>
+  <div class="scope-card"><strong>Foxglove Remote</strong>Range、首次打开、Seek、Panel 时间窗口、Chunk 下载与解压。</div>
+  <div class="scope-card"><strong>性能问题</strong>Chunk 太短/太大、Topic 扇出、Message Index、稀疏 Topic、Range cancellation。</div>
+  <div class="scope-card"><strong>实战诊断</strong>Chrome Network、mcap CLI、Server/CDN Range 穿透、A/B 测试、决策树。</div>
+</div>
+
+<table class="coverage-table">
+<tr><th>曾经单独问过的问题</th><th>最终版位置</th></tr>
+<tr><td>Schema 为什么不是一开始全部知道？</td><td>第 5 章 + 第 30 章逐问逐答</td></tr>
+<tr><td>ros2msg / cdr / zstd 分别是什么？</td><td>第 8 章</td></tr>
+<tr><td>Record 是什么，Schema/Channel 算不算？</td><td>第 2～3 章</td></tr>
+<tr><td>逐字节怎么解析？</td><td>第 9～12、16 章</td></tr>
+<tr><td>Chunk / Message Index / Chunk Index 怎么串？</td><td>第 13～18 章</td></tr>
+<tr><td>Summary / Footer 为什么这样设计？</td><td>第 19～21 章</td></tr>
+<tr><td>完整 Reader / Writer 流程？</td><td>第 22～23 章</td></tr>
+<tr><td>Foxglove 远程 MCAP 怎么加载、怎么 Seek？</td><td>第 31 章</td></tr>
+<tr><td>为什么大量请求 Chunk、Topic 多后变慢？</td><td>第 31 章 + 第 32 章完整逐段回答</td></tr>
+</table>
+
+
+<div class="note">
+<strong>一句话理解 MCAP：</strong><br/>
+MCAP 是一个“保存时间序列消息”的容器格式。它除了保存真正的消息数据，还保存：消息类型定义、Topic 映射、压缩块、消息索引、Chunk 索引、统计信息和文件尾目录。
+</div>
+
+<p>先记住最核心的 7 个概念：</p>
+<pre><code>Schema
+= 数据“长什么样”
+
+Channel
+= 这个 Topic 是谁，用哪个 Schema，payload 怎么编码
+
+Message
+= 某个时间点真正的一条数据
+
+Chunk
+= 把一批 Record 装箱并压缩
+
+Message Index
+= 这个 Chunk 里面，某个 Channel 的 Message 在哪
+
+Chunk Index
+= 整个 MCAP 文件里，这个 Chunk 在哪
+
+Summary / Footer
+= 文件尾的全局目录 + 目录入口</code></pre>
+</section>
+
+<section id="file-layout">
+<h2>1. MCAP 文件整体结构</h2>
+<pre><code>┌─────────────────────────────────────────────┐
+│ MAGIC                                       │
+│ 89 4D 43 41 50 30 0D 0A                    │
+├─────────────────────────────────────────────┤
+│ Header Record                               │
+├─────────────────────────────────────────────┤
+│                                             │
+│ Data Section                                │
+│                                             │
+│  Schema / Channel / Message / Chunk / ...   │
+│                                             │
+│  Chunk                                      │
+│  Message Index                              │
+│  Message Index                              │
+│                                             │
+│  Chunk                                      │
+│  Message Index                              │
+│  ...                                        │
+│                                             │
+├─────────────────────────────────────────────┤
+│ Data End Record                             │
+├─────────────────────────────────────────────┤
+│ Summary Section              （可选）        │
+│  Schema / Channel / Statistics /            │
+│  Chunk Index / Attachment Index / ...       │
+├─────────────────────────────────────────────┤
+│ Summary Offset Section       （可选）        │
+├─────────────────────────────────────────────┤
+│ Footer Record                               │
+├─────────────────────────────────────────────┤
+│ MAGIC                                       │
+└─────────────────────────────────────────────┘</code></pre>
+
+<p>这里有个很重要的思想：<strong>Data Section 不是固定“Schema 区、Channel 区、Message 区”</strong>。它本质上是一串 Record 流。某个 Schema 或 Channel 可以在运行过程中第一次需要时才出现。</p>
+</section>
+
+<section id="record">
+<h2>2. Record 到底是什么</h2>
+<p><strong>Record 是 MCAP 里最基本的结构单元。</strong>Schema、Channel、Message、Chunk、Message Index、Footer……这些都不是“平级文件区块”，而是不同种类的 Record。</p>
+
+<pre><code>统一 Record 外壳：
+
+┌──────────────┬──────────────────┬──────────────────────┐
+│ opcode       │ content_length   │ content              │
+│ 1 byte       │ uint64 / 8 bytes │ N bytes              │
+└──────────────┴──────────────────┴──────────────────────┘</code></pre>
+
+<ul>
+<li><code>opcode</code>：告诉 Reader “这是什么 Record”。</li>
+<li><code>content_length</code>：告诉 Reader “后面这个 Record 的 content 一共有多少字节”。</li>
+<li><code>content</code>：具体字段，按该 opcode 对应的 Record 类型解析。</li>
+</ul>
+
+<p>因此 Reader 的最底层逻辑就是：</p>
+<pre><code>读 1 byte opcode
+↓
+读 8 byte content_length
+↓
+根据 opcode 选择 parser
+↓
+读 content_length 个字节</code></pre>
+
+<div class="tip">
+<strong>Magic 不是 Record。</strong><br/>
+文件开头和结尾那 8 个固定字节只是格式标识。Header 才是第一个真正的 Record。
+</div>
+</section>
+
+<section id="opcode">
+<h2>3. 常见 Opcode</h2>
+<table>
+<tr><th>Opcode</th><th>Record</th><th>通俗作用</th></tr>
+<tr><td><code>0x01</code></td><td>Header</td><td>“这个文件是什么 profile、谁写的”</td></tr>
+<tr><td><code>0x02</code></td><td>Footer</td><td>“Summary 在哪里”</td></tr>
+<tr><td><code>0x03</code></td><td>Schema</td><td>“消息类型长什么样”</td></tr>
+<tr><td><code>0x04</code></td><td>Channel</td><td>“这个 Topic 用哪个 Schema、payload 怎么编码”</td></tr>
+<tr><td><code>0x05</code></td><td>Message</td><td>真正的一条消息</td></tr>
+<tr><td><code>0x06</code></td><td>Chunk</td><td>一批 Record 的压缩箱子</td></tr>
+<tr><td><code>0x07</code></td><td>Message Index</td><td>Chunk 内某个 Channel 的 Message 位置</td></tr>
+<tr><td><code>0x08</code></td><td>Chunk Index</td><td>文件内 Chunk 和 Message Index 的位置</td></tr>
+<tr><td><code>0x09</code></td><td>Attachment</td><td>附件</td></tr>
+<tr><td><code>0x0A</code></td><td>Attachment Index</td><td>附件索引</td></tr>
+<tr><td><code>0x0B</code></td><td>Statistics</td><td>文件概览统计</td></tr>
+<tr><td><code>0x0C</code></td><td>Metadata</td><td>自定义元数据</td></tr>
+<tr><td><code>0x0D</code></td><td>Metadata Index</td><td>Metadata 索引</td></tr>
+<tr><td><code>0x0E</code></td><td>Summary Offset</td><td>Summary 各分组的位置</td></tr>
+<tr><td><code>0x0F</code></td><td>Data End</td><td>Data Section 到此结束</td></tr>
+</table>
+</section>
+
+<section id="schema">
+<h2>4. Schema：数据类型说明书</h2>
+<p>Schema 是一种 Record。它不是消息本身，而是告诉你消息的结构。</p>
+
+<pre><code>Schema
+├─ id
+├─ name
+├─ encoding
+└─ data</code></pre>
+
+<p>例如：</p>
+<pre><code>VehicleSpeed
+{
+    float64 speed
+    float64 steering_angle
+}</code></pre>
+
+<p>在 MCAP 里逻辑上可以是：</p>
+<pre><code>Schema
+{
+    id = 4
+    name = "my_msgs/msg/VehicleSpeed"
+    encoding = "ros2msg"
+    data = """
+        float64 speed
+        float64 steering_angle
+    """
+}</code></pre>
+
+<div class="note"><strong>Schema = “数据结构说明书”。</strong><br/>它解决的是“这些 bytes 最终应该解释成什么字段”。</div>
+</section>
+
+<section id="dynamic-schema">
+<h2>5. 为什么 Schema / Channel 不一定都在文件最前面</h2>
+<p>这是之前最容易产生误会的一点。</p>
+
+<p>错误的直觉是：</p>
+<pre><code>Header
+↓
+所有 Schema
+↓
+所有 Channel
+↓
+所有 Message</code></pre>
+
+<p>实际 Writer 完全可以在运行过程中动态注册。比如 recorder 启动时并不知道未来会出现哪些 Topic：</p>
+
+<pre><code>t0  第一次发现 /camera/front
+t1  又来一条 /camera/front
+t2  第一次发现 /vehicle/speed
+t3  第一次发现 /lidar/points
+t4  又来一条 /camera/front
+t5  第一次发现 /gps/fix</code></pre>
+
+<p>那么 Record 顺序可以是：</p>
+<pre><code>Header
+
+Schema Image
+Channel /camera/front
+Message camera #1
+Message camera #2
+
+Schema VehicleSpeed
+Channel /vehicle/speed
+Message speed #1
+
+Schema PointCloud2
+Channel /lidar/points
+Message lidar #1
+
+Message camera #3
+
+Schema NavSatFix
+Channel /gps/fix
+Message gps #1</code></pre>
+
+<p>关键规则不是“所有 Schema 必须最先”，而是：</p>
+<pre><code>Message 引用某个 channel_id 之前，
+这个 Channel 必须已经被定义。
+
+Channel 引用某个 schema_id 之前，
+这个 Schema 必须已经被定义。</code></pre>
+
+<p>所以更像编程里的“先声明，再使用”，但不是“所有声明一次性集中到文件顶部”。</p>
+</section>
+
+<section id="channel">
+<h2>6. Channel：Topic 的身份证</h2>
+
+<pre><code>Channel
+├─ id
+├─ schema_id
+├─ topic
+├─ message_encoding
+└─ metadata</code></pre>
+
+<p>例如：</p>
+<pre><code>Channel
+{
+    id = 4
+    schema_id = 4
+    topic = "/vehicle/speed"
+    message_encoding = "cdr"
+    metadata = {}
+}</code></pre>
+
+<p>关系：</p>
+<pre><code>/vehicle/speed
+      │
+      ├── message_encoding = cdr
+      │
+      └── schema_id = 4
+              │
+              ▼
+          Schema #4
+          VehicleSpeed</code></pre>
+
+<div class="warn"><strong>Channel ID 和 Schema ID 是两套独立编号。</strong><br/>示例里两者都写 4 只是为了方便。真实情况完全可以是 <code>channel_id=27</code>、<code>schema_id=3</code>。</div>
+</section>
+
+<section id="message">
+<h2>7. Message：真正的一条数据</h2>
+
+<pre><code>Message
+├─ channel_id
+├─ sequence
+├─ log_time
+├─ publish_time
+└─ data</code></pre>
+
+<p>例如：</p>
+<pre><code>Message
+{
+    channel_id = 4
+    sequence = 102
+    log_time = 1750000000300000000
+    publish_time = 1750000000299000000
+    data = &lt;CDR bytes&gt;
+}</code></pre>
+
+<p>Message 本身不会重复写：</p>
+<pre><code>topic = "/vehicle/speed"
+type = VehicleSpeed
+message_encoding = cdr</code></pre>
+
+<p>而是通过 Channel 间接拿到：</p>
+<pre><code>Message
+  │
+  │ channel_id = 4
+  ▼
+Channel #4
+  ├─ topic=/vehicle/speed
+  ├─ schema_id=4
+  └─ message_encoding=cdr
+          │
+          ▼
+Schema #4
+  └─ VehicleSpeed</code></pre>
+
+<p>因此这套设计很省空间：每条 Message 不需要重复保存长 Topic 名称和完整 Schema。</p>
+</section>
+
+<section id="encoding">
+<h2>8. 前面出现很多 encoding，它们分别是什么</h2>
+
+<p>最容易混的是三层：</p>
+<table>
+<tr><th>层</th><th>字段</th><th>解释</th><th>常见值</th></tr>
+<tr><td>Schema 层</td><td><code>Schema.encoding</code></td><td>“Schema 说明书用什么语言写”</td><td>ros2msg, ros2idl, protobuf, jsonschema...</td></tr>
+<tr><td>Message 层</td><td><code>Channel.message_encoding</code></td><td>“Message.data 怎么变成 bytes”</td><td>cdr, protobuf, json, msgpack...</td></tr>
+<tr><td>Chunk 层</td><td><code>Chunk.compression</code></td><td>“整箱 Record 怎么压缩”</td><td>zstd, lz4, ""</td></tr>
+</table>
+
+<h3>ROS 2 最典型的组合</h3>
+<pre><code>Schema.encoding = "ros2msg"
+Channel.message_encoding = "cdr"
+Chunk.compression = "zstd"</code></pre>
+
+<p>翻译成人话：</p>
+<pre><code>ros2msg
+= 类型说明书按照 ROS2 .msg 语法描述
+
+cdr
+= 真正每条消息 payload 用 CDR 序列化
+
+zstd
+= 一批 Record 装进 Chunk 后再整体压缩</code></pre>
+
+<h3>为什么 CDR 和 ros2msg 不是一个概念</h3>
+<pre><code>VehicleSpeed
+{
+    float64 speed
+    float64 steering
+}
+      │
+      │ Schema.encoding=ros2msg
+      ▼
+“我知道字段结构了”
+
+VehicleSpeed object
+      │
+      │ message_encoding=cdr
+      ▼
+CDR serialized bytes
+      │
+      │ 进入 Chunk
+      ▼
+zstd compressed bytes</code></pre>
+
+<p>所以这三者职责完全不同。</p>
+</section>
+
+<section id="binary-basics">
+<h2>9. 二进制解析前必须知道的基础规则</h2>
+
+<h3>9.1 多字节整数通常是 little-endian</h3>
+<pre><code>01 00
+= uint16 1
+
+2A 00 00 00 00 00 00 00
+= uint64 42</code></pre>
+
+<h3>9.2 Record 总长度 = 9 + content_length</h3>
+<pre><code>1 byte opcode
++
+8 bytes content_length
++
+N bytes content</code></pre>
+
+<p>例如：</p>
+<pre><code>content_length = 30
+
+整个 Record 大小
+= 1 + 8 + 30
+= 39 bytes</code></pre>
+
+<h3>9.3 不同 Bytes 字段的 length 规则并不一样</h3>
+<pre><code>Schema.data
+= uint32 length + bytes
+
+Message.data
+= 通常没有额外 length，直接吃到 Record content 结束
+
+Chunk.records
+= uint64 length + bytes</code></pre>
+
+<div class="warn">不要形成“凡是 bytes 前面一定有一个 uint32 length”的固定印象。必须看具体 Record 的字段定义。</div>
+</section>
+
+<section id="schema-bytes">
+<h2>10. Schema Record 的逐字节展开</h2>
+
+<p>假设：</p>
+<pre><code>id = 1
+name = "VehicleSpeed"
+encoding = "ros2msg"
+data = "float64 speed"</code></pre>
+
+<p>Schema content：</p>
+<pre><code>uint16 id
+string name
+string encoding
+bytes data</code></pre>
+
+<p><code>VehicleSpeed</code> 长度 12：</p>
+<pre><code>0C 00 00 00
+56 65 68 69 63 6C 65 53 70 65 65 64</code></pre>
+
+<p><code>ros2msg</code> 长度 7：</p>
+<pre><code>07 00 00 00
+72 6F 73 32 6D 73 67</code></pre>
+
+<p><code>float64 speed</code> 长度 13：</p>
+<pre><code>0D 00 00 00
+66 6C 6F 61 74 36 34 20 73 70 65 65 64</code></pre>
+
+<p>整个 content 长度：</p>
+<pre><code>id              2
+name          4+12 = 16
+encoding       4+7 = 11
+data          4+13 = 17
+---------------------
+total             46</code></pre>
+
+<p>46 = <code>0x2E</code>，所以完整 Record：</p>
+<pre><code>03                                  ← opcode = Schema
+
+2E 00 00 00 00 00 00 00           ← content_length = 46
+
+01 00                               ← schema_id = 1
+
+0C 00 00 00                         ← name length
+56 65 68 69 63 6C 65 53
+70 65 65 64                         ← "VehicleSpeed"
+
+07 00 00 00                         ← encoding length
+72 6F 73 32 6D 73 67               ← "ros2msg"
+
+0D 00 00 00                         ← data length
+66 6C 6F 61 74 36 34 20
+73 70 65 65 64                      ← "float64 speed"</code></pre>
+</section>
+
+<section id="channel-bytes">
+<h2>11. Channel Record 的逐字节展开</h2>
+
+<p>假设：</p>
+<pre><code>id = 1
+schema_id = 1
+topic = "/vehicle/speed"
+message_encoding = "cdr"
+metadata = {}</code></pre>
+
+<p>content：</p>
+<pre><code>uint16 id
+uint16 schema_id
+string topic
+string message_encoding
+map&lt;string,string&gt; metadata</code></pre>
+
+<p>逻辑二进制：</p>
+<pre><code>04
+[content_length: 8 bytes]
+
+01 00                               ← channel_id = 1
+01 00                               ← schema_id = 1
+
+0E 00 00 00                         ← topic 长度 14
+2F 76 65 68 69 63 6C 65
+2F 73 70 65 65 64                   ← "/vehicle/speed"
+
+03 00 00 00                         ← "cdr" 长度 3
+63 64 72
+
+00 00 00 00                         ← empty metadata</code></pre>
+</section>
+
+<section id="message-bytes">
+<h2>12. Message Record 的逐字节展开</h2>
+
+<p>字段：</p>
+<pre><code>uint16 channel_id
+uint32 sequence
+uint64 log_time
+uint64 publish_time
+bytes data</code></pre>
+
+<p>假设：</p>
+<pre><code>channel_id = 1
+sequence = 1
+log_time = 1000
+publish_time = 1000
+data = CDR(speed=12.5)</code></pre>
+
+<p>1000 decimal = <code>0x03E8</code>，小端：</p>
+<pre><code>E8 03 00 00 00 00 00 00</code></pre>
+
+<p>所以：</p>
+<pre><code>05                                  ← opcode = Message
+?? ?? ?? ?? ?? ?? ?? ??            ← content length
+
+01 00                               ← channel_id = 1
+01 00 00 00                         ← sequence = 1
+
+E8 03 00 00 00 00 00 00            ← log_time = 1000
+E8 03 00 00 00 00 00 00            ← publish_time = 1000
+
+XX XX XX XX XX XX ...               ← CDR payload</code></pre>
+
+<div class="note"><strong>职责边界：</strong><br/>
+MCAP 负责“这是 channel 1 的消息、时间是多少、payload 在哪”；CDR 负责“payload 里面 float64 等字段如何编码”。</div>
+</section>
+
+<section id="chunk">
+<h2>13. Chunk：Record 里面再装一串 Record</h2>
+
+<p>Chunk opcode = <code>0x06</code>。</p>
+
+<pre><code>Chunk
+├─ message_start_time
+├─ message_end_time
+├─ uncompressed_size
+├─ uncompressed_crc
+├─ compression
+└─ records</code></pre>
+
+<p>最重要的一点：</p>
+<div class="note"><strong>Chunk.records 不是裸 Message payload。</strong><br/>解压之后得到的是一串完整的 MCAP Record。</div>
+
+<p>例如：</p>
+<pre><code>Chunk.records 解压后：
+
+Schema Record
+Channel Record
+Message Record
+Message Record
+Schema Record
+Channel Record
+Message Record</code></pre>
+
+<p>所以一个 Reader 可以复用同一个 <code>parse_record()</code>：</p>
+<pre><code>外层 stream
+  ├─ Header
+  ├─ Chunk
+  │    ↓ 解压
+  │   内层 stream
+  │    ├─ Schema
+  │    ├─ Channel
+  │    ├─ Message
+  │    └─ Message
+  └─ Message Index</code></pre>
+
+<h3>Chunk 为什么存在</h3>
+<ul>
+<li>批量压缩，提高压缩率。</li>
+<li>把随机访问粒度控制在一个 Chunk，而不是整文件。</li>
+<li>配合 Message Index / Chunk Index 实现高效时间范围查询。</li>
+</ul>
+</section>
+
+<section id="chunk-bytes">
+<h2>14. Chunk 的二进制布局</h2>
+
+<p>逻辑结构：</p>
+<pre><code>06                                  ← opcode = Chunk
+[content_length: 8 bytes]
+
+[message_start_time: uint64]
+[message_end_time: uint64]
+[uncompressed_size: uint64]
+[uncompressed_crc: uint32]
+
+[compression string]
+[records: uint64 length + bytes]</code></pre>
+
+<p>假设：</p>
+<pre><code>start_time = 1000
+end_time = 3000
+uncompressed_size = 117
+compression = "zstd"
+compressed records = 58 bytes</code></pre>
+
+<p>概念布局：</p>
+<pre><code>06
+
+XX XX XX XX XX XX XX XX            ← Chunk content length
+
+E8 03 00 00 00 00 00 00            ← start_time = 1000
+B8 0B 00 00 00 00 00 00            ← end_time = 3000
+
+75 00 00 00 00 00 00 00            ← uncompressed_size = 117
+
+XX XX XX XX                         ← CRC32
+
+04 00 00 00
+7A 73 74 64                         ← "zstd"
+
+3A 00 00 00 00 00 00 00            ← records compressed length = 58
+
+28 B5 2F FD ...                     ← zstd compressed bytes</code></pre>
+
+<p>读取流程：</p>
+<pre><code>Chunk.records compressed bytes
+        ↓
+根据 compression 解压
+        ↓
+uncompressed buffer
+        ↓
+继续 parse Record</code></pre>
+</section>
+
+<section id="message-index">
+<h2>15. Message Index：Chunk 内部的 Topic 目录</h2>
+
+<p>Message Index opcode = <code>0x07</code>。</p>
+
+<pre><code>Message Index
+├─ channel_id
+└─ records:
+    [
+      (log_time, offset),
+      (log_time, offset),
+      ...
+    ]</code></pre>
+
+<p>假设一个 Chunk 解压后：</p>
+<pre><code>offset 0       Message camera
+offset 109     Message speed
+offset 148     Message camera
+offset 357     Message lidar
+offset 1366    Message speed</code></pre>
+
+<p>那么可以有：</p>
+<pre><code>Message Index(camera)
+[
+    (1000, 0),
+    (1020, 148)
+]
+
+Message Index(speed)
+[
+    (1010, 109),
+    (1040, 1366)
+]
+
+Message Index(lidar)
+[
+    (1030, 357)
+]</code></pre>
+
+<p><strong>offset 指向完整 Message Record 的开头，即 opcode 0x05 所在的位置。</strong></p>
+
+<h3>为什么按 Channel 分开</h3>
+<p>因为查询往往是：“我要 `/vehicle/speed` 这个 Topic 在某段时间内的数据”。按 Channel 分索引，可以只加载目标 Channel 的 Message Index。</p>
+</section>
+
+<section id="message-index-bytes">
+<h2>16. Message Index 的真实二进制例子</h2>
+
+<p>假设 speed 的 Channel ID = 2：</p>
+<pre><code>[
+    (time=1010, offset=109),
+    (time=1040, offset=1366)
+]</code></pre>
+
+<p>每个 entry：</p>
+<pre><code>Timestamp uint64  = 8 bytes
+offset    uint64  = 8 bytes
+总计              = 16 bytes</code></pre>
+
+<p>两个 entry = 32 bytes = <code>0x20</code>。</p>
+
+<pre><code>07                                  ← opcode = Message Index
+
+26 00 00 00 00 00 00 00           ← content_length = 38
+
+02 00                               ← channel_id = 2
+
+20 00 00 00                         ← Array payload byte length = 32
+
+F2 03 00 00 00 00 00 00           ← time = 1010
+6D 00 00 00 00 00 00 00           ← offset = 109
+
+10 04 00 00 00 00 00 00           ← time = 1040
+56 05 00 00 00 00 00 00           ← offset = 1366</code></pre>
+
+<div class="tip"><strong>Array 前面的 uint32 是“后面数组 payload 的总字节数”，不是元素个数。</strong></div>
+</section>
+
+<section id="chunk-index">
+<h2>17. Chunk Index：整个文件里的 Chunk 目录</h2>
+
+<p>Chunk Index opcode = <code>0x08</code>，通常写在 Summary 里。</p>
+
+<p>它告诉 Reader：</p>
+<ul>
+<li>这个 Chunk 覆盖什么时间范围。</li>
+<li>这个 Chunk 在文件哪个绝对 offset。</li>
+<li>这个 Chunk 总长度。</li>
+<li>每个 Channel 对应的 Message Index 在文件哪里。</li>
+<li>压缩算法、压缩前后大小。</li>
+</ul>
+
+<pre><code>ChunkIndex
+{
+    message_start_time
+    message_end_time
+
+    chunk_start_offset
+    chunk_length
+
+    message_index_offsets {
+        channel_id -> file offset
+    }
+
+    compression
+    compressed_size
+    uncompressed_size
+}</code></pre>
+
+<p>两级索引关系：</p>
+<pre><code>整个文件
+   ↓
+Chunk Index
+   ↓
+找到 Chunk
+   ↓
+Message Index
+   ↓
+找到 Chunk 内某个 Message</code></pre>
+</section>
+
+<section id="offsets">
+<h2>18. 三套 Offset 坐标系 —— 非常重要</h2>
+
+<table>
+<tr><th>字段</th><th>相对谁</th><th>用途</th></tr>
+<tr><td><code>ChunkIndex.chunk_start_offset</code></td><td>MCAP 文件开头</td><td>直接 <code>file.seek()</code> 找 Chunk</td></tr>
+<tr><td><code>ChunkIndex.message_index_offsets[channel]</code></td><td>MCAP 文件开头</td><td>直接找某 Channel 的 Message Index</td></tr>
+<tr><td><code>MessageIndex.records[].offset</code></td><td>解压后的 Chunk.records 起点</td><td>在内存 buffer 中找 Message</td></tr>
+</table>
+
+<p>图：</p>
+<pre><code>MCAP File：
+
+byte 0
+│
+│  chunk_start_offset
+├───────────────→ Chunk Record
+│
+│  message_index_offsets[channel]
+├───────────────→ Message Index Record
+│
+└────────────────→ EOF
+
+
+Chunk 解压后的另一套地址空间：
+
+byte 0
+│ Message
+│
+│ offset=109
+├───────────────→ Message
+│
+│ offset=148
+├───────────────→ Message
+│
+└────────────────→ buffer end</code></pre>
+
+<div class="danger"><strong>错误：</strong><code>file.seek(message_index_entry.offset)</code><br/>
+Message Index entry 的 offset 不是文件绝对地址。</div>
+
+<p>正确：</p>
+<pre><code>read Chunk
+↓
+decompress Chunk.records
+↓
+buffer + message_index_entry.offset
+↓
+parse Message Record</code></pre>
+</section>
+
+<section id="summary">
+<h2>19. Summary：文件尾部的“全局目录”</h2>
+
+<p>Summary 可以包含：</p>
+<pre><code>Schema
+Channel
+Statistics
+Chunk Index
+Attachment Index
+Metadata Index
+...</code></pre>
+
+<p>它最大的价值：</p>
+<blockquote>Reader 打开一个非常大的 MCAP，不需要先从 Data Section 头扫到尾，就能知道有哪些 Topic、Schema、Chunk 和时间范围。</blockquote>
+
+<p>为什么 Summary 里还要重复 Schema / Channel？因为它们可能最早出现在 Data Section 很前面的位置。随机读取时，如果 Summary 没有副本，Reader 还得跑回前面找定义。</p>
+
+<pre><code>Data Section 里的 Schema/Channel
+= 顺序读取时使用
+
+Summary 里的 Schema/Channel
+= 快速随机访问时使用</code></pre>
+</section>
+
+<section id="summary-offset">
+<h2>20. Summary Offset：目录里的目录</h2>
+
+<p>Footer 能告诉你 Summary 从哪开始，但 Summary 自己也可能很大。所以又有 Summary Offset。</p>
+
+<pre><code>Summary Offset
+{
+    group_opcode
+    group_start
+    group_length
+}</code></pre>
+
+<p>例如：</p>
+<pre><code>Schema group
+start = 99,700,000,000
+length = 20,000
+
+Channel group
+start = 99,700,020,000
+length = 30,000
+
+Chunk Index group
+start = 99,700,050,000
+length = 120,000</code></pre>
+
+<p>于是 Reader 想读 Chunk Index 时，不必先把整个 Summary parse 一遍：</p>
+<pre><code>找到 Chunk Index group
+↓
+seek(group_start)
+↓
+read(group_length)</code></pre>
+</section>
+
+<section id="footer">
+<h2>21. Footer：告诉你 Summary 在哪里</h2>
+
+<pre><code>Footer
+{
+    summary_start
+    summary_offset_start
+    summary_crc
+}</code></pre>
+
+<p>可以把三者关系记成：</p>
+<pre><code>Footer
+= “总目录入口在哪里”
+
+Summary Offset
+= “目录里各类内容分别在哪”
+
+Summary
+= “目录正文”</code></pre>
+
+<p>Reader 通常从文件尾先找到 Footer，而不是从头一路扫描。</p>
+</section>
+
+<section id="reader">
+<h2>22. Reader 随机读取全过程</h2>
+
+<p>假设：</p>
+<pre><code>文件大小 = 100GB
+
+我要：
+topic = /camera/front
+time = 10:32:05.100 ~ 10:32:05.300</code></pre>
+
+<h3>步骤 1：直接跳文件尾</h3>
+<pre><code>seek EOF
+↓
+验证末尾 Magic
+↓
+读取 Footer</code></pre>
+
+<h3>步骤 2：Footer 告诉你 Summary 在哪</h3>
+<pre><code>summary_start = ...
+summary_offset_start = ...</code></pre>
+
+<h3>步骤 3：通过 Summary Offset 找 Channel group</h3>
+<pre><code>Channel #1 /gps/fix
+Channel #2 /lidar/points
+Channel #17 /camera/front
+Channel #33 /vehicle/speed</code></pre>
+
+<p>得到：</p>
+<pre><code>/camera/front
+→ channel_id = 17
+→ schema_id = 4
+→ message_encoding = cdr</code></pre>
+
+<h3>步骤 4：找到 Schema #4</h3>
+<pre><code>Schema #4
+name = sensor_msgs/msg/Image
+encoding = ros2msg
+data = ...</code></pre>
+
+<h3>步骤 5：在 Chunk Index 中找时间相交的 Chunk</h3>
+<pre><code>Chunk #1  10:32:00 ~ 10:32:01
+Chunk #2  10:32:01 ~ 10:32:02
+...
+Chunk #6  10:32:05 ~ 10:32:06</code></pre>
+
+<p>目标时间落在 Chunk #6。</p>
+
+<h3>步骤 6：Chunk Index 给出文件位置</h3>
+<pre><code>chunk_start_offset = 73,000,000,000
+
+message_index_offsets = {
+    2  -> 73,004,200,000
+    17 -> 73,004,205,000
+    33 -> 73,004,210,000
+}</code></pre>
+
+<h3>步骤 7：只读 channel 17 的 Message Index</h3>
+<pre><code>Message Index(channel=17)
+[
+    (05.010, offset=120),
+    (05.043, offset=38120),
+    (05.076, offset=76150),
+    (05.110, offset=114230),
+    (05.143, offset=152412),
+    (05.176, offset=190331),
+    (05.210, offset=228500),
+    (05.243, offset=266281),
+    (05.276, offset=304991),
+    (05.310, offset=343702)
+]</code></pre>
+
+<p>过滤 05.100 ~ 05.300：</p>
+<pre><code>05.110 → 114230
+05.143 → 152412
+05.176 → 190331
+05.210 → 228500
+05.243 → 266281
+05.276 → 304991</code></pre>
+
+<h3>步骤 8：读 Chunk + 解压</h3>
+<pre><code>seek(chunk_start_offset)
+↓
+read Chunk
+↓
+compression=zstd
+↓
+decompress
+↓
+uncompressed_buffer</code></pre>
+
+<h3>步骤 9：直接跳目标 Message</h3>
+<pre><code>parse_record(buffer + 114230)
+parse_record(buffer + 152412)
+...</code></pre>
+
+<h3>步骤 10：CDR 解码</h3>
+<pre><code>Message.data
+  ↓
+Channel.message_encoding = cdr
+  ↓
+Schema = sensor_msgs/msg/Image
+  ↓
+CDR decoder
+  ↓
+Image object</code></pre>
+
+<h3>Reader 全链路总图</h3>
+<pre><code>文件尾
+  ↓
+Footer
+  ↓
+Summary / Summary Offset
+  ↓
+Channel + Schema + Chunk Index
+  ↓
+目标 Chunk
+  ↓
+目标 Channel 的 Message Index
+  ↓
+读取并解压 Chunk
+  ↓
+buffer + offset
+  ↓
+Message
+  ↓
+CDR / Protobuf / JSON decode</code></pre>
+</section>
+
+<section id="writer">
+<h2>23. Writer 从第一条消息到最终文件的完整流程</h2>
+
+<p>假设录两个 Topic：</p>
+<pre><code>/camera/front
+/vehicle/speed</code></pre>
+
+<p>消息时间线：</p>
+<pre><code>t=1000  camera #1
+t=1010  speed  #1
+t=1020  camera #2
+t=1030  speed  #2
+t=1040  speed  #3
+t=1050  camera #3</code></pre>
+
+<p>假设每 3 条 Message flush 一个 Chunk。</p>
+
+<h3>Writer 启动</h3>
+<pre><code>write MAGIC
+write Header
+
+内存状态：
+schemas = {}
+channels = {}
+chunk_buffer = []
+message_indexes = {}
+chunk_indexes = []
+statistics = {}</code></pre>
+
+<h3>第一次收到 camera</h3>
+<pre><code>topic = /camera/front
+type = sensor_msgs/msg/Image
+time = 1000</code></pre>
+
+<p>Schema 未注册：</p>
+<pre><code>schema_id = 1
+append Schema #1 Image</code></pre>
+
+<p>Channel 未注册：</p>
+<pre><code>channel_id = 1
+append Channel #1 /camera/front</code></pre>
+
+<p>准备写 Message 前：</p>
+<pre><code>offset = chunk_buffer.size()</code></pre>
+
+<p>假设此时 <code>chunk_buffer.size() = 200</code>：</p>
+<pre><code>message_indexes[1].push_back(
+    (1000, 200)
+)</code></pre>
+
+<p>然后 append Message。</p>
+
+<h3>第一次收到 speed</h3>
+<pre><code>新 Schema #2 VehicleSpeed
+新 Channel #2 /vehicle/speed
+记录当前 chunk_buffer.size()
+写 Message speed #1
+记录 Message Index</code></pre>
+
+<h3>第三条 Message 到来，Chunk 满</h3>
+<p>此时解压态 chunk buffer 可能是：</p>
+<pre><code>Schema #1 Image
+Channel #1 camera
+Message camera #1
+
+Schema #2 VehicleSpeed
+Channel #2 speed
+Message speed #1
+
+Message camera #2</code></pre>
+
+<p>flush：</p>
+<pre><code>计算 message_start_time
+计算 message_end_time
+计算 uncompressed_size
+计算 CRC（可选）
+↓
+zstd 压缩
+↓
+记录 file.tell() 作为 chunk_start_offset
+↓
+写 Chunk Record
+↓
+紧跟写各 Channel 的 Message Index
+↓
+记录它们各自的 file offset
+↓
+把 Chunk Index 信息存入内存
+↓
+清空 chunk_buffer / message_indexes</code></pre>
+
+<h3>Chunk #2</h3>
+<p>Schema/Channel 已经注册，所以可以只有：</p>
+<pre><code>Message speed #2
+Message speed #3
+Message camera #3</code></pre>
+
+<h3>录制结束</h3>
+<pre><code>flush 最后一个 Chunk
+↓
+Data End
+↓
+Summary
+  ├─ Schema 副本
+  ├─ Channel 副本
+  ├─ Statistics
+  └─ Chunk Index
+↓
+Summary Offset
+↓
+Footer
+↓
+Magic</code></pre>
+
+
+<h3>Writer 完整流程图</h3>
+<pre><code>Recorder 启动
+     │
+     ▼
+MAGIC
+Header
+     │
+     ▼
+收到消息
+     │
+     ├─ 新 Schema？
+     │      │
+     │      yes
+     │      ↓
+     │   写 Schema 到 Chunk
+     │
+     ├─ 新 Channel？
+     │      │
+     │      yes
+     │      ↓
+     │   写 Channel 到 Chunk
+     │
+     ▼
+记录当前 chunk_buffer.size()
+     │
+     │
+     └────→ Message Index:
+            (log_time, offset)
+     │
+     ▼
+写 Message 到 Chunk buffer
+     │
+     ▼
+Chunk 满了吗？
+     │
+     ├── no ─────→ 等下一条消息
+     │
+     └── yes
+          │
+          ▼
+     计算时间范围
+          │
+     计算 CRC
+          │
+       zstd/lz4
+          │
+          ▼
+       写 Chunk
+          │
+          ▼
+     写 Message Index
+          │
+          ▼
+     保存 Chunk Index 信息到内存
+          │
+          ▼
+     清空 Chunk buffer
+          │
+          └────→ 继续接收下一条消息</code></pre>
+
+<h3>Chunk Flush 细化流程</h3>
+<pre><code>chunk_buffer
+   │
+   ├─ Schema / Channel / Message Records
+   │
+   ▼
+计算：
+   message_start_time
+   message_end_time
+   uncompressed_size
+   uncompressed_crc
+   │
+   ▼
+压缩 records
+   │
+   ├─ zstd
+   ├─ lz4
+   └─ 或不压缩
+   │
+   ▼
+file.tell()
+   │
+   └────→ 记录 chunk_start_offset
+   │
+   ▼
+写 Chunk Record
+   │
+   ▼
+对每个出现过 Message 的 channel：
+   │
+   ├─ file.tell()
+   │    └────→ 记录 message_index_offsets[channel]
+   │
+   └─ 写 Message Index Record
+   │
+   ▼
+把本 Chunk 的索引信息放入内存：
+   ChunkIndexInfo {
+       time range,
+       chunk_start_offset,
+       chunk_length,
+       message_index_offsets,
+       compression,
+       compressed_size,
+       uncompressed_size
+   }
+   │
+   ▼
+清空：
+   chunk_buffer
+   message_indexes
+   │
+   ▼
+开始下一个 Chunk</code></pre>
+
+<h3>录制结束时的完整收尾流程</h3>
+<pre><code>录制结束
+    │
+    ▼
+Flush 最后一个 Chunk
+    │
+    ▼
+Data End
+    │
+    ▼
+Summary
+├─ Schema
+├─ Channel
+├─ Statistics
+└─ Chunk Index
+    │
+    ▼
+Summary Offset
+    │
+    ▼
+Footer
+    │
+    ▼
+MAGIC</code></pre>
+
+<div class="tip">
+<strong>Writer 的核心可以概括成两句话：</strong><br/>
+1. Data Section 是边录边写；<br/>
+2. 全局索引和统计是边录边记账，最后在 Summary / Footer 阶段统一结算。
+</div>
+
+<div class="tip"><strong>Writer 的本质：</strong><br/>Data Section 边录边写；全局目录信息边录边“记账”；结束时再把 Summary / Footer 一次性写出来。</div>
+</section>
+
+<section id="four-topics">
+<h2>24. 4 个 Topic、10 条 Message 的完整例子</h2>
+
+<h3>Topic / Schema</h3>
+<pre><code>Schema 1 → sensor_msgs/msg/Image
+Schema 2 → sensor_msgs/msg/PointCloud2
+Schema 3 → sensor_msgs/msg/NavSatFix
+Schema 4 → my_msgs/msg/VehicleSpeed
+
+Channel 1 → /camera/front   → Schema 1
+Channel 2 → /lidar/points   → Schema 2
+Channel 3 → /gps/fix        → Schema 3
+Channel 4 → /vehicle/speed  → Schema 4</code></pre>
+
+<h3>10 条消息按时间交错</h3>
+<pre><code>t=1000
+  #1  /camera/front
+  #2  /vehicle/speed
+  #3  /lidar/points
+
+t=1010
+  #4  /vehicle/speed
+  #5  /gps/fix
+
+t=1020
+  #6  /camera/front
+  #7  /vehicle/speed
+  #8  /lidar/points
+
+t=1030
+  #9  /gps/fix
+  #10 /vehicle/speed</code></pre>
+
+<div class="note"><strong>MCAP 不是按 Topic 分成四个“文件夹”存。</strong><br/>实际 Message 可以按照时间交错排列。</div>
+
+<h3>分两个 Chunk</h3>
+<pre><code>Chunk #1
+├─ （首次出现时）Schema / Channel
+├─ Message #1 camera
+├─ Message #2 speed
+├─ Message #3 lidar
+├─ Message #4 speed
+└─ Message #5 gps
+
+后面紧跟：
+Message Index(camera)
+Message Index(speed)
+Message Index(lidar)
+Message Index(gps)
+
+
+Chunk #2
+├─ Message #6 camera
+├─ Message #7 speed
+├─ Message #8 lidar
+├─ Message #9 gps
+└─ Message #10 speed
+
+后面紧跟：
+Message Index(camera)
+Message Index(speed)
+Message Index(lidar)
+Message Index(gps)</code></pre>
+
+<h3>最终文件</h3>
+<pre><code>MAGIC
+Header
+
+Chunk #1
+Message Index ...
+
+Chunk #2
+Message Index ...
+
+Data End
+
+Summary
+├─ Schema 1/2/3/4
+├─ Channel 1/2/3/4
+├─ Statistics
+├─ Chunk Index #1
+└─ Chunk Index #2
+
+Summary Offset
+Footer
+MAGIC</code></pre>
+</section>
+
+<section id="statistics">
+<h2>25. Statistics 是什么</h2>
+
+<p>Statistics 不是为了定位某条 Message，而是为了让工具快速显示文件概况。</p>
+
+<pre><code>Statistics
+{
+    message_count
+    schema_count
+    channel_count
+    attachment_count
+    metadata_count
+
+    message_start_time
+    message_end_time
+
+    channel_message_counts {
+        channel_id -> count
+    }
+}</code></pre>
+
+<p>例如 4 Topic / 10 Message：</p>
+<pre><code>camera = 2
+lidar  = 2
+gps    = 2
+speed  = 4
+
+total  = 10</code></pre>
+
+<p>因此工具打开文件后可以快速展示：</p>
+<pre><code>Duration: ...
+Topics: 4
+Messages: 10</code></pre>
+</section>
+
+<section id="failure">
+<h2>26. 如果没有 Summary，或者录制异常中断怎么办</h2>
+
+<p>Summary 是可选的。没有 Summary 时，MCAP 仍然可以通过顺序扫描读取：</p>
+<pre><code>从 Data Section 开始
+↓
+逐条 parse Record
+↓
+收集 Schema / Channel
+↓
+读取 Chunk
+↓
+建立自己的索引</code></pre>
+
+<p>代价是大型文件启动和随机访问更慢。</p>
+
+<p>Writer 正常关闭时，通常会：</p>
+<pre><code>flush 最后 Chunk
+↓
+Data End
+↓
+Summary
+↓
+Summary Offset
+↓
+Footer
+↓
+Magic</code></pre>
+
+<p>如果进程崩溃、掉电，可能 Data Section 已经有大量可恢复数据，但最后的 Summary / Footer 不完整。此时恢复工具仍可能通过顺序扫描把消息找出来。</p>
+</section>
+
+<section id="pitfalls">
+<h2>27. 常见误区合集</h2>
+
+<div class="grid">
+<div class="card"><b>误区 1：所有 Schema 必须放文件最前面。</b><br/><span class="muted">不需要。可以运行时动态注册，只要在被引用前已经定义。</span></div>
+<div class="card"><b>误区 2：Topic 按“文件夹”分开存。</b><br/><span class="muted">通常不是。Message 常按时间交错。</span></div>
+<div class="card"><b>误区 3：Chunk.records 是裸 payload。</b><br/><span class="muted">不是。它是完整 MCAP Record 流。</span></div>
+<div class="card"><b>误区 4：Message Index offset 是文件 offset。</b><br/><span class="muted">不是。它相对解压后的 Chunk.records。</span></div>
+<div class="card"><b>误区 5：有 Message Index 就不用解压 Chunk。</b><br/><span class="muted">通常仍需解压；索引主要减少解压后的扫描。</span></div>
+<div class="card"><b>误区 6：Schema.encoding 和 message_encoding 是一回事。</b><br/><span class="muted">前者描述 Schema，后者描述 payload。</span></div>
+<div class="card"><b>误区 7：compression 也是消息编码。</b><br/><span class="muted">不是。compression 只针对 Chunk。</span></div>
+<div class="card"><b>误区 8：Magic 是 Record。</b><br/><span class="muted">不是，它只是固定的 8 字节文件标识。</span></div>
+<div class="card"><b>误区 9：bytes 字段前一定有 uint32 length。</b><br/><span class="muted">不同字段不同规则。</span></div>
+<div class="card"><b>误区 10：Summary 必须存在。</b><br/><span class="muted">可选，没有时仍可顺序解析。</span></div>
+</div>
+</section>
+
+<section id="parser">
+<h2>28. 一个极简 MCAP Parser 的骨架</h2>
+
+<pre><code>while (!eof) {
+    uint8_t opcode = read_u8();
+    uint64_t len = read_u64_le();
+
+    switch (opcode) {
+
+    case 0x03:
+        parse_schema(len);
+        break;
+
+    case 0x04:
+        parse_channel(len);
+        break;
+
+    case 0x05:
+        parse_message(len);
+        break;
+
+    case 0x06:
+        parse_chunk(len);
+        break;
+
+    case 0x07:
+        parse_message_index(len);
+        break;
+
+    case 0x08:
+        parse_chunk_index(len);
+        break;
+
+    case 0x0E:
+        parse_summary_offset(len);
+        break;
+
+    case 0x02:
+        parse_footer(len);
+        break;
+    }
+}</code></pre>
+
+<p>Chunk parser：</p>
+<pre><code>parse_chunk()
+{
+    read chunk metadata
+
+    compressed = read records bytes
+
+    if compression == "zstd":
+        buffer = zstd_decompress(compressed)
+
+    else if compression == "lz4":
+        buffer = lz4_decompress(compressed)
+
+    else:
+        buffer = compressed
+
+    while (!buffer.eof()):
+        parse_record(buffer)
+}</code></pre>
+
+<p>解析 Message 后：</p>
+<pre><code>Message.channel_id
+      ↓
+channel_map[channel_id]
+      ↓
+topic / schema_id / message_encoding
+      ↓
+schema_map[schema_id]
+      ↓
+schema definition
+      ↓
+decode Message.data</code></pre>
+</section>
+
+<section id="writer-code">
+<h2>29. 一个极简 Writer 的骨架</h2>
+
+<pre><code>void writeMessage(
+    Topic topic,
+    Type type,
+    uint64_t logTime,
+    Bytes data)
+{
+    schemaId = ensureSchema(type);
+    channelId = ensureChannel(topic, schemaId);
+
+    uint64_t offset = chunkBuffer.size();
+
+    messageIndexes[channelId].push_back({
+        logTime,
+        offset
+    });
+
+    writeMessageRecord(
+        chunkBuffer,
+        channelId,
+        logTime,
+        data
+    );
+
+    if (chunkBuffer.size() >= chunkSizeLimit) {
+        flushChunk();
+    }
+}</code></pre>
+
+<p>Flush：</p>
+<pre><code>void flushChunk()
+{
+    uncompressed = chunkBuffer;
+    compressed = zstdCompress(uncompressed);
+
+    uint64_t chunkStartOffset = file.tell();
+
+    writeChunkRecord(
+        file,
+        compressed,
+        ...
+    );
+
+    map&lt;uint16_t, uint64_t&gt; messageIndexOffsets;
+
+    for each channelId:
+        messageIndexOffsets[channelId] = file.tell();
+        writeMessageIndex(...);
+
+    chunkIndexes.push_back({
+        chunkStartOffset,
+        messageIndexOffsets,
+        ...
+    });
+
+    chunkBuffer.clear();
+    messageIndexes.clear();
+}</code></pre>
+
+<p>Finish：</p>
+<pre><code>void finish()
+{
+    flushChunk();
+
+    writeDataEnd();
+
+    summaryStart = file.tell();
+
+    writeSchemas();
+    writeChannels();
+    writeStatistics();
+    writeChunkIndexes();
+
+    summaryOffsetStart = file.tell();
+
+    writeSummaryOffsets();
+
+    writeFooter(
+        summaryStart,
+        summaryOffsetStart
+    );
+
+    writeMagic();
+}</code></pre>
+
+<p>最需要避免的实现错误：</p>
+<pre><code>uint64_t file_offset;
+uint64_t chunk_offset;</code></pre>
+
+<p>这两个概念必须分清。前者属于整个文件坐标系，后者属于解压后 Chunk.records 坐标系。</p>
+</section>
+
+
+<section id="qa-reconstruction">
+<h2>30. 按前面对话逐问逐答重新整理</h2>
+
+<p>这一章不是新的摘要，而是把前面对话里你实际问过的问题，按原来的思路重新完整整理一遍。这样以后只看这个 HTML，也能保留当时一步一步建立起来的理解过程。</p>
+
+<h3>31.1 为什么文件前面会有一堆 Schema？Topic 来的时候，不应该提前知道后面的 Schema 才对吗？</h3>
+<p><strong>MCAP 并不要求所有 Schema 在录制开始前就已经完整知道。</strong></p>
+<pre><code>错误印象：
+
+Header
+↓
+所有 Schema
+↓
+所有 Channel
+↓
+所有 Message</code></pre>
+
+<p>真实 Writer 更像按需注册：</p>
+<pre><code>第一次遇到某种消息类型
+    ↓
+Schema 还没注册？
+    ↓ yes
+先写 Schema
+
+第一次遇到某个 Topic
+    ↓
+Channel 还没注册？
+    ↓ yes
+写 Channel
+
+然后才能写 Message</code></pre>
+
+<p>例如：</p>
+<pre><code>t0: 第一次收到 /camera/front
+t1: 又收到 /camera/front
+t2: 第一次收到 /vehicle/speed
+t3: 第一次收到 /lidar/points
+t4: 又收到 /camera/front
+t5: 第一次收到 /gps/fix</code></pre>
+
+<p>那么 Record 流可以是：</p>
+<pre><code>Header
+
+Schema #1 Image
+Channel #1 /camera/front
+Message camera #1
+Message camera #2
+
+Schema #2 VehicleSpeed
+Channel #2 /vehicle/speed
+Message speed #1
+
+Schema #3 PointCloud2
+Channel #3 /lidar/points
+Message lidar #1
+
+Message camera #3
+
+Schema #4 NavSatFix
+Channel #4 /gps/fix
+Message gps #1</code></pre>
+
+<p>真正约束是：</p>
+<pre><code>Message(channel_id=7)
+出现之前
+↓
+Channel #7 必须已经定义
+
+Channel(schema_id=3)
+出现之前
+↓
+Schema #3 必须已经定义</code></pre>
+
+<p>也就是“先声明，再引用”，不是“所有声明必须集中在文件最前面”。在 ROS 2 里，recorder 还可能在真正收到第一条 payload 之前，就通过 ROS graph / subscription 创建阶段知道 Topic 类型，因此 Schema / Channel 甚至可以在第一条 Message 之前就注册。</p>
+
+<h3>31.2 刚才有挺多 encode 的，都是什么？</h3>
+<pre><code>Schema.encoding
+= “Schema 说明书本身用什么格式描述”
+
+Channel.message_encoding
+= “真正 Message.data 怎么序列化成 bytes”
+
+Chunk.compression
+= “一大批 Record 怎么压缩”</code></pre>
+
+<p>ROS 2 最典型：</p>
+<pre><code>Schema.encoding = "ros2msg"
+Channel.message_encoding = "cdr"
+Chunk.compression = "zstd"</code></pre>
+
+<p>读取链路：</p>
+<pre><code>Chunk
+compression = zstd
+      │
+      ▼
+zstd 解压
+      │
+      ▼
+得到 MCAP Record 流
+      │
+      ▼
+找到 Message
+      │
+Channel.message_encoding = cdr
+      │
+      ▼
+CDR 解码 Message.data
+      │
+      ▼
+Schema.encoding = ros2msg
+      │
+      ▼
+根据 ROS2 类型定义还原字段</code></pre>
+
+<p>如果是 Protobuf：</p>
+<pre><code>Schema.encoding = protobuf
+Channel.message_encoding = protobuf</code></pre>
+<p>前一个表示 Schema 本身是 protobuf descriptor；后一个表示 Message.data 是 protobuf serialized bytes。</p>
+
+<h3>31.3 Record 是什么？Schema 算不算 Record？Channel 算不算？</h3>
+<p>答案：<strong>都算。</strong></p>
+<pre><code>Record
+├─ Header
+├─ Footer
+├─ Schema
+├─ Channel
+├─ Message
+├─ Chunk
+├─ Message Index
+├─ Chunk Index
+├─ Statistics
+├─ Metadata
+├─ Attachment
+├─ Data End
+└─ ...</code></pre>
+
+<p>Record 是总称。所有 Record 都使用同一个外壳：</p>
+<pre><code>[opcode: 1 byte]
+[content_length: uint64]
+[content: N bytes]</code></pre>
+<p>Magic 不属于 Record。</p>
+
+<h3>31.4 Opcode 怎么区分这些 Record？</h3>
+<pre><code>0x01 Header
+0x02 Footer
+0x03 Schema
+0x04 Channel
+0x05 Message
+0x06 Chunk
+0x07 Message Index
+0x08 Chunk Index
+...
+0x0F Data End</code></pre>
+
+<p>Reader 最小骨架：</p>
+<pre><code>while (...) {
+    opcode = read_u8();
+    len = read_u64_le();
+
+    switch (opcode) {
+        case 0x03: parse_schema(len); break;
+        case 0x04: parse_channel(len); break;
+        case 0x05: parse_message(len); break;
+        case 0x06: parse_chunk(len); break;
+    }
+}</code></pre>
+
+<p>只看 opcode 序列甚至就能先看到文件骨架：</p>
+<pre><code>01 → Header
+03 → Schema
+04 → Channel
+05 → Message
+05 → Message
+03 → Schema
+04 → Channel
+05 → Message
+0F → Data End
+02 → Footer</code></pre>
+
+<h3>31.5 最小例子怎么逐字节看？</h3>
+<pre><code>1 个 Schema
+1 个 Channel
+2 个 Message
+
+Topic:
+/vehicle/speed
+
+Type:
+VehicleSpeed {
+    float64 speed
+}</code></pre>
+
+<p>Schema：</p>
+<pre><code>id = 1
+name = "VehicleSpeed"
+encoding = "ros2msg"
+data = "float64 speed"</code></pre>
+
+<p>长度计算：</p>
+<pre><code>id              2
+name          4+12 = 16
+encoding       4+7 = 11
+data          4+13 = 17
+---------------------
+content_length    46 = 0x2E</code></pre>
+
+<pre><code>03
+2E 00 00 00 00 00 00 00
+...</code></pre>
+
+<p>Message 固定前缀：</p>
+<pre><code>channel_id    uint16
+sequence      uint32
+log_time      uint64
+publish_time  uint64
+
+之后剩余 bytes
+= Message.data</code></pre>
+
+<p>所以 Message.data 通常不需要额外长度字段。</p>
+
+<h3>31.6 Chunk 到底是什么？</h3>
+<p>Chunk 是“Record 里面再装 Record”。</p>
+<pre><code>外层：
+Header
+Chunk
+Message Index
+Message Index
+Data End
+
+Chunk 解压以后：
+Schema
+Channel
+Message
+Message
+Message</code></pre>
+
+<p>Chunk.records 不是裸 payload，而是完整 MCAP Record 流。因此 Chunk 解压后可以继续复用 <code>parse_record()</code>。</p>
+
+<h3>31.7 Message Index 到底索引什么？</h3>
+<p>它是：<strong>某一个 Chunk 内，某一个 Channel 的所有 Message 的 (log_time, offset) 列表。</strong></p>
+<pre><code>offset 0      Message camera
+offset 109    Message speed
+offset 148    Message camera
+offset 357    Message lidar
+offset 1366   Message speed</code></pre>
+
+<pre><code>Message Index(speed)
+[
+    (1010, 109),
+    (1040, 1366)
+]</code></pre>
+
+<p>offset 指向完整 Message Record 开头，也就是 opcode <code>0x05</code> 所在位置，不是 Message.data，也不是 Message.content。</p>
+
+<h3>31.8 Message Index 的 offset 到底以谁为 0？</h3>
+<pre><code>MessageIndex.records[].offset
+= 相对于“解压后的 Chunk.records buffer 起点”</code></pre>
+
+<p>因此错误：</p>
+<pre><code>file.seek(1366)
+file.seek(chunk_file_offset + 1366)</code></pre>
+
+<p>正确：</p>
+<pre><code>读取 Chunk
+↓
+解压 Chunk.records
+↓
+得到 uncompressed buffer
+↓
+buffer + 1366
+↓
+目标 Message Record</code></pre>
+
+<h3>31.9 有 Message Index，为什么还是要解压 Chunk？</h3>
+<p>因为 Message Index 的 offset 是解压后坐标。普通 zstd 压缩不存在简单的“解压后 byte 1366 = 压缩后 byte X”映射。</p>
+<pre><code>随机定位 Chunk
+↓
+读取并解压 Chunk
+↓
+用 Message Index 快速跳到目标 Message</code></pre>
+
+<p>Message Index 优化的是“避免解压后从 buffer[0] 一条条扫描”，不是“完全避免解压”。</p>
+
+<h3>31.10 Chunk Index 和 Message Index 到底是什么关系？</h3>
+<pre><code>Chunk Index
+= 仓库里哪个箱子
+
+Message Index
+= 箱子里哪件东西</code></pre>
+
+<pre><code>整个 MCAP 文件
+      ↓
+Chunk Index
+      ↓
+Chunk
+      ↓
+Message Index
+      ↓
+Message</code></pre>
+
+<p>Chunk Index 还会记录：</p>
+<pre><code>chunk_start_offset
+chunk_length
+
+message_index_offsets {
+    channel_id -> Message Index Record 的文件绝对 offset
+}</code></pre>
+
+<h3>31.11 Summary 为什么还要重复 Schema / Channel？</h3>
+<p>因为 Reader 随机读取通常从文件尾开始。如果 Schema / Channel 只存在 Data Section 很前面的位置，Reader 找到目标 Chunk 后还要来回跳。因此 Summary 里放副本，让 Reader 能从文件尾快速建立：</p>
+<pre><code>channel_id → topic / schema_id / message_encoding
+schema_id  → type definition</code></pre>
+
+<h3>31.12 Footer 已经告诉 Summary 在哪，为什么还需要 Summary Offset？</h3>
+<p>Footer 只告诉你 Summary 整体入口；Summary Offset 告诉你 Summary 内各类 Record Group 在哪里。</p>
+<pre><code>Footer
+= 总目录入口
+
+Summary Offset
+= Schema group / Channel group / Chunk Index group 各在哪里
+
+Summary
+= 目录正文</code></pre>
+
+<h3>31.13 一个 Reader 打开 100GB MCAP，怎么快速读某个时间段？</h3>
+<pre><code>seek 文件尾
+↓
+Footer
+↓
+Summary Offset
+↓
+Channel group
+↓
+找到 /camera/front → channel_id
+↓
+Schema group
+↓
+找到消息类型
+↓
+Chunk Index group
+↓
+找时间范围相交的 Chunk
+↓
+message_index_offsets[channel_id]
+↓
+读目标 Message Index
+↓
+筛出目标时间的 Message offset
+↓
+读目标 Chunk
+↓
+解压
+↓
+buffer + offset
+↓
+Message
+↓
+CDR / Protobuf / JSON decode</code></pre>
+
+<h3>31.14 Writer 是怎么从第一条消息一路写到最终文件的？</h3>
+<pre><code>Recorder 启动
+     │
+     ▼
+MAGIC
+Header
+     │
+     ▼
+收到消息
+     │
+     ├─ 新 Schema？
+     │      │
+     │      yes
+     │      ↓
+     │   写 Schema 到 Chunk
+     │
+     ├─ 新 Channel？
+     │      │
+     │      yes
+     │      ↓
+     │   写 Channel 到 Chunk
+     │
+     ▼
+记录当前 chunk_buffer.size()
+     │
+     └────→ Message Index:
+            (log_time, offset)
+     │
+     ▼
+写 Message 到 Chunk buffer
+     │
+     ▼
+Chunk 满了吗？
+     │
+     ├── no ─────→ 等下一条消息
+     │
+     └── yes
+          │
+          ▼
+     计算时间范围
+          │
+     计算 CRC
+          │
+       zstd/lz4
+          │
+          ▼
+       写 Chunk
+          │
+          ▼
+     写 Message Index
+          │
+          ▼
+     保存 Chunk Index 信息到内存
+          │
+          ▼
+     清空 Chunk buffer
+          │
+          └────→ 下一条消息</code></pre>
+
+<p>结束：</p>
+<pre><code>Flush 最后一个 Chunk
+↓
+Data End
+↓
+Summary
+  ├─ Schema
+  ├─ Channel
+  ├─ Statistics
+  └─ Chunk Index
+↓
+Summary Offset
+↓
+Footer
+↓
+Magic</code></pre>
+
+<h3>31.15 Writer 为什么能自然生成 Message Index offset？</h3>
+<p>因为写 Message 前，Writer 已经知道当前 <code>chunk_buffer.size()</code>，这正是这条 Message 在解压后 Chunk.records 中的起点。</p>
+
+<pre><code>uint64_t offset = chunkBuffer.size();
+
+messageIndexes[channelId].push_back({
+    logTime,
+    offset
+});
+
+writeMessageRecord(chunkBuffer, msg);</code></pre>
+
+<h3>31.16 为什么有两种 offset 世界？</h3>
+<pre><code>file offset
+= 整个 MCAP 文件里的坐标
+
+chunk offset
+= 解压后 Chunk.records 里的坐标</code></pre>
+
+<pre><code>file offset
+→ ChunkIndex.chunk_start_offset
+→ ChunkIndex.message_index_offsets[...]
+
+chunk offset
+→ MessageIndex.records[].offset</code></pre>
+
+<h3>31.17 4 个 Topic、10 条 Message 实际怎么排？</h3>
+<pre><code>/camera/front
+/lidar/points
+/gps/fix
+/vehicle/speed</code></pre>
+
+<pre><code>#1  camera
+#2  speed
+#3  lidar
+#4  speed
+#5  gps
+#6  camera
+#7  speed
+#8  lidar
+#9  gps
+#10 speed</code></pre>
+
+<p>这说明 MCAP 不是按 Topic 分目录，而是更接近按时间不断追加 Record 流。分成多个 Chunk 后，每个 Chunk 再分别带对应 Channel 的 Message Index，最终 Summary 统一保存 Chunk Index 和统计。</p>
+
+<h3>31.18 Chunk 大小为什么会影响随机访问？</h3>
+<p>因为 Chunk 通常就是压缩与随机读取的基本粒度。</p>
+<pre><code>Chunk 很大：
+  压缩率通常更好
+  Record/Index 开销更少
+  但随机读取一个很小时间窗口也可能需要解压很大一块
+
+Chunk 很小：
+  随机访问粒度更细
+  但 Chunk / Index 数量更多
+  压缩率可能下降
+  元数据开销增加</code></pre>
+
+<p>所以 Chunk size 本质是：<strong>压缩效率、顺序吞吐、随机读取粒度之间的 tradeoff。</strong></p>
+</section>
+
+
+<section id="foxglove-remote">
+<h2>31. Foxglove 远程 MCAP：加载、Seek、Range 请求与多 Topic 性能问题</h2>
+
+<p class="lead">这一章把前面已经理解的 MCAP 文件结构，真正连接到 Foxglove 的远程播放行为。目标是回答四个实际问题：<strong>远程 MCAP 怎么打开、Seek 到底怎么做、为什么一次 Seek 有时会请求很多 Chunk、为什么 Topic 多以后明显变慢。</strong></p>
+
+<div class="note">
+<strong>当前资料边界（已重新核对）：</strong><br/>
+Foxglove 官方文档明确说明 HTTP Remote Files 通过分块方式加载，远端必须支持 CORS 和 Range requests；其 troubleshooting 也明确要求暴露 <code>Accept-Ranges</code>。旧的 <code>foxglove/studio</code> GitHub 仓库已于 2024-07-18 归档，因此本章不会把当前商业版前端的 panel/cursor 调度细节伪装成“已读源码事实”。MCAP 的 Footer / Summary / Chunk Index / Message Index 行为则来自公开规范与 SDK。
+</div>
+
+
+<div class="note">
+<strong>先抓住一个核心：</strong><br/>
+Foxglove 的 HTTP Remote File 不是把整个 MCAP 一次下载下来，而是依靠服务器的 <code>HTTP Range</code> 能力按字节区间读取。官方文档明确要求远程文件服务器支持 CORS 和 byte-range requests；这样客户端才能分块读取，而不是把整个文件装进内存。
+</div>
+
+<h3>31.1 整体网络拓扑：Foxglove 到远程 MCAP 之间发生什么</h3>
+
+<div class="viz-wrap">
+<div class="viz-title">图 1：远程 MCAP 的实际数据通路</div>
+<div class="viz-sub">蓝色是控制/索引路径，橙色是 Range 数据读取，红色区域是常见性能瓶颈。</div>
+<svg class="diagram" viewBox="0 0 1120 430" role="img" aria-label="Foxglove remote MCAP network architecture">
+<defs>
+  <marker id="arr1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7dd3fc"/></marker>
+  <marker id="arr1o" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#f59e0b"/></marker>
+</defs>
+<rect x="25" y="120" width="180" height="165" rx="16" fill="#12203a" stroke="#38bdf8" stroke-width="2"/>
+<text x="115" y="150" text-anchor="middle" fill="#e5edf8" font-size="18" font-weight="700">Foxglove Browser</text>
+<text x="115" y="183" text-anchor="middle" fill="#9fb0c5" font-size="13">Timeline / Plot / 3D / Image</text>
+<text x="115" y="208" text-anchor="middle" fill="#9fb0c5" font-size="13">Playback Engine</text>
+<text x="115" y="233" text-anchor="middle" fill="#9fb0c5" font-size="13">MCAP Indexed Reader</text>
+<text x="115" y="258" text-anchor="middle" fill="#9fb0c5" font-size="13">Range cache / scheduler</text>
+
+<rect x="300" y="135" width="175" height="130" rx="16" fill="#152033" stroke="#64748b"/>
+<text x="387" y="166" text-anchor="middle" fill="#e5edf8" font-size="17" font-weight="700">CDN / Nginx / API</text>
+<text x="387" y="197" text-anchor="middle" fill="#9fb0c5" font-size="13">CORS</text>
+<text x="387" y="220" text-anchor="middle" fill="#9fb0c5" font-size="13">Accept-Ranges: bytes</text>
+<text x="387" y="243" text-anchor="middle" fill="#9fb0c5" font-size="13">206 Partial Content</text>
+
+<rect x="570" y="135" width="180" height="130" rx="16" fill="#152033" stroke="#64748b"/>
+<text x="660" y="166" text-anchor="middle" fill="#e5edf8" font-size="17" font-weight="700">Object Storage</text>
+<text x="660" y="197" text-anchor="middle" fill="#9fb0c5" font-size="13">S3 / GCS / Azure</text>
+<text x="660" y="220" text-anchor="middle" fill="#9fb0c5" font-size="13">静态 .mcap object</text>
+<text x="660" y="243" text-anchor="middle" fill="#9fb0c5" font-size="13">支持 byte range</text>
+
+<rect x="845" y="70" width="245" height="260" rx="16" fill="#101827" stroke="#7dd3fc"/>
+<text x="967" y="102" text-anchor="middle" fill="#e5edf8" font-size="18" font-weight="700">Remote MCAP</text>
+<text x="875" y="138" fill="#93c5fd" font-size="13">尾部：</text>
+<text x="925" y="138" fill="#dbeafe" font-size="13">Footer</text>
+<text x="925" y="160" fill="#dbeafe" font-size="13">Summary Offset</text>
+<text x="925" y="182" fill="#dbeafe" font-size="13">Summary / Chunk Index</text>
+<line x1="865" y1="198" x2="1070" y2="198" stroke="#334155"/>
+<text x="875" y="226" fill="#fbbf24" font-size="13">Data：</text>
+<text x="925" y="226" fill="#fde68a" font-size="13">Chunk #1</text>
+<text x="925" y="248" fill="#fde68a" font-size="13">Message Index...</text>
+<text x="925" y="270" fill="#fde68a" font-size="13">Chunk #2</text>
+<text x="925" y="292" fill="#fde68a" font-size="13">...</text>
+
+<line x1="205" y1="175" x2="300" y2="175" stroke="#7dd3fc" stroke-width="3" marker-end="url(#arr1)"/>
+<text x="252" y="160" text-anchor="middle" fill="#7dd3fc" font-size="12">Range 请求</text>
+<line x1="475" y1="175" x2="570" y2="175" stroke="#7dd3fc" stroke-width="3" marker-end="url(#arr1)"/>
+<line x1="750" y1="175" x2="845" y2="175" stroke="#7dd3fc" stroke-width="3" marker-end="url(#arr1)"/>
+
+<path d="M845,255 C750,365 390,370 205,260" fill="none" stroke="#f59e0b" stroke-width="3" marker-end="url(#arr1o)"/>
+<text x="535" y="382" text-anchor="middle" fill="#fbbf24" font-size="13">206 Partial Content：只返回请求的字节范围，而不是整个 100GB 文件</text>
+
+<rect x="282" y="300" width="486" height="70" rx="12" fill="#2a1215" stroke="#ef4444"/>
+<text x="525" y="328" text-anchor="middle" fill="#fecaca" font-size="14" font-weight="700">性能危险区</text>
+<text x="525" y="352" text-anchor="middle" fill="#fca5a5" font-size="12">大量小 Range + 高 RTT + 请求取消 + offset 来回跳 = 带宽没跑满但播放仍很慢</text>
+</svg>
+<div class="legend"><span class="info">索引/Range 控制路径</span><span class="warnc">实际 Chunk 数据</span><span class="bad">高概率瓶颈</span></div>
+</div>
+
+<p>服务器侧至少要正确支持：</p>
+<pre><code>Accept-Ranges: bytes
+
+Range: bytes=A-B
+→
+HTTP 206 Partial Content
+
+Content-Range: bytes A-B/TOTAL</code></pre>
+
+<p>如果跨域，还需要正确的 CORS，并让浏览器能看到 range 相关 header。Foxglove 官方 troubleshooting 特别指出应暴露 <code>Accept-Ranges</code>。</p>
+
+<h3>31.2 第一次打开远程 MCAP：不是先下载数据，而是先找“地图”</h3>
+
+<div class="viz-wrap">
+<div class="viz-title">图 2：首次打开的逻辑时序</div>
+<div class="viz-sub">具体 Range 合并与缓存大小属于实现细节，但索引路径来自 MCAP 文件结构本身。</div>
+<svg class="diagram" viewBox="0 0 1100 520">
+<defs><marker id="arr2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7dd3fc"/></marker></defs>
+<text x="120" y="38" text-anchor="middle" fill="#e5edf8" font-size="16" font-weight="700">Foxglove</text>
+<text x="500" y="38" text-anchor="middle" fill="#e5edf8" font-size="16" font-weight="700">HTTP Server</text>
+<text x="880" y="38" text-anchor="middle" fill="#e5edf8" font-size="16" font-weight="700">MCAP File</text>
+<line x1="120" y1="55" x2="120" y2="490" stroke="#334155"/>
+<line x1="500" y1="55" x2="500" y2="490" stroke="#334155"/>
+<line x1="880" y1="55" x2="880" y2="490" stroke="#334155"/>
+
+<line x1="120" y1="95" x2="500" y2="95" stroke="#7dd3fc" stroke-width="2.5" marker-end="url(#arr2)"/>
+<text x="310" y="82" text-anchor="middle" fill="#93c5fd" font-size="13">读取文件尾附近字节 / Footer</text>
+<line x1="500" y1="125" x2="880" y2="125" stroke="#7dd3fc" stroke-width="2.5" marker-end="url(#arr2)"/>
+<text x="690" y="112" text-anchor="middle" fill="#93c5fd" font-size="13">Range: tail bytes</text>
+<line x1="880" y1="155" x2="120" y2="155" stroke="#86efac" stroke-width="2.5" marker-end="url(#arr2)"/>
+<text x="500" y="143" text-anchor="middle" fill="#86efac" font-size="13">Footer → summary_start / summary_offset_start</text>
+
+<line x1="120" y1="215" x2="880" y2="215" stroke="#7dd3fc" stroke-width="2.5" marker-end="url(#arr2)"/>
+<text x="500" y="202" text-anchor="middle" fill="#93c5fd" font-size="13">Range：Summary / Summary Offset</text>
+<line x1="880" y1="250" x2="120" y2="250" stroke="#86efac" stroke-width="2.5" marker-end="url(#arr2)"/>
+<text x="500" y="238" text-anchor="middle" fill="#86efac" font-size="13">Schema + Channel + Statistics + Chunk Index</text>
+
+<rect x="220" y="295" width="560" height="120" rx="14" fill="#101a2d" stroke="#38bdf8"/>
+<text x="500" y="326" text-anchor="middle" fill="#e5edf8" font-size="15" font-weight="700">此时即使数据区是 100GB，Reader 已经知道：</text>
+<text x="500" y="354" text-anchor="middle" fill="#9fb0c5" font-size="13">有哪些 Topic / Schema</text>
+<text x="500" y="378" text-anchor="middle" fill="#9fb0c5" font-size="13">文件起止时间 / Message 统计</text>
+<text x="500" y="402" text-anchor="middle" fill="#9fb0c5" font-size="13">每个 Chunk 的时间范围、file offset 和长度</text>
+
+<text x="500" y="465" text-anchor="middle" fill="#fbbf24" font-size="14" font-weight="700">真正的 Image / PointCloud / IMU payload 可能此时还完全没下载。</text>
+</svg>
+</div>
+
+<p>MCAP 的公开 C++ Reader 在读取 Summary 后，会把 Chunk Index 按消息时间范围构造成查询结构；这就是为什么后续可以用时间范围快速找到相交 Chunk，而不用从文件头开始扫。</p>
+
+<h3>31.3 Seek 到某个时间点，真正发生了什么</h3>
+
+<p>假设拖动 Timeline 到 <code>32:15.500</code>，当前 Layout 使用：</p>
+<pre><code>/camera/front
+/lidar/points
+/vehicle/speed</code></pre>
+
+<div class="viz-wrap">
+<div class="viz-title">图 3：一次 Seek 从 UI 一路走到 Message</div>
+<svg class="diagram" viewBox="0 0 1130 520">
+<defs><marker id="arr3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7dd3fc"/></marker></defs>
+<g fill="#12203a" stroke="#38bdf8">
+<rect x="25" y="205" width="130" height="75" rx="10"/><rect x="195" y="205" width="140" height="75" rx="10"/>
+<rect x="375" y="205" width="145" height="75" rx="10"/><rect x="560" y="205" width="145" height="75" rx="10"/>
+<rect x="745" y="205" width="145" height="75" rx="10"/><rect x="930" y="205" width="165" height="75" rx="10"/>
+</g>
+<text x="90" y="232" text-anchor="middle" fill="#e5edf8" font-size="14" font-weight="700">Timeline</text><text x="90" y="255" text-anchor="middle" fill="#9fb0c5" font-size="12">seek(T)</text>
+<text x="265" y="232" text-anchor="middle" fill="#e5edf8" font-size="14" font-weight="700">Subscriptions</text><text x="265" y="255" text-anchor="middle" fill="#9fb0c5" font-size="12">topics + time windows</text>
+<text x="447" y="232" text-anchor="middle" fill="#e5edf8" font-size="14" font-weight="700">Chunk Index</text><text x="447" y="255" text-anchor="middle" fill="#9fb0c5" font-size="12">T → Chunk(s)</text>
+<text x="632" y="232" text-anchor="middle" fill="#e5edf8" font-size="14" font-weight="700">HTTP Range</text><text x="632" y="255" text-anchor="middle" fill="#9fb0c5" font-size="12">read compressed chunk</text>
+<text x="817" y="232" text-anchor="middle" fill="#e5edf8" font-size="14" font-weight="700">Decompress</text><text x="817" y="255" text-anchor="middle" fill="#9fb0c5" font-size="12">zstd / lz4</text>
+<text x="1012" y="232" text-anchor="middle" fill="#e5edf8" font-size="14" font-weight="700">Message Decode</text><text x="1012" y="255" text-anchor="middle" fill="#9fb0c5" font-size="12">Index → CDR → Panel</text>
+<g stroke="#7dd3fc" stroke-width="3" marker-end="url(#arr3)">
+<line x1="155" y1="243" x2="195" y2="243"/><line x1="335" y1="243" x2="375" y2="243"/><line x1="520" y1="243" x2="560" y2="243"/><line x1="705" y1="243" x2="745" y2="243"/><line x1="890" y1="243" x2="930" y2="243"/>
+</g>
+
+<rect x="382" y="70" width="130" height="88" rx="10" fill="#101827" stroke="#64748b"/>
+<text x="447" y="96" text-anchor="middle" fill="#e5edf8" font-size="12">Chunk #1002</text><text x="447" y="118" text-anchor="middle" fill="#9fb0c5" font-size="11">32:15.0–15.5</text>
+<text x="447" y="140" text-anchor="middle" fill="#9fb0c5" font-size="11">offset / length</text>
+<line x1="447" y1="158" x2="447" y2="205" stroke="#64748b"/>
+
+<rect x="750" y="337" width="135" height="110" rx="10" fill="#101827" stroke="#f59e0b"/>
+<text x="817" y="365" text-anchor="middle" fill="#fde68a" font-size="13" font-weight="700">Chunk.records</text>
+<text x="817" y="389" text-anchor="middle" fill="#fbbf24" font-size="11">Message camera</text>
+<text x="817" y="410" text-anchor="middle" fill="#fbbf24" font-size="11">Message lidar</text>
+<text x="817" y="431" text-anchor="middle" fill="#fbbf24" font-size="11">Message speed...</text>
+<line x1="817" y1="280" x2="817" y2="337" stroke="#f59e0b"/>
+
+<rect x="935" y="342" width="155" height="96" rx="10" fill="#102016" stroke="#22c55e"/>
+<text x="1012" y="368" text-anchor="middle" fill="#bbf7d0" font-size="12" font-weight="700">Message Index</text>
+<text x="1012" y="392" text-anchor="middle" fill="#86efac" font-size="11">(time → offset)</text>
+<text x="1012" y="416" text-anchor="middle" fill="#86efac" font-size="11">buffer + offset</text>
+<line x1="1012" y1="280" x2="1012" y2="342" stroke="#22c55e"/>
+</svg>
+</div>
+
+<p>这条路径和前面学到的 MCAP 完全对应：</p>
+<div class="flowline">
+<span class="flowbox">Topic</span><span class="arrow">→</span>
+<span class="flowbox">Channel ID</span><span class="arrow">→</span>
+<span class="flowbox">时间范围</span><span class="arrow">→</span>
+<span class="flowbox">Chunk Index</span><span class="arrow">→</span>
+<span class="flowbox">HTTP Range</span><span class="arrow">→</span>
+<span class="flowbox">Decompress</span><span class="arrow">→</span>
+<span class="flowbox">Message Index</span><span class="arrow">→</span>
+<span class="flowbox">Message</span>
+</div>
+
+<h3>31.4 为什么只要一个 Topic，也可能必须下载整个 Chunk</h3>
+
+<div class="viz-wrap">
+<div class="viz-title">图 4：压缩边界才是远程下载的关键边界</div>
+<svg class="diagram" viewBox="0 0 1080 430">
+<defs><marker id="arr4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#f59e0b"/></marker></defs>
+<rect x="55" y="80" width="310" height="270" rx="15" fill="#121a2a" stroke="#64748b"/>
+<text x="210" y="112" text-anchor="middle" fill="#e5edf8" font-size="16" font-weight="700">解压前：一个 zstd Chunk</text>
+<rect x="90" y="145" width="240" height="165" rx="10" fill="#2a2111" stroke="#f59e0b"/>
+<text x="210" y="174" text-anchor="middle" fill="#fde68a" font-size="13">compressed bytes</text>
+<text x="210" y="202" text-anchor="middle" fill="#fbbf24" font-size="12">camera + lidar + imu + speed</text>
+<text x="210" y="229" text-anchor="middle" fill="#fbbf24" font-size="12">混在同一压缩流中</text>
+<text x="210" y="270" text-anchor="middle" fill="#fca5a5" font-size="12">无法直接从压缩字节里切出 speed</text>
+
+<line x1="365" y1="216" x2="510" y2="216" stroke="#f59e0b" stroke-width="4" marker-end="url(#arr4)"/>
+<text x="438" y="195" text-anchor="middle" fill="#fbbf24" font-size="13">下载整个 Chunk</text>
+
+<rect x="530" y="70" width="485" height="290" rx="15" fill="#101827" stroke="#38bdf8"/>
+<text x="772" y="103" text-anchor="middle" fill="#e5edf8" font-size="16" font-weight="700">解压后 Chunk.records</text>
+
+<rect x="570" y="138" width="390" height="43" rx="7" fill="#172554" stroke="#3b82f6"/>
+<text x="765" y="165" text-anchor="middle" fill="#bfdbfe" font-size="12">camera Message — 很大</text>
+<rect x="570" y="190" width="390" height="43" rx="7" fill="#3f1d2e" stroke="#ec4899"/>
+<text x="765" y="217" text-anchor="middle" fill="#fbcfe8" font-size="12">lidar Message — 很大</text>
+<rect x="570" y="242" width="390" height="43" rx="7" fill="#16302a" stroke="#22c55e"/>
+<text x="765" y="269" text-anchor="middle" fill="#bbf7d0" font-size="12">speed Message — 可能只有几十字节 ← 你真正要的</text>
+<rect x="570" y="294" width="390" height="43" rx="7" fill="#172033" stroke="#64748b"/>
+<text x="765" y="321" text-anchor="middle" fill="#cbd5e1" font-size="12">imu / tf / other messages...</text>
+</svg>
+</div>
+
+<div class="callout-red">
+<strong>性能关键：</strong>Topic filter 并不等于 HTTP payload filter。只要目标 Message 和大 Camera/LiDAR 消息处在同一个压缩 Chunk 中，远端读取通常必须先拿到并解压整个 Chunk。
+</div>
+
+<h3>31.5 为什么一次 Seek 会看到大量 Chunk 请求</h3>
+
+<p>“用户只拖了一下时间轴”并不代表内部只有一个时间点请求。不同 Panel 的需求可以不同：</p>
+
+<table>
+<tr><th>UI / 数据需求</th><th>可能需要的数据范围</th><th>对 Chunk 数量的影响</th></tr>
+<tr><td>Image</td><td>当前附近一帧或短窗口</td><td>通常较小</td></tr>
+<tr><td>Plot</td><td>当前视窗的几十秒/几分钟历史</td><td>可能很多 Chunk</td></tr>
+<tr><td>3D / PointCloud</td><td>当前附近数据 + transforms</td><td>高带宽、解压重</td></tr>
+<tr><td>状态型可视化</td><td>可能需要历史状态才能还原当前状态</td><td>可能读取 seek 前的数据；具体策略依播放器实现</td></tr>
+<tr><td>多个 Panel</td><td>各自订阅不同 Topic / 时间窗口</td><td>请求集合取并集后显著扩大</td></tr>
+</table>
+
+<div class="viz-wrap">
+<div class="viz-title">图 5：一个 UI Seek 为什么可能扇出成几十甚至几百个 Chunk</div>
+<svg class="diagram" viewBox="0 0 1130 570">
+<defs><marker id="arr5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7dd3fc"/></marker></defs>
+<rect x="35" y="230" width="150" height="80" rx="12" fill="#12203a" stroke="#38bdf8"/>
+<text x="110" y="260" text-anchor="middle" fill="#e5edf8" font-size="14" font-weight="700">seek(T)</text>
+<text x="110" y="284" text-anchor="middle" fill="#9fb0c5" font-size="12">用户只做一次动作</text>
+
+<g fill="#101827" stroke="#64748b">
+<rect x="270" y="55" width="170" height="72" rx="10"/><rect x="270" y="160" width="170" height="72" rx="10"/>
+<rect x="270" y="265" width="170" height="72" rx="10"/><rect x="270" y="370" width="170" height="72" rx="10"/>
+<rect x="270" y="475" width="170" height="72" rx="10"/>
+</g>
+<text x="355" y="83" text-anchor="middle" fill="#e5edf8" font-size="13">Image panel</text><text x="355" y="106" text-anchor="middle" fill="#9fb0c5" font-size="11">T ± 很短窗口</text>
+<text x="355" y="188" text-anchor="middle" fill="#e5edf8" font-size="13">Plot panel</text><text x="355" y="211" text-anchor="middle" fill="#9fb0c5" font-size="11">T 前后 60s</text>
+<text x="355" y="293" text-anchor="middle" fill="#e5edf8" font-size="13">3D panel</text><text x="355" y="316" text-anchor="middle" fill="#9fb0c5" font-size="11">PointCloud + TF</text>
+<text x="355" y="398" text-anchor="middle" fill="#e5edf8" font-size="13">Raw messages</text><text x="355" y="421" text-anchor="middle" fill="#9fb0c5" font-size="11">多个 selected topics</text>
+<text x="355" y="503" text-anchor="middle" fill="#e5edf8" font-size="13">其他 panel</text><text x="355" y="526" text-anchor="middle" fill="#9fb0c5" font-size="11">各自 time range</text>
+
+<g stroke="#7dd3fc" stroke-width="2.2" marker-end="url(#arr5)">
+<line x1="185" y1="270" x2="270" y2="91"/><line x1="185" y1="270" x2="270" y2="196"/><line x1="185" y1="270" x2="270" y2="301"/>
+<line x1="185" y1="270" x2="270" y2="406"/><line x1="185" y1="270" x2="270" y2="511"/>
+</g>
+
+<rect x="535" y="180" width="190" height="180" rx="14" fill="#151d2d" stroke="#f59e0b"/>
+<text x="630" y="210" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="700">合并后的需求</text>
+<text x="630" y="241" text-anchor="middle" fill="#fbbf24" font-size="12">Topic 集合</text>
+<text x="630" y="266" text-anchor="middle" fill="#fbbf24" font-size="12">+</text>
+<text x="630" y="291" text-anchor="middle" fill="#fbbf24" font-size="12">多个 time ranges</text>
+<text x="630" y="322" text-anchor="middle" fill="#fca5a5" font-size="12">不再是“只读 T 那一个点”</text>
+<g stroke="#f59e0b" stroke-width="2.5" marker-end="url(#arr5)">
+<line x1="440" y1="91" x2="535" y2="220"/><line x1="440" y1="196" x2="535" y2="245"/><line x1="440" y1="301" x2="535" y2="270"/>
+<line x1="440" y1="406" x2="535" y2="295"/><line x1="440" y1="511" x2="535" y2="320"/>
+</g>
+
+<rect x="815" y="65" width="255" height="430" rx="14" fill="#101827" stroke="#ef4444"/>
+<text x="942" y="98" text-anchor="middle" fill="#fecaca" font-size="15" font-weight="700">最终命中的 Chunk 集合</text>
+<g fill="#2a1215" stroke="#7f1d1d">
+<rect x="850" y="128" width="185" height="38" rx="7"/><rect x="850" y="176" width="185" height="38" rx="7"/>
+<rect x="850" y="224" width="185" height="38" rx="7"/><rect x="850" y="272" width="185" height="38" rx="7"/>
+<rect x="850" y="320" width="185" height="38" rx="7"/><rect x="850" y="368" width="185" height="38" rx="7"/>
+<rect x="850" y="416" width="185" height="38" rx="7"/>
+</g>
+<text x="942" y="153" text-anchor="middle" fill="#fca5a5" font-size="11">Chunk 998…1005</text>
+<text x="942" y="201" text-anchor="middle" fill="#fca5a5" font-size="11">Chunk 1006…1015</text>
+<text x="942" y="249" text-anchor="middle" fill="#fca5a5" font-size="11">Chunk 1016…</text>
+<text x="942" y="297" text-anchor="middle" fill="#fca5a5" font-size="11">Plot 历史窗口</text>
+<text x="942" y="345" text-anchor="middle" fill="#fca5a5" font-size="11">TF / state 依赖</text>
+<text x="942" y="393" text-anchor="middle" fill="#fca5a5" font-size="11">其他 Topic 对应 Chunk</text>
+<text x="942" y="441" text-anchor="middle" fill="#fca5a5" font-size="11">…</text>
+<line x1="725" y1="270" x2="815" y2="270" stroke="#ef4444" stroke-width="3" marker-end="url(#arr5)"/>
+</svg>
+</div>
+
+<h3>31.6 Chunk 太短：最直接导致“大量请求”</h3>
+
+<p>如果 Writer 主要按照<strong>字节阈值</strong> flush Chunk，那么总数据吞吐越大，同样大小的 Chunk 覆盖的时间就越短。</p>
+
+<pre><code>假设 Chunk target ≈ 4 MB
+
+只有 IMU / GPS：
+4 MB 也许能覆盖很多秒
+
+加入多路 Camera / LiDAR：
+4 MB 可能只覆盖 50~200 ms
+
+那么 10 秒时间窗口：
+10 / 0.05 = 200 个 Chunk</code></pre>
+
+<div class="viz-wrap">
+<div class="viz-title">图 6：相同 10 秒时间窗口，不同 Chunk duration 的请求数量</div>
+<svg class="diagram" viewBox="0 0 1110 430">
+<text x="75" y="68" fill="#e5edf8" font-size="14" font-weight="700">10 秒时间轴</text>
+<line x1="175" y1="64" x2="1030" y2="64" stroke="#64748b" stroke-width="4"/>
+<text x="175" y="45" fill="#9fb0c5" font-size="11">0s</text><text x="1010" y="45" fill="#9fb0c5" font-size="11">10s</text>
+
+<text x="75" y="145" fill="#86efac" font-size="13" font-weight="700">Chunk = 2s</text>
+<g fill="#102016" stroke="#22c55e">
+<rect x="175" y="118" width="165" height="48" rx="6"/><rect x="347" y="118" width="165" height="48" rx="6"/>
+<rect x="519" y="118" width="165" height="48" rx="6"/><rect x="691" y="118" width="165" height="48" rx="6"/>
+<rect x="863" y="118" width="165" height="48" rx="6"/>
+</g>
+<text x="75" y="184" fill="#9fb0c5" font-size="11">≈ 5 Chunk</text>
+
+<text x="75" y="254" fill="#fbbf24" font-size="13" font-weight="700">Chunk = 0.5s</text>
+<g fill="#2a2111" stroke="#f59e0b">
+<rect x="175" y="225" width="35" height="48" rx="4"/><rect x="217" y="225" width="35" height="48" rx="4"/><rect x="259" y="225" width="35" height="48" rx="4"/><rect x="301" y="225" width="35" height="48" rx="4"/><rect x="343" y="225" width="35" height="48" rx="4"/><rect x="385" y="225" width="35" height="48" rx="4"/><rect x="427" y="225" width="35" height="48" rx="4"/><rect x="469" y="225" width="35" height="48" rx="4"/><rect x="511" y="225" width="35" height="48" rx="4"/><rect x="553" y="225" width="35" height="48" rx="4"/><rect x="595" y="225" width="35" height="48" rx="4"/><rect x="637" y="225" width="35" height="48" rx="4"/><rect x="679" y="225" width="35" height="48" rx="4"/><rect x="721" y="225" width="35" height="48" rx="4"/><rect x="763" y="225" width="35" height="48" rx="4"/><rect x="805" y="225" width="35" height="48" rx="4"/><rect x="847" y="225" width="35" height="48" rx="4"/><rect x="889" y="225" width="35" height="48" rx="4"/><rect x="931" y="225" width="35" height="48" rx="4"/><rect x="973" y="225" width="35" height="48" rx="4"/>
+</g>
+<text x="75" y="293" fill="#9fb0c5" font-size="11">≈ 20 Chunk</text>
+
+<text x="75" y="364" fill="#fca5a5" font-size="13" font-weight="700">Chunk = 0.05s</text>
+<line x1="175" y1="344" x2="1030" y2="344" stroke="#ef4444" stroke-width="18" stroke-dasharray="3 2"/>
+<text x="75" y="393" fill="#9fb0c5" font-size="11">≈ 200 Chunk</text>
+<text x="600" y="397" text-anchor="middle" fill="#fca5a5" font-size="12">每个 Chunk 都可能意味着 Range 调度 + 下载 + 解压</text>
+</svg>
+</div>
+
+<h3>31.7 Topic 多以后为什么慢：不是一个原因，而是几个乘法项</h3>
+
+<div class="viz-wrap">
+<div class="viz-title">图 7：Topic 数增加后的性能放大链</div>
+<svg class="diagram" viewBox="0 0 1120 520">
+<defs><marker id="arr7" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#f59e0b"/></marker></defs>
+<rect x="30" y="205" width="155" height="90" rx="12" fill="#12203a" stroke="#38bdf8"/>
+<text x="107" y="238" text-anchor="middle" fill="#e5edf8" font-size="14" font-weight="700">Topic 增多</text>
+<text x="107" y="265" text-anchor="middle" fill="#9fb0c5" font-size="12">更多消息 / 更多订阅</text>
+
+<g fill="#151d2d" stroke="#f59e0b">
+<rect x="275" y="45" width="225" height="95" rx="12"/><rect x="275" y="165" width="225" height="95" rx="12"/>
+<rect x="275" y="285" width="225" height="95" rx="12"/><rect x="275" y="405" width="225" height="95" rx="12"/>
+</g>
+<text x="387" y="76" text-anchor="middle" fill="#fde68a" font-size="13" font-weight="700">总吞吐 ↑</text><text x="387" y="101" text-anchor="middle" fill="#fbbf24" font-size="11">字节阈值 Chunk → duration ↓</text><text x="387" y="122" text-anchor="middle" fill="#fbbf24" font-size="11">→ 同一窗口命中更多 Chunk</text>
+<text x="387" y="196" text-anchor="middle" fill="#fde68a" font-size="13" font-weight="700">Channel / Index ↑</text><text x="387" y="221" text-anchor="middle" fill="#fbbf24" font-size="11">Summary 更大</text><text x="387" y="242" text-anchor="middle" fill="#fbbf24" font-size="11">每 Chunk Message Index region 更大</text>
+<text x="387" y="316" text-anchor="middle" fill="#fde68a" font-size="13" font-weight="700">Layout subscriptions ↑</text><text x="387" y="341" text-anchor="middle" fill="#fbbf24" font-size="11">多个 Topic / time range</text><text x="387" y="362" text-anchor="middle" fill="#fbbf24" font-size="11">→ 更多 Chunk/Channel 决策</text>
+<text x="387" y="436" text-anchor="middle" fill="#fde68a" font-size="13" font-weight="700">Decode / Render ↑</text><text x="387" y="461" text-anchor="middle" fill="#fbbf24" font-size="11">CDR / PointCloud / Image</text><text x="387" y="482" text-anchor="middle" fill="#fbbf24" font-size="11">CPU / GC / GPU 压力</text>
+
+<g stroke="#f59e0b" stroke-width="2.5" marker-end="url(#arr7)">
+<line x1="185" y1="250" x2="275" y2="92"/><line x1="185" y1="250" x2="275" y2="212"/><line x1="185" y1="250" x2="275" y2="332"/><line x1="185" y1="250" x2="275" y2="452"/>
+</g>
+
+<rect x="620" y="92" width="220" height="330" rx="14" fill="#291317" stroke="#ef4444"/>
+<text x="730" y="125" text-anchor="middle" fill="#fecaca" font-size="15" font-weight="700">请求与计算被放大</text>
+<text x="730" y="166" text-anchor="middle" fill="#fca5a5" font-size="12">Chunk 数 ↑</text>
+<text x="730" y="202" text-anchor="middle" fill="#fca5a5" font-size="12">Message Index access ↑</text>
+<text x="730" y="238" text-anchor="middle" fill="#fca5a5" font-size="12">HTTP Range 数 ↑</text>
+<text x="730" y="274" text-anchor="middle" fill="#fca5a5" font-size="12">解压字节 ↑</text>
+<text x="730" y="310" text-anchor="middle" fill="#fca5a5" font-size="12">Message decode ↑</text>
+<text x="730" y="346" text-anchor="middle" fill="#fca5a5" font-size="12">Panel render ↑</text>
+<text x="730" y="390" text-anchor="middle" fill="#fecaca" font-size="12" font-weight="700">这些不是加法，常常会互相乘起来</text>
+
+<rect x="915" y="195" width="170" height="125" rx="14" fill="#311010" stroke="#dc2626" stroke-width="2"/>
+<text x="1000" y="230" text-anchor="middle" fill="#fee2e2" font-size="15" font-weight="700">用户看到</text>
+<text x="1000" y="260" text-anchor="middle" fill="#fca5a5" font-size="12">Seek 卡顿</text>
+<text x="1000" y="285" text-anchor="middle" fill="#fca5a5" font-size="12">请求很多</text>
+<text x="1000" y="307" text-anchor="middle" fill="#fca5a5" font-size="12">Topic 越多越慢</text>
+<line x1="840" y1="257" x2="915" y2="257" stroke="#ef4444" stroke-width="3" marker-end="url(#arr7)"/>
+</svg>
+</div>
+
+<p>可以用一个粗略模型理解：</p>
+<pre><code>总体成本 ≈
+
+命中的 Chunk 数
+× 每个 Chunk 需要关注的 Channel / Index 工作
++ 下载的压缩字节
++ 解压字节
++ Message decode 数量
++ Panel render 工作
+
+再叠加：
+HTTP RTT / Range 调度 / 缓存命中率</code></pre>
+
+<h3>31.8 Full Scan 和 Index Scan：Topic 越多时为什么策略本身也会变化</h3>
+
+<p>MCAP 官方 Implementation Notes 明确说明，读取某个时间区间和若干 Topic 时，至少有两类策略：</p>
+
+<table>
+<tr><th>策略</th><th>做法</th><th>更适合</th></tr>
+<tr><td><strong>Full Scan</strong></td><td>读取/解压目标 Chunk，顺序扫描其中 Record，把不需要的 Channel 丢掉</td><td>需要的 Topic 比例高；顺序读取成本较低</td></tr>
+<tr><td><strong>Index Scan</strong></td><td>根据 Chunk Index 找需要 Channel 的 Message Index，再用 (time, offset) 定位 Message</td><td>只需要少量 Topic；远程 seek 很昂贵时尤其有价值</td></tr>
+</table>
+
+<p>官方也指出，哪一种更优取决于：<strong>使用 Topic 的比例</strong>以及存储是<strong>本地还是远程</strong>。远程环境中，一次 seek 往往意味着一次 HTTP Range，因此“小而碎的随机读取”并不一定总比顺序读快。</p>
+
+<div class="viz-wrap">
+<div class="viz-title">图 8：少量 Topic 与大量 Topic 时的读法直觉</div>
+<svg class="diagram" viewBox="0 0 1090 390">
+<rect x="45" y="55" width="455" height="280" rx="16" fill="#102016" stroke="#22c55e"/>
+<text x="272" y="88" text-anchor="middle" fill="#bbf7d0" font-size="16" font-weight="700">100 Topic，只要 1~3 Topic</text>
+<text x="272" y="120" text-anchor="middle" fill="#86efac" font-size="13">Index Scan 很有价值</text>
+<rect x="90" y="155" width="365" height="42" rx="7" fill="#111827" stroke="#64748b"/>
+<text x="272" y="181" text-anchor="middle" fill="#cbd5e1" font-size="12">Chunk Index → 目标 Chunk</text>
+<rect x="90" y="210" width="365" height="42" rx="7" fill="#111827" stroke="#64748b"/>
+<text x="272" y="236" text-anchor="middle" fill="#cbd5e1" font-size="12">只关心目标 Channel Message Index</text>
+<rect x="90" y="265" width="365" height="42" rx="7" fill="#123022" stroke="#22c55e"/>
+<text x="272" y="291" text-anchor="middle" fill="#bbf7d0" font-size="12">避免解析大量无关 Message</text>
+
+<rect x="590" y="55" width="455" height="280" rx="16" fill="#2a2111" stroke="#f59e0b"/>
+<text x="817" y="88" text-anchor="middle" fill="#fde68a" font-size="16" font-weight="700">100 Topic，要 80~100 Topic</text>
+<text x="817" y="120" text-anchor="middle" fill="#fbbf24" font-size="13">大量 per-channel index lookup 可能不划算</text>
+<rect x="635" y="155" width="365" height="42" rx="7" fill="#111827" stroke="#64748b"/>
+<text x="817" y="181" text-anchor="middle" fill="#cbd5e1" font-size="12">很多 Channel 都要查</text>
+<rect x="635" y="210" width="365" height="42" rx="7" fill="#111827" stroke="#64748b"/>
+<text x="817" y="236" text-anchor="middle" fill="#cbd5e1" font-size="12">很多 Message Index 都会被触达</text>
+<rect x="635" y="265" width="365" height="42" rx="7" fill="#3a2a12" stroke="#f59e0b"/>
+<text x="817" y="291" text-anchor="middle" fill="#fde68a" font-size="12">顺序/整 Chunk 扫描可能更合理</text>
+</svg>
+</div>
+
+<h3>31.9 为什么“请求次数”比“总 MB”更容易成为远程瓶颈</h3>
+
+<div class="viz-wrap">
+<div class="viz-title">图 9：健康 Range 模式 vs 病态 Range 模式</div>
+<svg class="diagram" viewBox="0 0 1120 500">
+<text x="70" y="55" fill="#86efac" font-size="15" font-weight="700">健康：少量、相对连续、较大的 Range</text>
+<line x1="210" y1="82" x2="1040" y2="82" stroke="#334155" stroke-width="4"/>
+<g fill="#14532d" stroke="#22c55e">
+<rect x="230" y="64" width="150" height="36" rx="5"/><rect x="390" y="64" width="170" height="36" rx="5"/>
+<rect x="570" y="64" width="150" height="36" rx="5"/><rect x="730" y="64" width="190" height="36" rx="5"/>
+</g>
+<text x="575" y="128" text-anchor="middle" fill="#86efac" font-size="12">更容易利用 HTTP/2、CDN、缓存和吞吐</text>
+
+<text x="70" y="202" fill="#fca5a5" font-size="15" font-weight="700">病态：大量小 Range，offset 来回跳</text>
+<line x1="210" y1="230" x2="1040" y2="230" stroke="#334155" stroke-width="4"/>
+<g fill="#451a1a" stroke="#ef4444">
+<rect x="230" y="214" width="32" height="32" rx="4"/><rect x="290" y="214" width="24" height="32" rx="4"/>
+<rect x="410" y="214" width="30" height="32" rx="4"/><rect x="620" y="214" width="22" height="32" rx="4"/>
+<rect x="345" y="214" width="20" height="32" rx="4"/><rect x="800" y="214" width="28" height="32" rx="4"/>
+<rect x="505" y="214" width="24" height="32" rx="4"/><rect x="930" y="214" width="24" height="32" rx="4"/>
+</g>
+<path d="M246,278 L302,316 L425,273 L631,330 L355,365 L814,292 L517,385 L942,340" fill="none" stroke="#ef4444" stroke-width="2"/>
+<text x="600" y="416" text-anchor="middle" fill="#fca5a5" font-size="12">每个请求都有 RTT / 调度 / cache / cancellation 成本；带宽没跑满也可能非常慢</text>
+
+<rect x="245" y="445" width="630" height="38" rx="8" fill="#2a1215" stroke="#7f1d1d"/>
+<text x="560" y="470" text-anchor="middle" fill="#fecaca" font-size="12">Network 里如果大量 206 + cancelled + offset 前后跳，优先怀疑 Range thrashing，而不是纯带宽不足</text>
+</svg>
+</div>
+
+<h3>31.10 Message Index cache 为什么重要</h3>
+
+<p>MCAP TypeScript 的 <code>McapIndexedReader</code> 明确提供 <code>messageIndexCacheSizeBytes</code>：当缓存开启时，第一次访问某个 Chunk 时可以把该 Chunk 的完整 Message Index region 读入缓存，以后查询同一个 Chunk 的不同 Channel 时无需再次从底层 readable 重读。</p>
+
+<p>这透露了一个很现实的远程性能点：</p>
+<pre><code>同一个 Chunk
+camera query → 读 camera Message Index
+lidar query  → 读 lidar Message Index
+speed query  → 读 speed Message Index
+
+如果没有合适缓存 / 合并：
+可能产生重复底层 Range
+
+如果 Message Index region 被缓存：
+后续 Channel 查询可直接内存命中</code></pre>
+
+<div class="warn">
+这说明“Message Index 缓存”是 MCAP reader 层真实存在的优化问题，但不要据此断言当前 Foxglove 商业前端使用了某个具体缓存大小；当前 panel-level 调度与 cache 参数属于实现细节。
+</div>
+
+<h3>31.11 Topic 多之后，常见的四条慢链路</h3>
+
+<div class="metric-grid">
+<div class="metric"><strong>链路 A：Chunk 数量爆炸</strong><small>总吞吐增加 + 字节阈值 flush → Chunk duration 变短 → 同一时间窗口命中更多 Chunk。</small></div>
+<div class="metric"><strong>链路 B：索引区域膨胀</strong><small>更多 Channel / 每 Chunk 更多 Message Index → Summary 和 index region 更大，读取与缓存压力上升。</small></div>
+<div class="metric"><strong>链路 C：订阅扇出</strong><small>Layout 真实使用的 Topic 越多，时间窗口与 Channel 查询越多，Range 调度更碎。</small></div>
+<div class="metric"><strong>链路 D：CPU/GPU 解码渲染</strong><small>即使网络足够快，zstd、CDR、PointCloud、Image decode 和 Panel render 也可能成为瓶颈。</small></div>
+</div>
+
+<h3>31.12 为什么稀疏 Topic 可能让访问模式变得很奇怪</h3>
+
+<p>例如：</p>
+<pre><code>/camera/front     30 Hz
+/vehicle/speed   100 Hz
+/error/event       每 10 分钟 1 条</code></pre>
+
+<p>高频 Topic 在当前播放点附近总能找到数据，而稀疏 Topic 的“上一条 / 下一条相关数据”可能离当前时间很远。若播放器或某个 Panel 需要围绕它做时间范围查询，远端 byte-range 访问就可能从当前区域跳到文件很远的位置，再回来。</p>
+
+<div class="warn">
+是否会为稀疏 Topic 建立独立 cursor、会回溯/前瞻多远，取决于具体播放器实现。这里描述的是<strong>为什么稀疏 Topic 会天然制造非连续随机访问</strong>，不是对当前 Foxglove 内部调度方式的硬编码断言。
+</div>
+
+<h3>31.13 “问题发生在哪里”——完整瓶颈定位图</h3>
+
+<div class="viz-wrap">
+<div class="viz-title">图 10：从 MCAP 文件到 Panel 的 7 个可能瓶颈</div>
+<svg class="diagram" viewBox="0 0 1160 650">
+<defs><marker id="arr10" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+<g stroke="#94a3b8" stroke-width="2.5" marker-end="url(#arr10)">
+<line x1="170" y1="170" x2="275" y2="170"/><line x1="410" y1="170" x2="515" y2="170"/><line x1="650" y1="170" x2="755" y2="170"/><line x1="890" y1="170" x2="995" y2="170"/>
+</g>
+<g fill="#101827">
+<rect x="35" y="115" width="135" height="110" rx="12" stroke="#38bdf8"/><rect x="275" y="115" width="135" height="110" rx="12" stroke="#f59e0b"/>
+<rect x="515" y="115" width="135" height="110" rx="12" stroke="#ef4444"/><rect x="755" y="115" width="135" height="110" rx="12" stroke="#a78bfa"/>
+<rect x="995" y="115" width="135" height="110" rx="12" stroke="#22c55e"/>
+</g>
+<text x="102" y="146" text-anchor="middle" fill="#e5edf8" font-size="13" font-weight="700">① MCAP Layout</text><text x="102" y="171" text-anchor="middle" fill="#9fb0c5" font-size="11">Chunk duration</text><text x="102" y="191" text-anchor="middle" fill="#9fb0c5" font-size="11">Topic 混合方式</text><text x="102" y="211" text-anchor="middle" fill="#9fb0c5" font-size="11">Index 完整性</text>
+<text x="342" y="146" text-anchor="middle" fill="#e5edf8" font-size="13" font-weight="700">② Range 调度</text><text x="342" y="171" text-anchor="middle" fill="#9fb0c5" font-size="11">request count</text><text x="342" y="191" text-anchor="middle" fill="#9fb0c5" font-size="11">offset 跳跃</text><text x="342" y="211" text-anchor="middle" fill="#9fb0c5" font-size="11">cache / cancel</text>
+<text x="582" y="146" text-anchor="middle" fill="#e5edf8" font-size="13" font-weight="700">③ 网络 / Server</text><text x="582" y="171" text-anchor="middle" fill="#9fb0c5" font-size="11">RTT / CDN</text><text x="582" y="191" text-anchor="middle" fill="#9fb0c5" font-size="11">206 / CORS</text><text x="582" y="211" text-anchor="middle" fill="#9fb0c5" font-size="11">后端是否真 Range</text>
+<text x="822" y="146" text-anchor="middle" fill="#e5edf8" font-size="13" font-weight="700">④ Decompress</text><text x="822" y="171" text-anchor="middle" fill="#9fb0c5" font-size="11">zstd / lz4</text><text x="822" y="191" text-anchor="middle" fill="#9fb0c5" font-size="11">uncompressed bytes</text><text x="822" y="211" text-anchor="middle" fill="#9fb0c5" font-size="11">CPU</text>
+<text x="1062" y="146" text-anchor="middle" fill="#e5edf8" font-size="13" font-weight="700">⑤ Decode</text><text x="1062" y="171" text-anchor="middle" fill="#9fb0c5" font-size="11">CDR / protobuf</text><text x="1062" y="191" text-anchor="middle" fill="#9fb0c5" font-size="11">Image / PointCloud</text><text x="1062" y="211" text-anchor="middle" fill="#9fb0c5" font-size="11">alloc / GC</text>
+
+<rect x="280" y="340" width="250" height="125" rx="14" fill="#101827" stroke="#22c55e"/>
+<text x="405" y="375" text-anchor="middle" fill="#e5edf8" font-size="14" font-weight="700">⑥ Playback / State</text>
+<text x="405" y="404" text-anchor="middle" fill="#9fb0c5" font-size="12">多个 time ranges</text><text x="405" y="428" text-anchor="middle" fill="#9fb0c5" font-size="12">TF / marker / history</text>
+
+<rect x="640" y="340" width="250" height="125" rx="14" fill="#101827" stroke="#22c55e"/>
+<text x="765" y="375" text-anchor="middle" fill="#e5edf8" font-size="14" font-weight="700">⑦ Panel Render</text>
+<text x="765" y="404" text-anchor="middle" fill="#9fb0c5" font-size="12">Plot points / 3D geometry</text><text x="765" y="428" text-anchor="middle" fill="#9fb0c5" font-size="12">GPU / UI main thread</text>
+
+<path d="M1062,225 C1062,300 880,302 840,340" fill="none" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#arr10)"/>
+<line x1="530" y1="402" x2="640" y2="402" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#arr10)"/>
+
+<rect x="180" y="525" width="800" height="72" rx="12" fill="#291317" stroke="#ef4444"/>
+<text x="580" y="554" text-anchor="middle" fill="#fecaca" font-size="14" font-weight="700">不要只看“网速”</text>
+<text x="580" y="579" text-anchor="middle" fill="#fca5a5" font-size="12">大量 Chunk、Range 碎片、缓存抖动、解压、CDR、PointCloud 与 Panel Render 中任何一层都能让 Seek 变慢。</text>
+</svg>
+</div>
+
+
+<h3>31.13A 一个公开的“请求爆炸”案例：为什么稀疏 Topic 值得警惕</h3>
+
+<div class="case-study">
+<span class="source-badge">公开案例</span>
+<span class="source-badge">Lichtblick #1251</span>
+<p><strong>注意：</strong>这是 Foxglove Studio 衍生的开源播放器 Lichtblick 的 2026 年公开 issue，不是当前闭源 Foxglove 的直接证据；它的价值是把“稀疏 Topic + per-topic range cursor + 单连接缓存抖动”这个机制用可复现数据展示出来。</p>
+</div>
+
+<table>
+<tr><th>测试条件</th><th>数据</th></tr>
+<tr><td>实际记录</td><td>825 MB / 91 min / 154 topics / 25 plotted / 20 Mbps</td></tr>
+<tr><td>较早版本</td><td>约 3.02× playback，20 个 HTTP Range，6 个小于 1MB 的取消连接</td></tr>
+<tr><td>受影响版本</td><td>约 0.49× playback，616～650 个 HTTP Range，约 378～386 个小于 1MB 的取消连接</td></tr>
+<tr><td>只删除 3 个稀疏 series</td><td>恢复到约 3.05× playback，24 个 Range，6 个小取消连接</td></tr>
+</table>
+
+<div class="viz-wrap">
+<div class="viz-title">图 10A：稀疏 Topic 如何把一个连续播放流打成“远距离来回跳”</div>
+<svg class="diagram" viewBox="0 0 1120 390">
+<defs><marker id="arrCase" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#ef4444"/></marker></defs>
+<text x="60" y="55" fill="#e5edf8" font-size="14" font-weight="700">MCAP 文件 byte offset</text>
+<line x1="170" y1="75" x2="1050" y2="75" stroke="#475569" stroke-width="5"/>
+<text x="170" y="55" fill="#9fb0c5" font-size="11">0</text><text x="1010" y="55" fill="#9fb0c5" font-size="11">EOF</text>
+
+<rect x="220" y="120" width="160" height="60" rx="8" fill="#102016" stroke="#22c55e"/>
+<text x="300" y="146" text-anchor="middle" fill="#bbf7d0" font-size="12">当前 playhead</text>
+<text x="300" y="166" text-anchor="middle" fill="#86efac" font-size="11">~100 MB</text>
+
+<rect x="780" y="120" width="160" height="60" rx="8" fill="#291317" stroke="#ef4444"/>
+<text x="860" y="146" text-anchor="middle" fill="#fecaca" font-size="12">稀疏 Topic 首个数据</text>
+<text x="860" y="166" text-anchor="middle" fill="#fca5a5" font-size="11">~800 MB</text>
+
+<path d="M300,190 C420,260 720,260 860,190" fill="none" stroke="#ef4444" stroke-width="3" marker-end="url(#arrCase)"/>
+<path d="M860,205 C700,320 430,320 330,215" fill="none" stroke="#ef4444" stroke-width="3" marker-end="url(#arrCase)"/>
+<path d="M330,225 C500,350 770,340 845,225" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="8 6"/>
+
+<text x="575" y="276" text-anchor="middle" fill="#fca5a5" font-size="12">100MB → 800MB → 105MB → 远处 → 当前区域...</text>
+<text x="575" y="304" text-anchor="middle" fill="#fca5a5" font-size="12">若共享的 HTTP range cache 每次跨出当前窗口就取消连接，会形成 request thrashing</text>
+
+<rect x="250" y="330" width="650" height="38" rx="8" fill="#2a1215" stroke="#7f1d1d"/>
+<text x="575" y="355" text-anchor="middle" fill="#fecaca" font-size="12">结果可能不是“带宽用满”，而是大量请求被取消，playhead 等不到真正需要的数据。</text>
+</svg>
+</div>
+
+<h3>31.14 Chrome Network 怎么快速判断问题类型</h3>
+
+<table>
+<tr><th>Network / 性能现象</th><th>优先怀疑</th><th>下一步验证</th></tr>
+<tr><td>少量较大 Range，offset 大体顺序增加</td><td>正常 Chunk streaming</td><td>再看 CPU 解压/渲染</td></tr>
+<tr><td>大量几十 KB～几百 KB Range</td><td>索引/读取太碎、Chunk 太多</td><td>统计 Range count、Chunk duration</td></tr>
+<tr><td>Range offset 在文件中前后大跳</td><td>多个时间窗口、稀疏 Topic、随机 cursor</td><td>逐个关闭 Plot/Topic 找触发者</td></tr>
+<tr><td>大量请求显示 cancelled</td><td>Range cache / scheduler 抖动</td><td>看取消前实际传输了多少 bytes</td></tr>
+<tr><td>一次 Seek 就拉几十/上百 MB</td><td>Chunk 太大或时间窗口大</td><td>看每个 Chunk compressed size</td></tr>
+<tr><td>每秒几十/几百 Range</td><td>Chunk 太短、订阅扇出</td><td>看 Chunk duration 与 Layout Topic 数</td></tr>
+<tr><td>Network 很闲但 CPU 高</td><td>zstd / CDR / PointCloud / Render</td><td>Performance profiler</td></tr>
+<tr><td>Network 请求多但吞吐不高</td><td>RTT / request overhead / cancellation</td><td>算平均 Range size 和 RTT</td></tr>
+</table>
+
+<h3>31.15 服务器支持 Range，不代表实现一定高效</h3>
+
+<p>理想：</p>
+<pre><code>Browser
+  Range: bytes=53GB-53.005GB
+      ↓
+CDN / Nginx
+      ↓
+Object Storage Range
+      ↓
+只取 5MB
+      ↓
+Browser</code></pre>
+
+<p>危险实现：</p>
+<pre><code>Browser
+  Range: 5MB
+      ↓
+你的 API
+      ↓
+后端把整个 100GB object 下载一遍
+      ↓
+截取 5MB 返回
+      ↓
+Browser</code></pre>
+
+<div class="callout-red"><strong>第二种虽然“表面返回 206”，后台实际上完全没有随机访问能力。</strong>如果每次 Range 的服务端 TTFB 都异常大，要检查网关到对象存储之间是否真正传递了 Range。</div>
+
+<h3>31.16 用 MCAP CLI 直接诊断文件布局</h3>
+
+<p>当前 MCAP CLI 支持远程 indexed reads，并且 <code>mcap list chunks</code> 可以直接列出每个 Chunk 的 byte offset、长度、时间范围、压缩大小、解压大小、压缩比和 Message Index 长度。</p>
+
+<pre><code>mcap info recording.mcap
+
+mcap list chunks recording.mcap</code></pre>
+
+<p>建议重点统计：</p>
+
+<div class="metric-grid">
+<div class="metric"><strong>Chunk duration</strong><small>例如 2s、500ms、50ms。它直接决定一个时间窗口需要多少 Chunk。</small></div>
+<div class="metric"><strong>Compressed size</strong><small>决定单次 Range 的下载量；太大则 Seek 很重。</small></div>
+<div class="metric"><strong>Chunk count</strong><small>同一录制时长出现十万 Chunk，远程随机访问通常需要特别警惕。</small></div>
+<div class="metric"><strong>Message index length</strong><small>Topic 多、高频 Channel 多时，索引区域本身也会变大。</small></div>
+</div>
+
+<h3>31.17 一个实用的诊断决策树</h3>
+
+<div class="viz-wrap">
+<div class="viz-title">图 11：Foxglove 远程 MCAP 慢时，从哪里开始查</div>
+<svg class="diagram" viewBox="0 0 1140 690">
+<defs><marker id="arr11" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#94a3b8"/></marker></defs>
+<rect x="430" y="25" width="280" height="64" rx="12" fill="#12203a" stroke="#38bdf8"/>
+<text x="570" y="53" text-anchor="middle" fill="#e5edf8" font-size="14" font-weight="700">远程 MCAP Seek / Playback 慢</text>
+<text x="570" y="75" text-anchor="middle" fill="#9fb0c5" font-size="11">先看 Chrome Network</text>
+
+<rect x="100" y="150" width="260" height="78" rx="12" fill="#101827" stroke="#f59e0b"/>
+<text x="230" y="180" text-anchor="middle" fill="#fde68a" font-size="13" font-weight="700">请求数量很多？</text>
+<text x="230" y="204" text-anchor="middle" fill="#9fb0c5" font-size="11">几十/几百 Range per seek</text>
+
+<rect x="780" y="150" width="260" height="78" rx="12" fill="#101827" stroke="#a78bfa"/>
+<text x="910" y="180" text-anchor="middle" fill="#ddd6fe" font-size="13" font-weight="700">请求不多但仍慢？</text>
+<text x="910" y="204" text-anchor="middle" fill="#9fb0c5" font-size="11">看请求大小 + CPU</text>
+
+<line x1="520" y1="89" x2="280" y2="150" stroke="#94a3b8" stroke-width="2.4" marker-end="url(#arr11)"/>
+<line x1="620" y1="89" x2="860" y2="150" stroke="#94a3b8" stroke-width="2.4" marker-end="url(#arr11)"/>
+
+<rect x="35" y="305" width="250" height="100" rx="12" fill="#291317" stroke="#ef4444"/>
+<text x="160" y="335" text-anchor="middle" fill="#fecaca" font-size="12" font-weight="700">Chunk duration 很短？</text>
+<text x="160" y="360" text-anchor="middle" fill="#fca5a5" font-size="11">mcap list chunks</text>
+<text x="160" y="382" text-anchor="middle" fill="#fca5a5" font-size="11">→ 调整 writer chunking</text>
+
+<rect x="315" y="305" width="250" height="100" rx="12" fill="#291317" stroke="#ef4444"/>
+<text x="440" y="335" text-anchor="middle" fill="#fecaca" font-size="12" font-weight="700">offset 来回跳 / cancelled？</text>
+<text x="440" y="360" text-anchor="middle" fill="#fca5a5" font-size="11">逐个关闭 Plot / Topic</text>
+<text x="440" y="382" text-anchor="middle" fill="#fca5a5" font-size="11">→ 找订阅 / 稀疏 Topic 触发者</text>
+
+<line x1="200" y1="228" x2="160" y2="305" stroke="#94a3b8" stroke-width="2.2" marker-end="url(#arr11)"/>
+<line x1="260" y1="228" x2="440" y2="305" stroke="#94a3b8" stroke-width="2.2" marker-end="url(#arr11)"/>
+
+<rect x="650" y="305" width="210" height="100" rx="12" fill="#2a2111" stroke="#f59e0b"/>
+<text x="755" y="335" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">单个 Range 很大？</text>
+<text x="755" y="360" text-anchor="middle" fill="#fbbf24" font-size="11">Chunk 太大 / window 太长</text>
+<text x="755" y="382" text-anchor="middle" fill="#fbbf24" font-size="11">→ 缩小压缩粒度</text>
+
+<rect x="890" y="305" width="210" height="100" rx="12" fill="#151d2d" stroke="#a78bfa"/>
+<text x="995" y="335" text-anchor="middle" fill="#ddd6fe" font-size="12" font-weight="700">Network 快但 CPU 高？</text>
+<text x="995" y="360" text-anchor="middle" fill="#c4b5fd" font-size="11">zstd / CDR / 3D / Plot</text>
+<text x="995" y="382" text-anchor="middle" fill="#c4b5fd" font-size="11">→ Performance profiler</text>
+
+<line x1="875" y1="228" x2="755" y2="305" stroke="#94a3b8" stroke-width="2.2" marker-end="url(#arr11)"/>
+<line x1="945" y1="228" x2="995" y2="305" stroke="#94a3b8" stroke-width="2.2" marker-end="url(#arr11)"/>
+
+<rect x="180" y="500" width="780" height="125" rx="14" fill="#102016" stroke="#22c55e"/>
+<text x="570" y="535" text-anchor="middle" fill="#bbf7d0" font-size="14" font-weight="700">最终把问题归到四类之一</text>
+<text x="570" y="566" text-anchor="middle" fill="#86efac" font-size="12">A. MCAP 写入布局（Chunk 太短/太大、Topic 混合）</text>
+<text x="570" y="590" text-anchor="middle" fill="#86efac" font-size="12">B. Reader / subscription / Range 调度（请求碎、跳跃、缓存差）</text>
+<text x="570" y="614" text-anchor="middle" fill="#86efac" font-size="12">C. Server / CDN / Object Store Range 实现　　D. 浏览器 CPU/GPU 解码渲染</text>
+
+<g stroke="#22c55e" stroke-width="2" marker-end="url(#arr11)">
+<line x1="160" y1="405" x2="350" y2="500"/><line x1="440" y1="405" x2="475" y2="500"/><line x1="755" y1="405" x2="665" y2="500"/><line x1="995" y1="405" x2="800" y2="500"/>
+</g>
+</svg>
+</div>
+
+<h3>31.18 优化顺序：不要一上来就“加带宽”</h3>
+
+<ol>
+<li><strong>先看文件布局：</strong>Chunk duration、compressed size、Chunk count、message index length。</li>
+<li><strong>再看 Network：</strong>一次 Seek 到底多少 Range？平均 Range 多大？offset 是否连续？是否大量 cancelled？</li>
+<li><strong>做 Topic A/B 测试：</strong>例如 Layout 从 50 Topic → 10 → 1，看请求数与耗时怎么变化。</li>
+<li><strong>做 Panel A/B 测试：</strong>先关闭 Plot/3D，只留一个轻量 Topic；再逐个加回。</li>
+<li><strong>验证服务器：</strong>确认 Range 真正穿透到对象存储，不是 API 后台全量下载再切片。</li>
+<li><strong>最后看 CPU/GPU：</strong>网络正常时，再分析解压、CDR、PointCloud、Plot render。</li>
+</ol>
+
+<div class="callout-green">
+<strong>非常实用的最小诊断实验：</strong><br/>
+同一个远程 MCAP，用完全相同的时间点连续测试：① 只开一个 speed Topic；② 加一个 camera；③ 加 Plot 历史窗口；④ 加 PointCloud/3D。每一步记录 Range request count、总 transfer bytes、平均 Range size、cancelled 数、Seek 完成时间。通常几轮就能把问题定位到某一层。
+</div>
+
+<h3>31.19 关于“Topic 多就一定慢”的准确说法</h3>
+
+<p>要区分两个概念：</p>
+
+<pre><code>文件里有很多 Topic
+≠
+Layout 实际订阅很多 Topic</code></pre>
+
+<p>如果文件里有 500 Topic、但当前只查询 1 个 Topic，理想 indexed reader 不应该把所有 500 个 Topic 的 payload 都解码；但更多 Channel / Message Index 会增加 metadata/index 体积，而且如果所有 Topic 的总吞吐把 Chunk 时间跨度压得很短，哪怕只读 1 个 Topic，也会因为它分散在大量 Chunk 里而慢。</p>
+
+<p>如果 Layout 本身又真的订阅几十上百个 Topic，那么还会进一步增加：</p>
+<pre><code>需要查询的 Channel
++
+命中的 Message Index
++
+需要解压 / decode 的 Message
++
+Panel render 工作</code></pre>
+
+<h3>31.20 参考官方资料</h3>
+<ul class="source-list">
+<li><a href="https://docs.foxglove.dev/docs/visualization/connecting/cloud-data">Foxglove Docs — HTTP Remote Files / Cloud data</a>：远程文件需要 Range requests + CORS，并以分块方式加载。</li>
+<li><a href="https://docs.foxglove.dev/docs/visualization/connecting/troubleshooting">Foxglove Docs — Troubleshooting network errors</a>：CORS、<code>Accept-Ranges</code>、Network 调试。</li>
+<li><a href="https://mcap.dev/spec/notes">MCAP — Implementation Notes</a>：远程 seek 应视为昂贵的 HTTP range；解释 full scan / index scan 的权衡。</li>
+<li><a href="https://mcap.dev/spec">MCAP Specification</a>：Chunk、Message Index、Chunk Index、Summary 等正式定义。</li>
+<li><a href="https://mcap.dev/docs/typescript/classes/_mcap_core.McapIndexedReader">McapIndexedReader</a>：<code>messageIndexCacheSizeBytes</code> 及 Message Index 缓存行为。</li>
+<li><a href="https://mcap.dev/guides/cli">MCAP CLI</a>：远程 indexed reads 与 <code>mcap list chunks</code> 诊断信息。</li>
+</ul>
+
+</section>
+
+
+<section id="remote-full-transcript">
+<h2>32. Foxglove 远程 MCAP：完整逐段回答存档</h2>
+<div class="note">
+<strong>为什么保留这一章：</strong><br/>
+第 31 章为了更容易阅读，加入了图示、诊断表和结构化归纳；这一章则以你之前那份完整回答为基准，尽量原样保留所有数值例子、推导链、边界说明和排障建议，避免任何“为了精炼而遗漏”。
+</div>
+<div class="appendix">
+<p>可以，而且这部分正好能把前面讲的 <strong>MCAP 文件结构</strong> 和 Foxglove 的实际远程播放行为串起来。</p>
+<p>先给结论：</p>
+<blockquote>
+<p>Foxglove 打开远程 <code>.mcap</code> 时，并不是把整个文件下载下来，而是把远程文件当成一个“可随机 seek 的文件”，通过 HTTP <code>Range</code> 请求去读 Footer、Summary/索引，以及当前播放时间真正需要的 Chunk。Foxglove 官方要求远程 MCAP 服务端支持 CORS 和 HTTP byte range。</p>
+</blockquote>
+<p>但有一个重要边界：当前商业版 Foxglove 的完整播放器源码已经不公开，旧 <code>foxglove/studio</code> 开源仓库在 2024 年归档。因此下面关于 <strong>MCAP 索引和 HTTP Range 的行为是确定的</strong>；涉及“当前 Foxglove 内部到底开几个 cursor、如何调度 panel 请求”的部分，我会明确标成实现层推导，而不是声称看到了当前闭源源码。</p>
+<hr />
+<h3>一、远程 MCAP 在 Foxglove 看起来是什么</h3>
+<p>假设你有：</p>
+<pre><code class="language-text">https://data.example.com/drive_001.mcap
+</code></pre>
+<p>服务器必须支持类似：</p>
+<pre><code class="language-http">GET /drive_001.mcap
+Range: bytes=1000000-1999999
+</code></pre>
+<p>返回：</p>
+<pre><code class="language-http">HTTP/1.1 206 Partial Content
+
+Accept-Ranges: bytes
+Content-Range: bytes 1000000-1999999/100000000000
+Content-Length: 1000000
+</code></pre>
+<p>Foxglove 官方明确要求 HTTP Remote Files 支持 Range 和 CORS，这样才能只加载文件的一部分，而不是把整个文件下载到内存。</p>
+<p>所以可以先把：</p>
+<pre><code class="language-text">remote .mcap
+</code></pre>
+<p>想象成：</p>
+<pre><code class="language-text">一个远程硬盘文件
+</code></pre>
+<p>Foxglove 的 HTTP reader 类似于：</p>
+<pre><code class="language-cpp">read(offset, size)
+</code></pre>
+<p>底层转换成：</p>
+<pre><code class="language-http">Range: bytes=offset-(offset+size-1)
+</code></pre>
+<hr />
+<h3>二、Foxglove 第一次打开远程 MCAP，会发生什么</h3>
+<p>假设这是一个：</p>
+<pre><code class="language-text">100 GB
+</code></pre>
+<p>的 MCAP。</p>
+<p>并不是：</p>
+<pre><code class="language-text">GET 100GB
+↓
+等全部下载
+↓
+开始显示
+</code></pre>
+<p>而应该理解成下面这条路径。</p>
+<hr />
+<h4>Step 1：知道文件大小 / 访问尾部</h4>
+<p>MCAP 最重要的索引信息在文件尾。</p>
+<p>所以远程 Reader 首先需要获得：</p>
+<pre><code class="language-text">file_size
+</code></pre>
+<p>然后读：</p>
+<pre><code class="language-text">文件最后一小段
+</code></pre>
+<p>这里会看到：</p>
+<pre><code class="language-text">Footer
+Magic
+</code></pre>
+<p>概念上可能对应一个很小的 HTTP Range：</p>
+<pre><code class="language-http">Range: bytes=99999999800-99999999999
+</code></pre>
+<p>当然实际 Range 大小由实现缓存策略决定，不一定真的只读几十字节。</p>
+<hr />
+<h3>三、为什么第一件重要的事情是 Footer</h3>
+<p>我们前面已经讲过：</p>
+<pre><code class="language-text">                     MCAP File
+
+0 ---------------------------------------------------- EOF
+│
+│ Header
+│
+│ Data
+│
+│ Chunk
+│ Chunk
+│ Chunk
+│
+│ DataEnd
+│
+│ Summary
+│
+│ Summary Offset
+│
+│ Footer
+│
+└ Magic
+</code></pre>
+<p>Footer 里面：</p>
+<pre><code class="language-text">summary_start
+summary_offset_start
+summary_crc
+</code></pre>
+<p>所以 Foxglove 一旦拿到 Footer：</p>
+<pre><code class="language-text">文件尾
+   ↓
+Footer
+   ↓
+我知道 Summary 在哪了
+</code></pre>
+<p>这就是第一次关键 seek。</p>
+<p>MCAP 本身就是专门为这种“本地 seek / HTTP Range seek”设计的。官方 implementation notes 甚至明确说，可以把一次 seek 想象成磁盘 seek 或一次 HTTP Range request，而后者成本显著更高。</p>
+<hr />
+<h3>四、接下来读 Summary</h3>
+<p>假设：</p>
+<pre><code class="language-text">summary_start = 99.80 GB
+</code></pre>
+<p>那么 Foxglove 可以再请求：</p>
+<pre><code class="language-http">Range: bytes=99800000000-...
+</code></pre>
+<p>拿到 Summary。</p>
+<p>里面非常重要的东西：</p>
+<pre><code class="language-text">Schemas
+Channels
+Statistics
+Chunk Indexes
+</code></pre>
+<p>于是现在 Foxglove 不需要看真正的数据，就已经知道：</p>
+<pre><code class="language-text">这个文件有哪些 Topic
+
+/camera/front
+/lidar/points
+/imu
+/tf
+/gps
+/vehicle/speed
+...
+
+每个 Topic：
+  channel_id
+  schema
+  encoding
+
+整个文件：
+  start_time
+  end_time
+
+每一个 Chunk：
+  start_time
+  end_time
+  file offset
+  length
+</code></pre>
+<p>MCAP 的 reader 实现也是在读 Summary 后，把所有 Chunk Index 构建成按时间范围查询的数据结构；C++ 实现甚至会建立 interval tree。</p>
+<p>所以现在：</p>
+<pre><code class="language-text">100GB 文件
+</code></pre>
+<p>Foxglove 可能只读了：</p>
+<pre><code class="language-text">几 KB / 几 MB 索引
+</code></pre>
+<p>就能画出：</p>
+<pre><code class="language-text">Timeline
+Topic list
+文件起止时间
+Topic schemas
+</code></pre>
+<hr />
+<h3>五、此时还没有真正加载 Camera / LiDAR 数据</h3>
+<p>这个区别非常重要。</p>
+<p>打开文件：</p>
+<pre><code class="language-text">open MCAP
+</code></pre>
+<p>和：</p>
+<pre><code class="language-text">load messages
+</code></pre>
+<p>是两回事。</p>
+<p>此时大概只是：</p>
+<pre><code class="language-text">Footer
+Summary
+Schema
+Channel
+Statistics
+Chunk Index
+</code></pre>
+<p>真正的：</p>
+<pre><code class="language-text">Image
+PointCloud
+IMU
+TF
+</code></pre>
+<p>还在 Data Section 的 Chunk 里面。</p>
+<hr />
+<h3>六、Foxglove 的 Seek 是怎么发生的</h3>
+<p>现在假设：</p>
+<pre><code class="language-text">MCAP：
+00:00 → 60:00
+
+用户把时间轴拖到：
+32:15.500
+</code></pre>
+<p>而 Layout 当前需要：</p>
+<pre><code class="language-text">/camera/front
+/lidar/points
+/vehicle/speed
+</code></pre>
+<hr />
+<h4>第一步：时间 → Chunk</h4>
+<p>Summary 中可能有：</p>
+<pre><code class="language-text">Chunk 1000
+32:14.0 ~ 32:14.5
+
+Chunk 1001
+32:14.5 ~ 32:15.0
+
+Chunk 1002
+32:15.0 ~ 32:15.5
+
+Chunk 1003
+32:15.5 ~ 32:16.0
+
+Chunk 1004
+32:16.0 ~ 32:16.5
+</code></pre>
+<p>Seek：</p>
+<pre><code class="language-text">32:15.500
+</code></pre>
+<p>那么目标大约就是：</p>
+<pre><code class="language-text">Chunk 1003
+</code></pre>
+<p>Chunk Index 提供：</p>
+<pre><code class="language-text">chunk_start_offset
+chunk_length
+</code></pre>
+<p>例如：</p>
+<pre><code class="language-text">chunk_start_offset = 53,721,881,932
+chunk_length       = 4,812,322
+</code></pre>
+<hr />
+<h3>七、于是产生真正的大 HTTP Range</h3>
+<p>现在 Foxglove 可以：</p>
+<pre><code class="language-http">Range: bytes=53721881932-53726694253
+</code></pre>
+<p>也就是：</p>
+<pre><code class="language-text">约 4.8MB
+</code></pre>
+<p>这就是你在 Network 面板里经常看到的：</p>
+<pre><code class="language-text">206 Partial Content
+</code></pre>
+<p>请求。</p>
+<hr />
+<h3>八、为什么通常必须把整个 Chunk 拉下来</h3>
+<p>这一点跟我们前面的 MCAP 内容直接连起来。</p>
+<p>Chunk：</p>
+<pre><code class="language-text">Chunk
+  compression = zstd
+
+  records =
+    zstd(
+      Message camera
+      Message imu
+      Message lidar
+      Message camera
+      Message tf
+      ...
+    )
+</code></pre>
+<p>你虽然只想：</p>
+<pre><code class="language-text">/camera/front
+</code></pre>
+<p>但：</p>
+<pre><code class="language-text">camera
+imu
+lidar
+tf
+</code></pre>
+<p>可能全在同一个压缩流里。</p>
+<p>因此不能简单：</p>
+<pre><code class="language-text">我只下载 Chunk 里面 camera 的 20KB
+</code></pre>
+<p>因为 Message Index 给你的 offset 是：</p>
+<pre><code class="language-text">解压后的 offset
+</code></pre>
+<p>不是：</p>
+<pre><code class="language-text">压缩后文件里的 offset
+</code></pre>
+<p>所以通常还是：</p>
+<pre><code class="language-text">HTTP Range
+   ↓
+下载完整 compressed Chunk
+   ↓
+zstd decompress
+   ↓
+得到 uncompressed Chunk.records
+   ↓
+Message Index offset
+   ↓
+定位目标 Message
+</code></pre>
+<p>这就是为什么：</p>
+<blockquote>
+<p><strong>即使只订阅一个 Topic，也可能下载整个 Chunk。</strong></p>
+</blockquote>
+<hr />
+<h3>九、Message Index 在这里有什么作用</h3>
+<p>假设 Chunk 解压后：</p>
+<pre><code class="language-text">0        camera
+150 KB   imu
+151 KB   lidar
+2 MB     camera
+...
+</code></pre>
+<p>对应：</p>
+<pre><code class="language-text">MessageIndex(camera)
+[
+  (32:15.510, 0),
+  (32:15.543, 2MB),
+  ...
+]
+</code></pre>
+<p>Foxglove 可以直接：</p>
+<pre><code class="language-text">buffer + offset
+</code></pre>
+<p>找到目标 camera Message。</p>
+<p>不用：</p>
+<pre><code class="language-text">从 buffer[0]
+一个 Record
+一个 Record
+一个 Record
+...
+全部扫过去
+</code></pre>
+<p>MCAP 官方明确提供两种策略：</p>
+<pre><code class="language-text">full scan
+</code></pre>
+<p>和：</p>
+<pre><code class="language-text">index scan
+</code></pre>
+<p>官方也指出，选择哪一种取决于“使用了多少 Topic”以及底层是本地磁盘还是远程存储。</p>
+<p>这一点正好和你问的：</p>
+<blockquote>
+<p>为什么 Topic 一多就慢</p>
+</blockquote>
+<p>直接相关。</p>
+<hr />
+<h3>十、一次 Seek 的完整路径</h3>
+<p>所以一次拖时间轴，本质上可以理解成：</p>
+<pre><code class="language-text">用户：
+seek(32:15.500)
+
+          │
+          ▼
+
+Playback Engine
+
+          │
+          ▼
+
+当前哪些 Panel 需要 Topic？
+
+camera
+lidar
+speed
+
+          │
+          ▼
+
+topic
+→ channel_id
+
+          │
+          ▼
+
+时间 32:15.500
+→ Chunk Index
+
+          │
+          ▼
+
+找到 Chunk(s)
+
+          │
+          ▼
+
+HTTP Range GET
+
+          │
+          ▼
+
+compressed Chunk
+
+          │
+          ▼
+
+zstd / lz4 decompress
+
+          │
+          ▼
+
+Message Index
+
+          │
+          ▼
+
+找到目标 Message offsets
+
+          │
+          ▼
+
+CDR decode
+
+          │
+          ▼
+
+Image / PointCloud / Speed
+
+          │
+          ▼
+
+Panel Render
+</code></pre>
+<hr />
+<h3>十一、但实际 Seek 往往不是只请求 1 个 Chunk</h3>
+<p>这就是实际 Network 面板和理论图不一样的地方。</p>
+<p>你可能拖一下时间轴，本来以为：</p>
+<pre><code class="language-text">Chunk 1003
+</code></pre>
+<p>结果看到：</p>
+<pre><code class="language-text">Chunk 998
+Chunk 999
+Chunk 1000
+Chunk 1001
+Chunk 1002
+Chunk 1003
+Chunk 1004
+Chunk 1005
+...
+</code></pre>
+<p>几十个甚至几百个请求。</p>
+<p>原因有很多。</p>
+<hr />
+<h3>十二、原因 1：Panel 要的不是“一个时间点”，而是一个时间范围</h3>
+<p>例如 Image panel 可能只需要：</p>
+<pre><code class="language-text">当前附近一帧
+</code></pre>
+<p>但 Plot panel 可能需要：</p>
+<pre><code class="language-text">32:00 ~ 32:30
+</code></pre>
+<p>整个窗口。</p>
+<p>假设：</p>
+<pre><code class="language-text">每个 Chunk = 0.5 秒
+</code></pre>
+<p>那么：</p>
+<pre><code class="language-text">30 秒 Plot
+</code></pre>
+<p>需要：</p>
+<pre><code class="language-text">60 个 Chunk
+</code></pre>
+<p>所以：</p>
+<pre><code class="language-text">一次 Seek
+</code></pre>
+<p>在 UI 上看起来是一个动作，</p>
+<p>实际上可能触发：</p>
+<pre><code class="language-text">Image:
+  当前附近
+
+Plot:
+  前后 30 秒
+
+State transitions:
+  更大的 history
+
+TF / transforms:
+  状态重建
+</code></pre>
+<p>多个不同的时间请求。</p>
+<hr />
+<h3>十三、原因 2：Chunk 时间跨度太短</h3>
+<p>这是非常常见的。</p>
+<p>假设 Writer 设置：</p>
+<pre><code class="language-text">chunkSize = 1MB
+</code></pre>
+<p>而你有：</p>
+<pre><code class="language-text">4K camera
+LiDAR
+PointCloud
+</code></pre>
+<p>每秒几十 MB。</p>
+<p>那么一个 Chunk 可能只能覆盖：</p>
+<pre><code class="language-text">50ms
+</code></pre>
+<p>于是：</p>
+<pre><code class="language-text">10 秒时间窗口
+</code></pre>
+<p>就需要：</p>
+<pre><code class="language-text">10 / 0.05 = 200 Chunk
+</code></pre>
+<p>于是 Foxglove Network：</p>
+<pre><code class="language-text">Range
+Range
+Range
+Range
+...
+200 次
+</code></pre>
+<p>这并不一定是 Foxglove “乱请求”。</p>
+<p>而是 MCAP 文件布局造成的。</p>
+<hr />
+<h3>十四、原因 3：你有很多高带宽 Topic 混在同一个 Chunk</h3>
+<p>例如：</p>
+<pre><code class="language-text">Chunk
+├ camera/front
+├ camera/rear
+├ lidar/front
+├ lidar/rear
+├ imu
+├ tf
+├ gps
+└ speed
+</code></pre>
+<p>你只需要：</p>
+<pre><code class="language-text">speed
+</code></pre>
+<p>但 speed 和 image 数据混在一起。</p>
+<p>Chunk 可能：</p>
+<pre><code class="language-text">compressed = 20 MB
+</code></pre>
+<p>speed 实际只占：</p>
+<pre><code class="language-text">2 KB
+</code></pre>
+<p>Foxglove还是可能需要：</p>
+<pre><code class="language-text">GET 20 MB Chunk
+</code></pre>
+<p>然后：</p>
+<pre><code class="language-text">解压
+↓
+扔掉 99.99%
+</code></pre>
+<p>所以：</p>
+<blockquote>
+<p><strong>Topic filter 并不等于 HTTP payload filter。</strong></p>
+</blockquote>
+<p>MCAP Chunk 是压缩单位。</p>
+<hr />
+<h3>十五、原因 4：多个 Topic 可能导致多个 Message Index 查询</h3>
+<p>每个 Chunk 内：</p>
+<pre><code class="language-text">MessageIndex(camera)
+MessageIndex(lidar)
+MessageIndex(imu)
+MessageIndex(tf)
+MessageIndex(speed)
+...
+</code></pre>
+<p>ChunkIndex 中：</p>
+<pre><code class="language-text">message_index_offsets = {
+  camera → offset A
+  lidar  → offset B
+  imu    → offset C
+  tf     → offset D
+  speed  → offset E
+}
+</code></pre>
+<p>如果 Layout 只用：</p>
+<pre><code class="language-text">speed
+</code></pre>
+<p>只需要关心一个。</p>
+<p>如果 Layout 用：</p>
+<pre><code class="language-text">50 个 Topic
+</code></pre>
+<p>Reader 要考虑：</p>
+<pre><code class="language-text">50 组 Message Index
+</code></pre>
+<p>每一个 Chunk 都会放大这个问题。</p>
+<p>MCAP TypeScript indexed reader 甚至专门提供 <code>messageIndexCacheSizeBytes</code> 来缓存 Message Index；文档说明，启用缓存后，可以在第一次访问 Chunk 时读取该 Chunk 的完整 message-index region，之后不同 Channel 的查询就不必再次底层读取。这本身就说明“同一 Chunk 对不同 Channel 反复查询 Message Index”是远程访问需要处理的性能问题。</p>
+<p>注意：这只是 MCAP TS SDK 的公开能力，<strong>不能据此断言当前 Foxglove 使用了什么具体 cache 大小</strong>。</p>
+<hr />
+<h3>十六、Topic 多为什么会明显变慢</h3>
+<p>这个问题最好拆成两种情况。</p>
+<h4>情况 A：MCAP 有 500 个 Topic，但 Layout 只用了 3 个</h4>
+<p>理论上不应该变成：</p>
+<pre><code class="language-text">500 倍 payload
+</code></pre>
+<p>但还是会增加一些初始化成本：</p>
+<pre><code class="language-text">更多 Channel
+更多 Schema
+更大的 Summary
+更多 ChunkIndex.messageIndexOffsets
+更大的 Message Index 区域
+</code></pre>
+<p>例如：</p>
+<pre><code class="language-text">每 Chunk 3 Topic
+</code></pre>
+<p>可能：</p>
+<pre><code class="language-text">3 个 MessageIndex
+</code></pre>
+<p>但：</p>
+<pre><code class="language-text">每 Chunk 200 Topic
+</code></pre>
+<p>可能：</p>
+<pre><code class="language-text">200 个 MessageIndex
+</code></pre>
+<p>所以 Footer/Summary/Index 数据也会变大。</p>
+<hr />
+<h3>十七、情况 B：Layout 实际订阅了很多 Topic</h3>
+<p>这就严重得多。</p>
+<p>例如：</p>
+<pre><code class="language-text">10 个 Plot
+1 个 3D
+4 个 Image
+Raw Messages
+Diagnostics
+</code></pre>
+<p>最终可能订阅：</p>
+<pre><code class="language-text">40~100 Topic
+</code></pre>
+<p>此时：</p>
+<pre><code class="language-text">Topic 数
+×
+时间窗口
+×
+Chunk 数
+</code></pre>
+<p>开始相乘。</p>
+<p>可以粗略理解成：</p>
+<pre><code class="language-text">工作量 ≈
+需要访问的 Chunk 数
+×
+每 Chunk 需要考虑的 Channel 数
+</code></pre>
+<p>再加：</p>
+<pre><code class="language-text">HTTP RTT
++
+Chunk 下载
++
+zstd 解压
++
+CDR decode
++
+Panel rendering
+</code></pre>
+<hr />
+<h3>十八、一个非常典型的性能爆炸例子</h3>
+<p>假设：</p>
+<pre><code class="language-text">100 Topics
+
+Chunk duration = 0.25 秒
+
+Plot window = 60 秒
+</code></pre>
+<p>那么：</p>
+<pre><code class="language-text">60 / 0.25
+= 240 Chunk
+</code></pre>
+<p>如果有：</p>
+<pre><code class="language-text">20 selected Topics
+</code></pre>
+<p>最坏的索引工作量量级可能接近：</p>
+<pre><code class="language-text">240 Chunk
+×
+20 Topic
+=
+4800 Chunk/Channel decisions
+</code></pre>
+<p>如果这些决策再变成很多小 Range：</p>
+<pre><code class="language-text">HTTP request
+HTTP request
+HTTP request
+...
+</code></pre>
+<p>性能就会迅速恶化。</p>
+<hr />
+<h3>十九、为什么有时候不是带宽问题，而是“请求次数”问题</h3>
+<p>远程对象存储里：</p>
+<pre><code class="language-text">GET 100MB 一次
+</code></pre>
+<p>有时候反而比：</p>
+<pre><code class="language-text">GET 100KB
+GET 100KB
+GET 100KB
+...
+1000 次
+</code></pre>
+<p>快很多。</p>
+<p>因为每个请求都有：</p>
+<pre><code class="language-text">HTTP scheduling
+RTT
+TLS / connection management
+CORS
+object-storage request latency
+browser task scheduling
+</code></pre>
+<p>MCAP 官方 implementation notes 就特别强调：远程环境的一次 seek 应当视为一次昂贵的 HTTP range request，因此索引设计目标之一就是减少 seek/range 次数。</p>
+<p>所以核心指标不只是：</p>
+<pre><code class="language-text">download MB/s
+</code></pre>
+<p>还要看：</p>
+<pre><code class="language-text">Range request count
+average Range size
+request cancellation
+request concurrency
+RTT
+</code></pre>
+<hr />
+<h3>二十、为什么稀疏 Topic 特别容易产生奇怪 Seek</h3>
+<p>例如：</p>
+<pre><code class="language-text">/camera/front
+30 Hz
+
+/vehicle/speed
+100 Hz
+
+/error/event
+每 10 分钟才一条
+</code></pre>
+<p>当前：</p>
+<pre><code class="language-text">t=1min
+</code></pre>
+<p>某个组件问：</p>
+<pre><code class="language-text">/error/event 下一条在哪？
+</code></pre>
+<p>可能直接发现：</p>
+<pre><code class="language-text">下一条在 t=10min
+</code></pre>
+<p>于是它可能跳到：</p>
+<pre><code class="language-text">文件很后面
+</code></pre>
+<p>请求远处的索引/Chunk。</p>
+<p>与此同时 camera playback 又在：</p>
+<pre><code class="language-text">文件当前位置
+</code></pre>
+<p>于是 HTTP access pattern 变成：</p>
+<pre><code class="language-text">100 MB
+↓
+800 MB
+↓
+105 MB
+↓
+2 GB
+↓
+110 MB
+</code></pre>
+<p>完全失去顺序性。</p>
+<hr />
+<h3>二十一、这类问题在 Foxglove 衍生代码里确实出现过</h3>
+<p>这里我要很谨慎地区分：</p>
+<p>下面不是“当前 Foxglove 的公开 bug 证明”，而是 <strong>Foxglove Studio 衍生的开源播放器 Lichtblick 最近公开过一个几乎就是你描述的案例</strong>。</p>
+<p>案例里是：</p>
+<pre><code class="language-text">825 MB MCAP
+154 topics
+25 topics plotted
+20 Mbps network
+</code></pre>
+<p>某版本出现：</p>
+<pre><code class="language-text">约 600+ HTTP Range requests
+大量小请求被取消
+实际 playback 只有约 0.5x
+</code></pre>
+<p>而去掉几个稀疏 Topic 后，请求数回落到几十个，播放速度恢复到约 3x。该 issue 的分析指出问题来自多个 per-topic range cursor 在文件不同位置之间跳转，破坏了顺序读取。</p>
+<p>这不是当前闭源 Foxglove 的直接证据，但它很好地说明了：</p>
+<blockquote>
+<p><strong>Topic 越多 ≠ 只是多解析一点；如果播放器为多个 Topic 建立独立范围读取，稀疏 Topic 还可能造成远距离 Range seek 和 cache thrashing。</strong></p>
+</blockquote>
+<hr />
+<h3>二十二、为什么 Range 请求会被不断取消</h3>
+<p>假设 HTTP cache 当前正在：</p>
+<pre><code class="language-text">GET bytes=100MB-110MB
+</code></pre>
+<p>还没下载完。</p>
+<p>突然另一个 Topic 需要：</p>
+<pre><code class="language-text">800MB
+</code></pre>
+<p>于是播放器可能决定：</p>
+<pre><code class="language-text">abort 100~110MB
+↓
+GET 800~810MB
+</code></pre>
+<p>接着当前 playhead 又需要：</p>
+<pre><code class="language-text">105MB
+</code></pre>
+<p>于是：</p>
+<pre><code class="language-text">abort 800~810MB
+↓
+GET 105~115MB
+</code></pre>
+<p>Network 就会出现：</p>
+<pre><code class="language-text">206
+cancelled
+
+206
+cancelled
+
+206
+cancelled
+</code></pre>
+<p>此时：</p>
+<pre><code class="language-text">实际网络带宽可能还有很多
+</code></pre>
+<p>但：</p>
+<pre><code class="language-text">有效吞吐非常低
+</code></pre>
+<p>因为很多 byte 根本没用完就被取消了。</p>
+<hr />
+<h3>二十三、为什么 Topic 多时 Message Index 自己也会膨胀</h3>
+<p>假设：</p>
+<pre><code class="language-text">每 Chunk:
+100 Topic
+</code></pre>
+<p>每个 Topic 都有 Message：</p>
+<pre><code class="language-text">MessageIndex #1
+MessageIndex #2
+...
+MessageIndex #100
+</code></pre>
+<p>而每个 entry：</p>
+<pre><code class="language-text">log_time 8 bytes
+offset   8 bytes
+</code></pre>
+<p>如果：</p>
+<pre><code class="language-text">IMU 200Hz
+</code></pre>
+<p>在 1 秒 Chunk 中：</p>
+<pre><code class="language-text">200 entry
+× 16
+≈ 3.2KB
+</code></pre>
+<p>100 个类似高频 Channel：</p>
+<pre><code class="language-text">Index 自己都可能很大
+</code></pre>
+<p>当然实际频率不同，但原理是一样的。</p>
+<hr />
+<h3>二十四、还有一个容易忽略的问题：Topic 数越多，Chunk 时间跨度可能越短</h3>
+<p>假设 Writer：</p>
+<pre><code class="language-text">chunkSize = 4MB
+</code></pre>
+<p>情况 1：</p>
+<pre><code class="language-text">只有 IMU + GPS
+</code></pre>
+<p>可能：</p>
+<pre><code class="language-text">4MB = 30秒
+</code></pre>
+<p>情况 2：</p>
+<pre><code class="language-text">6 路 camera
+4 路 lidar
+IMU
+TF
+GPS
+</code></pre>
+<p>可能：</p>
+<pre><code class="language-text">4MB = 100ms
+</code></pre>
+<p>所以 Topic / 数据量增加以后：</p>
+<pre><code class="language-text">相同 10 秒 playback window
+</code></pre>
+<p>Chunk 数从：</p>
+<pre><code class="language-text">1 个
+</code></pre>
+<p>变成：</p>
+<pre><code class="language-text">100 个
+</code></pre>
+<p>因此即使 Reader 算法完全没变：</p>
+<pre><code class="language-text">HTTP Range 请求数量也会暴涨
+</code></pre>
+<hr />
+<h3>二十五、Seek 还有一个“状态恢复”问题</h3>
+<p>机器人数据不是所有 Topic 都只是：</p>
+<pre><code class="language-text">t 时刻取一条
+</code></pre>
+<p>例如：</p>
+<pre><code class="language-text">TF
+configuration
+scene state
+marker state
+</code></pre>
+<p>有些数据具有状态性。</p>
+<p>Seek 到：</p>
+<pre><code class="language-text">t = 100s
+</code></pre>
+<p>有时播放器还要知道：</p>
+<pre><code class="language-text">100s 之前发生过什么
+</code></pre>
+<p>才能构造：</p>
+<pre><code class="language-text">100s 时刻完整状态
+</code></pre>
+<p>所以一次 seek 可能不是：</p>
+<pre><code class="language-text">读 t 附近一个 Chunk
+</code></pre>
+<p>而可能涉及：</p>
+<pre><code class="language-text">目标时间附近数据
++
+必要的历史状态
+</code></pre>
+<p>再加上 Plot 等 panel 的历史窗口，实际请求范围会比光看 playhead 大。</p>
+<p>这部分的具体策略属于播放器实现，不宜把当前 Foxglove 的内部细节说死，但从 UI 数据需求角度，这是你看到“seek 一下却读前面很多东西”的重要原因之一。</p>
+<hr />
+<h3>二十六、把 Foxglove 远程加载画成完整架构</h3>
+<p>可以这样理解：</p>
+<pre><code class="language-text">                   Foxglove UI
+                       │
+           ┌───────────┼───────────┐
+           │           │           │
+         Image        Plot         3D
+           │           │           │
+           └───────────┼───────────┘
+                       │
+                Topic subscriptions
+                       │
+                       ▼
+                 Playback Engine
+                       │
+                seek / time range
+                       │
+                       ▼
+                  MCAP Reader
+                       │
+        ┌──────────────┼──────────────┐
+        │              │              │
+     Channel        Chunk Index    Message Index
+        │              │              │
+        └──────────────┼──────────────┘
+                       │
+                       ▼
+                  Byte ranges
+                       │
+                       ▼
+                HTTP Range Reader
+                       │
+                       ▼
+          GET Range: bytes=A-B
+                       │
+                       ▼
+                   S3 / GCS
+                nginx / HTTP server
+                       │
+                       ▼
+                 compressed Chunk
+                       │
+                       ▼
+                 zstd decompress
+                       │
+                       ▼
+                   Messages
+                       │
+                       ▼
+                  CDR decode
+                       │
+                       ▼
+                     Panel
+</code></pre>
+<hr />
+<h3>二十七、为什么“只选一个 Topic”也可能拉很多 Chunk</h3>
+<p>假设：</p>
+<pre><code class="language-text">Topic = /speed
+</code></pre>
+<p>本身很小。</p>
+<p>但：</p>
+<pre><code class="language-text">MCAP Chunk
+</code></pre>
+<p>是按照：</p>
+<pre><code class="language-text">全部 Topic 总数据量
+</code></pre>
+<p>flush 的。</p>
+<p>如果有大量 image：</p>
+<pre><code class="language-text">Chunk #1 = 100ms
+Chunk #2 = 100ms
+Chunk #3 = 100ms
+...
+</code></pre>
+<p>那么 <code>/speed</code> 的 10 秒数据分散在：</p>
+<pre><code class="language-text">100 个 Chunk
+</code></pre>
+<p>因此：</p>
+<pre><code class="language-text">只读 speed
+</code></pre>
+<p>仍然要访问：</p>
+<pre><code class="language-text">100 个 Chunk
+</code></pre>
+<p>这也是为什么：</p>
+<blockquote>
+<p>MCAP 的 Chunk layout 对远程分析性能非常重要。</p>
+</blockquote>
+<hr />
+<h3>二十八、这里有一个非常核心的优化判断</h3>
+<p>MCAP 官方实际上明确说了：</p>
+<p>对于：</p>
+<pre><code class="language-text">/a /b /c
+</code></pre>
+<p>某个时间范围的读取，可以有：</p>
+<h5>Full Scan</h5>
+<pre><code class="language-text">读整个 Chunk
+↓
+解压
+↓
+把不需要的 Topic 丢掉
+</code></pre>
+<h5>Index Scan</h5>
+<pre><code class="language-text">先读需要 Channel 的 Message Index
+↓
+获取 offsets
+↓
+按索引访问目标 Message
+</code></pre>
+<p>而官方明确指出：</p>
+<blockquote>
+<p>哪个更好，取决于使用 Topic 的比例，以及数据是在本地还是远程。</p>
+</blockquote>
+<p>例如：</p>
+<pre><code class="language-text">100 Topic
+只要 1 Topic
+</code></pre>
+<p>Index 非常有价值。</p>
+<p>而：</p>
+<pre><code class="language-text">100 Topic
+要 90 Topic
+</code></pre>
+<p>那你为了 90 个 MessageIndex 做大量随机 seek：</p>
+<pre><code class="language-text">可能还不如直接扫整个 Chunk
+</code></pre>
+<p>这就是 Topic 多以后特别值得关注的地方。</p>
+<hr />
+<h3>二十九、你可以在 Chrome Network 里怎么判断是哪一种问题</h3>
+<p>建议重点观察这几个指标。</p>
+<table>
+<thead>
+<tr>
+  <th>现象</th>
+  <th>很可能是什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>少量大 Range，顺序增加</td>
+  <td>正常 Chunk streaming</td>
+</tr>
+<tr>
+  <td>大量几十 KB / 几百 KB Range</td>
+  <td>Index / 小范围读取太碎</td>
+</tr>
+<tr>
+  <td>offset 前后疯狂跳</td>
+  <td>多 cursor / sparse topic / panel ranges</td>
+</tr>
+<tr>
+  <td>很多 cancelled</td>
+  <td>range cache thrashing</td>
+</tr>
+<tr>
+  <td>每次 seek 拉几十 MB</td>
+  <td>Chunk 太大</td>
+</tr>
+<tr>
+  <td>每秒请求几百个 Range</td>
+  <td>Chunk 太小或读取策略碎片化</td>
+</tr>
+<tr>
+  <td>请求不多但 CPU 高</td>
+  <td>zstd/CDR/render bottleneck</td>
+</tr>
+<tr>
+  <td>网络很多但 CPU低</td>
+  <td>HTTP/Range/RTT bottleneck</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h3>三十、服务器侧也非常重要</h3>
+<p>理想远程 MCAP server：</p>
+<pre><code class="language-http">Accept-Ranges: bytes
+</code></pre>
+<p>并且 Range 返回：</p>
+<pre><code class="language-http">206 Partial Content
+Content-Range: bytes ...
+</code></pre>
+<p>CORS 至少要允许 Foxglove origin，并暴露必要的 range headers；Foxglove 官方 troubleshooting 特别要求 <code>Accept-Ranges</code> 对跨域可见。</p>
+<p>还要避免：</p>
+<pre><code class="language-text">Range 请求虽然来了
+服务器却每次从文件头开始读
+</code></pre>
+<p>或者：</p>
+<pre><code class="language-text">后端 Range → 实际内部下载整个 S3 object
+</code></pre>
+<p>这会让表面看起来支持 Range，实际上完全失去意义。</p>
+<hr />
+<h3>三十一、如果是 Nginx / S3，理想链路是</h3>
+<pre><code class="language-text">Foxglove Browser
+      │
+      │ Range: bytes=53GB-53.005GB
+      ▼
+CDN / nginx
+      │
+      │ 同样 Range
+      ▼
+Object Storage
+      │
+      ▼
+仅返回这 5MB
+</code></pre>
+<p>而不是：</p>
+<pre><code class="language-text">Foxglove
+  │
+  │ Range 5MB
+  ▼
+你的 API
+  │
+  │ 下载整个 100GB S3 object ❌
+  ▼
+截取 5MB
+</code></pre>
+<hr />
+<h3>三十二、如果要优化 MCAP 本身，我会重点看这 5 个数字</h3>
+<p>用：</p>
+<pre><code class="language-bash">mcap info file.mcap
+mcap list chunks file.mcap
+</code></pre>
+<p>MCAP CLI 可以列出每个 Chunk 的 offset、时间范围、压缩前后大小，以及 message index length。</p>
+<p>重点看：</p>
+<h5>1. Chunk compressed size</h5>
+<p>例如：</p>
+<pre><code class="language-text">500KB
+</code></pre>
+<p>还是：</p>
+<pre><code class="language-text">50MB
+</code></pre>
+<hr />
+<h5>2. Chunk duration</h5>
+<p>例如：</p>
+<pre><code class="language-text">10ms
+</code></pre>
+<p>还是：</p>
+<pre><code class="language-text">2 sec
+</code></pre>
+<hr />
+<h5>3. Chunk count</h5>
+<p>例如 1 小时：</p>
+<pre><code class="language-text">300 chunks
+</code></pre>
+<p>还是：</p>
+<pre><code class="language-text">100,000 chunks
+</code></pre>
+<hr />
+<h5>4. message_index_length</h5>
+<p>Topic 很多时这个可能快速增长。</p>
+<hr />
+<h5>5. Topic frequency / message size</h5>
+<p>特别关注：</p>
+<pre><code class="language-text">camera
+lidar
+pointcloud
+tf
+imu
+</code></pre>
+<hr />
+<h3>三十三、一个比较健康的远程 MCAP 通常希望什么样</h3>
+<p>不存在一个所有场景都完美的参数，但思路是：</p>
+<pre><code class="language-text">Chunk 不要小到几十毫秒一个
+</code></pre>
+<p>否则 Range 数量太多。</p>
+<p>同时：</p>
+<pre><code class="language-text">Chunk 也不要大到几十 / 上百 MB
+</code></pre>
+<p>否则 seek 一次下载量太大。</p>
+<p>你的目标应该是让：</p>
+<pre><code class="language-text">一个合理 playback / seek window
+</code></pre>
+<p>只需要：</p>
+<pre><code class="language-text">少量 Chunk
+</code></pre>
+<p>而每个 Chunk 又不会大得离谱。</p>
+<hr />
+<h3>三十四、如果 Topic 特别多，文件结构本身可以考虑改变</h3>
+<p>这就进入数据架构设计了。</p>
+<p>例如现在：</p>
+<pre><code class="language-text">一个 MCAP
+├ 6 camera
+├ 5 lidar
+├ 20 radar
+├ 200 signals
+├ tf
+├ imu
+└ ...
+</code></pre>
+<p>远程交互可能很差。</p>
+<p>一种思路是按用途拆：</p>
+<pre><code class="language-text">camera.mcap
+lidar.mcap
+vehicle.mcap
+tf_imu.mcap
+</code></pre>
+<p>或者按 Topic / Topic group 存。</p>
+<p>Foxglove 自己的数据平台文档里也能看到，对于导入后的 lake 文件，会为 recording 生成多个文件，文档描述为“one per topic”；这说明大规模远程查询场景下，“一个巨型跨 Topic MCAP”并不是唯一合理的数据组织方式。</p>
+<p>不过是否拆文件，要结合：</p>
+<pre><code class="language-text">同步播放
+对象存储成本
+索引服务
+请求并发
+</code></pre>
+<p>一起考虑。</p>
+<hr />
+<h3>三十五、把你看到的“Topic 越多越慢”压缩成因果链</h3>
+<p>很可能是：</p>
+<pre><code class="language-text">Topic 增多
+    ↓
+每个 Chunk 的数据增加
+    ↓
+Chunk 时间跨度缩短
+    ↓
+同一个时间窗口涉及更多 Chunk
+    ↓
+HTTP Range 数量增加
+</code></pre>
+<p>同时：</p>
+<pre><code class="language-text">Topic 增多
+    ↓
+每个 Chunk 的 Message Index 增多
+    ↓
+Index region 变大
+    ↓
+Topic filter / cursor 工作增加
+</code></pre>
+<p>再同时：</p>
+<pre><code class="language-text">Layout 订阅 Topic 增多
+    ↓
+更多 message-range 请求
+    ↓
+更多 Topic cursor / time window
+    ↓
+Range offset 更碎
+    ↓
+HTTP 请求失去顺序性
+    ↓
+request cancel / cache miss / RTT 增加
+</code></pre>
+<p>最终：</p>
+<pre><code class="language-text">不是带宽跑满
+
+而是：
+
+seek 太多
++
+请求太碎
++
+解压太多
++
+decode 太多
++
+render 太多
+</code></pre>
+<hr />
+<h3>三十六、完整地看，一次 Foxglove Seek 其实是这么回事</h3>
+<pre><code class="language-text">                     用户拖 Timeline
+                           │
+                           ▼
+                     seek(t = T)
+                           │
+                           ▼
+                当前 Layout 的 subscriptions
+                           │
+         ┌─────────────────┼────────────────┐
+         │                 │                │
+      camera             lidar            plots
+         │                 │                │
+         └─────────────────┼────────────────┘
+                           │
+                           ▼
+                   所需 time ranges
+                           │
+                           ▼
+                   MCAP Chunk Index
+                           │
+                           ▼
+                找所有相交的 Chunks
+                           │
+                           ▼
+            查 selected Channel MessageIndex
+                           │
+                           ▼
+               HTTP Range scheduler/cache
+                           │
+         ┌─────────────────┼─────────────────┐
+         │                 │                 │
+      Range A           Range B           Range C
+         │                 │                 │
+         ▼                 ▼                 ▼
+       Chunk             Chunk             Chunk
+         │                 │                 │
+         └──────────────┬──┴─────────────────┘
+                        ▼
+                   decompress
+                        ▼
+                Message offsets
+                        ▼
+                  deserialize
+                        ▼
+              state/history rebuild
+                        ▼
+                     panels
+</code></pre>
+<p>这个模型基本可以解释你在浏览器 Network 里看到的绝大部分远程 MCAP 行为。</p>
+<hr />
+<h4>对你现在的问题，我会优先检查这 4 件事</h4>
+<p>如果你现在已经看到“Foxglove 请求大量 Chunk、Topic 一多明显变慢”，先不要马上怀疑服务器带宽。我会依次看：</p>
+<ol>
+<li><strong><code>mcap list chunks</code></strong>：平均 Chunk 时间跨度和 compressed size 到底是多少。</li>
+<li><strong>Chrome Network</strong>：Range offset 是顺序前进，还是在文件中远距离来回跳。</li>
+<li><strong>减少 Layout Topic 数测试</strong>：例如 50 → 5 → 1，看 Range 数量是否近似跟着下降。</li>
+<li><strong>删除/关闭几个稀疏 Topic 的 Plot 测试</strong>：如果请求数突然大幅下降，很可能就是独立 Topic range/cursor 导致的 seek thrashing。</li>
+</ol>
+<p>如果你把一份实际的 <code>mcap info</code>、<code>mcap list chunks</code> 前几十行，以及浏览器 Network 里几条 <code>Range: bytes=...</code> 发给我，我可以进一步直接帮你判断：<strong>现在瓶颈到底是 Chunk 切分、Message Index、Foxglove subscription、HTTP Range 调度，还是服务器/CDN。</strong></p>
+
+</div>
+</section>
+
+<section id="cheatsheet">
+<h2>33. 最终速查表</h2>
+
+<table>
+<tr><th>概念</th><th>一句话</th></tr>
+<tr><td>Magic</td><td>“这是 MCAP”</td></tr>
+<tr><td>Header</td><td>“文件 profile / writer 信息”</td></tr>
+<tr><td>Record</td><td>统一包装：opcode + content_length + content</td></tr>
+<tr><td>Schema</td><td>“数据长什么样”</td></tr>
+<tr><td>Channel</td><td>“Topic 是谁、用哪个 Schema、payload 怎么编码”</td></tr>
+<tr><td>Message</td><td>“某个时间点的一条真实数据”</td></tr>
+<tr><td>Chunk</td><td>“一批 Record 的压缩箱子”</td></tr>
+<tr><td>Message Index</td><td>“箱子里某 Channel 的 Message 在哪”</td></tr>
+<tr><td>Chunk Index</td><td>“整个文件里这个箱子在哪”</td></tr>
+<tr><td>Statistics</td><td>“文件整体数据概览”</td></tr>
+<tr><td>Summary</td><td>“全局目录正文”</td></tr>
+<tr><td>Summary Offset</td><td>“目录各分组的位置表”</td></tr>
+<tr><td>Footer</td><td>“告诉你目录入口在哪”</td></tr>
+</table>
+
+<h3>最终总图</h3>
+<pre><code>Schema
+  ↓
+定义数据结构
+
+Channel
+  ↓
+定义 topic + schema + message encoding
+
+Message
+  ↓
+真正的数据
+
+Chunk
+  ↓
+批量装箱 + 压缩
+
+Message Index
+  ↓
+Chunk 内定位 Message
+
+Chunk Index
+  ↓
+文件内定位 Chunk / Message Index
+
+Summary
+  ↓
+汇总 Schema / Channel / Statistics / Chunk Index
+
+Summary Offset
+  ↓
+指出 Summary 各组在哪
+
+Footer
+  ↓
+指出 Summary / Summary Offset 起点</code></pre>
+
+<hr/>
+<p class="muted">这份文档专注 MCAP 本身，不包含 AI SDK 设计。</p>
+</section>
+</main>
+</div>
+</body>
+</html>

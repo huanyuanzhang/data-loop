@@ -1,0 +1,35 @@
+--- #################### 注册中心 + 配置中心相关配置 ####################
+
+spring:
+  cloud:
+    nacos:
+      server-addr: 10.72.6.53:8848 # Nacos 服务器地址
+      username: nacos
+      password: nacos
+      discovery: # 【注册中心】配置项
+        namespace: 4274844a-d7da-4e56-8b62-a849d974b987 # 命名空间。这里使用 dev 开发环境
+        group: DEFAULT_GROUP # 使用的 Nacos 配置分组，默认为 DEFAULT_GROUP
+        metadata:
+          version: 1.0.0 # 服务实例的版本号，可用于灰度发布
+      config: # 【配置中心】配置项
+        namespace: 4274844a-d7da-4e56-8b62-a849d974b987  # 命名空间。这里使用 dev 开发环境
+        group: DEFAULT_GROUP # 使用的 Nacos 配置分组，默认为 DEFAULT_GROUP
+
+--- #################### 监控相关配置 ####################
+
+# Actuator 监控端点的配置项
+management:
+  endpoints:
+    web:
+      base-path: /actuator # Actuator 提供的 API 接口的根目录。默认为 /actuator
+      exposure:
+        include: '*' # 需要开放的端点。默认值只打开 health 和 info 两个端点。通过设置 * ，可以开放所有端点。
+
+# 日志文件配置
+logging:
+  level:
+    com.deepway.adc.data.collection: debug
+    org.springframework.context.support.PostProcessorRegistrationDelegate: ERROR # TODO 芋艿：先禁用，Spring Boot 3.X 存在部分错误的 WARN 提示
+  file:
+    path: ${user.home}/logs # 日志目录，同时作为 logback 中 ${LOG_PATH} 的来源
+    name: ${logging.file.path}/${spring.application.name}.log # 日志文件名，全路径

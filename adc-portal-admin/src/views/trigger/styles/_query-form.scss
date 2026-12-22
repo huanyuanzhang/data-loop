@@ -1,0 +1,86 @@
+@mixin layout {
+  .trigger-query-form.el-form--inline {
+    --trigger-query-label-width: 112px;
+    /* 栅格列数与间距由 DataTablePage 统一提供（3/4/2 列自适应），这里只保留标签与字段宽度 */
+    margin-bottom: 0 !important;
+
+    :deep(.el-form-item) {
+      display: flex;
+      width: 100%;
+      min-width: 0;
+      margin: 0;
+      align-items: center;
+    }
+
+    :deep(.el-form-item__label) {
+      display: inline-flex;
+      width: var(--trigger-query-label-width) !important;
+      min-width: var(--trigger-query-label-width);
+      height: 32px;
+      padding-right: var(--app-space-12);
+      align-items: center;
+      justify-content: flex-end;
+      line-height: 32px;
+      white-space: nowrap;
+    }
+
+    :deep(.el-form-item__content) {
+      min-width: 0;
+      flex: 1;
+    }
+
+    :deep(.el-input),
+    :deep(.el-input-number),
+    :deep(.el-select),
+    :deep(.el-date-editor) {
+      width: 100% !important;
+    }
+
+    :deep(.trigger-query-form__actions) {
+      grid-column: -2 / -1;
+    }
+
+    :deep(.trigger-query-form__item--wide) {
+      grid-column: span 2;
+      align-items: flex-start;
+    }
+
+    :deep(.trigger-query-form__item--wide .el-form-item__label) {
+      align-self: flex-start;
+    }
+
+    :deep(.trigger-query-form__item--wide .el-form-item__content) {
+      column-gap: var(--app-space-10);
+      row-gap: var(--app-space-8);
+    }
+
+    /* 预设按钮占位较宽时，日期范围换到下一行占满，避免被压成无法操作的窄输入框 */
+    :deep(.trigger-query-form__item--wide .el-date-editor) {
+      width: auto !important;
+      flex: 1 1 300px;
+      min-width: 0;
+    }
+
+    :deep(.trigger-query-form__actions .el-form-item__content) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--app-space-8);
+      justify-content: flex-end;
+    }
+
+    :deep(.trigger-query-form__actions .el-button + .el-button) {
+      margin-left: 0;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .trigger-query-form.el-form--inline {
+      grid-template-columns: minmax(0, 1fr);
+
+      :deep(.trigger-query-form__item--wide) {
+        grid-column: auto;
+      }
+
+    }
+  }
+}

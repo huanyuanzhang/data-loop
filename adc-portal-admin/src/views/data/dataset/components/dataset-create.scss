@@ -1,0 +1,675 @@
+/* 新建数据集页面 - 设计系统样式*/
+/* 100% 还原 design/dataset_v1.html 第 102-252 行 CSS*/
+/* 所有 class 统一定义在 .ds-page scope 下，避免污染其他页面*/
+
+.ds-page {
+  /* ── 颜色变量（与设计稿 :root 一致） ───────────────────────────*/
+
+  /* ── 响应式 ─────────────────────────────────────────────*/
+  /* 大屏（≥ 1280px）：85% 宽、居中*/
+  /* 小屏（< 1280px）：100% 宽（占满父容器）*/
+  @media (min-width: 1280px) {
+    .ds-page {
+      max-width: 85%;
+      margin-left: auto;
+      margin-right: auto;
+    }
+  }
+  @media (max-width: 1279px) {
+    .ds-page {
+      max-width: 100%;
+      margin-left: 0;
+      margin-right: 0;
+    }
+  }
+  /* 进一步小屏（< 900px）：卡片折成 1 列*/
+  @media (max-width: 900px) {
+    .ds-src-grid {
+      grid-template-columns: 1fr;
+    }
+    .ds-form-grid {
+      grid-template-columns: 1fr;
+    }
+    .ds-kpi-grid-3 {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* ── 头部 ──────────────────────────────────────────────*/
+  .ds-top-row {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-10);
+    flex-wrap: wrap;
+
+    .ds-back {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--app-radius);
+      border: 1px solid var(--app-color-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size);
+      transition: color 0.15s, border-color 0.15s;
+      background: var(--app-color-bg-container);
+
+      &:hover {
+        color: var(--app-color-primary);
+        border-color: var(--app-color-primary);
+      }
+    }
+
+    h2 {
+      font-size: var(--app-font-size-lg);
+      font-weight: 600;
+      color: var(--app-color-text);
+      margin: 0;
+    }
+  }
+
+  /* ── 卡片容器 ──────────────────────────────────────────*/
+  .ds-card {
+    background: var(--app-color-bg-container);
+    border-radius: var(--app-radius);
+    box-shadow: none;
+    border: 1px solid var(--app-color-border-secondary);
+  }
+
+  /* 卡片之间的空隙（头部卡 ↔ 内容卡）*/
+  .ds-card + .ds-card {
+    margin-top: var(--app-space-12);
+  }
+
+  .ds-card-body {
+    padding: var(--app-space-16);
+  }
+
+  /* 头部（与 .ds-card-body 平级，border-bottom 分隔）*/
+  .ds-card-head {
+    padding: var(--app-space-16) var(--app-space-16) var(--app-space-12);
+    border-bottom: 1px solid var(--app-color-border-secondary);
+  }
+
+  /* ── 步骤条（嵌套在 .ds-card 内） ────────────────────────*/
+  .ds-steps {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: var(--app-space-24);
+  }
+
+  .ds-step {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-8);
+
+    .ds-idx {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--app-radius-circle);
+      border: 1px solid var(--app-color-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: var(--app-font-size-sm);
+      color: var(--app-color-text-tertiary);
+      background: var(--app-color-bg-container);
+      transition: all 0.15s;
+    }
+    .ds-st {
+      font-size: var(--app-font-size-description);
+      color: var(--app-color-text-secondary);
+      transition: all 0.15s;
+    }
+  }
+
+  .ds-step.cur {
+    .ds-idx {
+      background: var(--app-color-primary);
+      border-color: var(--app-color-primary);
+      color: var(--app-color-white);
+    }
+    .ds-st {
+      color: var(--app-color-text);
+      font-weight: 500;
+    }
+  }
+
+  .ds-step.done {
+    .ds-idx {
+      background: var(--app-color-success-bg);
+      border-color: var(--app-color-success);
+      color: var(--app-color-success);
+    }
+  }
+
+  .ds-step-line {
+    flex: 1;
+    height: 1px;
+    background: var(--app-color-border);
+    margin: 0 var(--app-space-12);
+    min-width: 40px;
+  }
+
+  /* ── 来源卡片（Step 1） ─────────────────────────────────*/
+  .ds-src-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: var(--app-space-12);
+  }
+
+  .ds-src-card {
+    border: 1px solid var(--app-color-border);
+    border-radius: var(--app-radius);
+    padding: var(--app-space-12) var(--app-space-16);
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+    background: var(--app-color-bg-container);
+
+    &:hover {
+      border-color: var(--app-color-primary-active);
+    }
+
+    h4 {
+      font-size: var(--app-font-size-description);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: var(--app-space-8);
+      margin: 0;
+      color: var(--app-color-text);
+    }
+
+    p {
+      font-size: var(--app-font-size-sm);
+      color: var(--app-color-text-secondary);
+      margin: var(--app-space-6) 0 0;
+      line-height: var(--app-line-height);
+    }
+  }
+
+  .ds-src-card.sel {
+    border-color: var(--app-color-primary);
+    background: var(--app-color-primary-bg);
+    box-shadow: none;
+  }
+
+  .ds-src-card.dis {
+    opacity: 0.55;
+    cursor: not-allowed;
+
+    &:hover {
+      border-color: var(--app-color-border);
+    }
+  }
+
+  .ds-src-card .ds-ck {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    width: 16px;
+    height: 16px;
+    border-radius: var(--app-radius-circle);
+    border: 1px solid var(--app-color-border);
+    background: var(--app-color-bg-container);
+  }
+
+  .ds-src-card.sel .ds-ck {
+    border-color: var(--app-color-primary);
+    background: var(--app-color-primary);
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 5px;
+      top: 2px;
+      width: 4px;
+      height: 8px;
+      border: solid var(--app-color-border-secondary);
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+  }
+
+  /* ── Tag（"推荐" / "无需手工创建"） ─────────────────────*/
+  .ds-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-space-4);
+    height: 20px;
+    padding: 0 var(--app-space-8);
+    border-radius: var(--app-radius);
+    font-size: var(--app-font-size-sm);
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .ds-tag.blue {
+    background: var(--app-color-primary-bg);
+    color: var(--app-color-primary);
+  }
+  .ds-tag.gray {
+    background: var(--app-color-fill-alter);
+    color: var(--app-color-text-secondary);
+  }
+  .ds-tag.green {
+    background: var(--app-color-success-bg, var(--app-color-success-bg));
+    color: var(--app-color-success, var(--app-color-success));
+  }
+
+  /* ── 表单 grid（Step 2） ────────────────────────────────*/
+  .ds-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--app-space-16) var(--app-space-20);
+  }
+
+  .ds-form-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-6);
+
+    label {
+      font-size: var(--app-font-size-sm);
+      color: var(--app-color-text-secondary);
+    }
+
+    .ds-req {
+      color: var(--app-color-error);
+      margin-right: var(--app-space-2);
+    }
+
+    .ds-hint {
+      font-size: var(--app-font-size-sm);
+      color: var(--app-color-text-tertiary);
+    }
+  }
+
+  .ds-form-item.full {
+    grid-column: 1 / -1;
+  }
+
+  /* ── Input / Textarea（设计稿原生样式） ─────────────────*/
+  .ds-input {
+    height: 30px;
+    border: 1px solid var(--app-color-border);
+    border-radius: var(--app-radius);
+    padding: 0 var(--app-space-10);
+    font-size: var(--app-font-size-description);
+    outline: none;
+    background: var(--app-color-bg-container);
+    color: var(--app-color-text);
+    font-family: var(--app-font-family);
+    width: 100%;
+    transition: all 0.15s;
+
+    &:focus {
+      border-color: var(--app-color-primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-color-primary) 10%, transparent);
+    }
+
+    &:disabled {
+      background: var(--app-color-bg-layout);
+      color: var(--app-color-text-tertiary);
+      cursor: not-allowed;
+    }
+
+    &[readonly] {
+      background: var(--app-color-bg-layout);
+    }
+  }
+
+  textarea.ds-input {
+    height: auto;
+    padding: var(--app-space-8) var(--app-space-10);
+    resize: vertical;
+  }
+
+  /* ── Seg（Step 2 数据类型） ────────────────────────────*/
+  .ds-seg {
+    display: inline-flex;
+    border: 1px solid var(--app-color-border);
+    border-radius: var(--app-radius);
+    overflow: hidden;
+  }
+
+  .ds-seg .ds-sg {
+    padding: var(--app-space-4) var(--app-space-12);
+    font-size: var(--app-font-size-sm);
+    cursor: pointer;
+    background: var(--app-color-bg-container);
+    color: var(--app-color-text-secondary);
+    border-right: 1px solid var(--app-color-border);
+    transition: all 0.15s;
+
+    &:last-child {
+      border-right: none;
+    }
+
+    &:hover:not(.on) {
+      color: var(--app-color-primary);
+    }
+
+    &.on {
+      background: var(--app-color-primary);
+      color: var(--app-color-white);
+    }
+  }
+
+  /* ── Radio-chip（Step 2 用途） ─────────────────────────*/
+  .ds-radio-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-space-8);
+  }
+
+  .ds-radio-chip {
+    padding: var(--app-space-4) var(--app-space-12);
+    border: 1px solid var(--app-color-border);
+    border-radius: var(--app-radius);
+    font-size: var(--app-font-size-sm);
+    cursor: pointer;
+    color: var(--app-color-text-secondary);
+    background: var(--app-color-bg-container);
+    transition: all 0.15s;
+
+    &:hover {
+      border-color: var(--app-color-primary-active);
+      color: var(--app-color-primary);
+    }
+
+    &.on {
+      border-color: var(--app-color-primary);
+      color: var(--app-color-primary);
+      background: var(--app-color-primary-bg);
+    }
+  }
+
+  /* ── Alert ────────────────────────────────────────────*/
+  .ds-alert {
+    border-radius: var(--app-radius);
+    padding: var(--app-space-8) var(--app-space-12);
+    font-size: var(--app-font-size-sm);
+    display: flex;
+    gap: var(--app-space-8);
+    align-items: center; /* 文字与 icon 垂直居中*/
+    line-height: var(--app-line-height);
+    border: 1px solid transparent;
+  }
+
+  .ds-alert.info {
+    background: var(--app-color-primary-bg);
+    color: var(--app-color-primary);
+    border-color: var(--app-color-primary-border);
+  }
+  .ds-alert.ok {
+    background: var(--app-color-success-bg);
+    color: var(--app-color-success);
+    border-color: var(--app-color-success-border);
+  }
+  .ds-alert.warn {
+    background: var(--app-color-warning-bg);
+    color: var(--app-color-warning);
+    border-color: var(--app-color-warning-border);
+  }
+  .ds-alert.error {
+    background: var(--app-color-bg-container);
+    color: var(--app-color-error);
+    border-color: var(--app-color-error-border);
+  }
+
+  .ds-alert-icon {
+    flex: none;
+    font-size: var(--app-font-size);
+    /* 自身也用 flex 居中，避免 svg baseline 偏移 */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .ds-alert-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* ── KPI 卡片（Step 3） ─────────────────────────────────*/
+  .ds-kpi-card {
+    background: var(--app-color-bg-container);
+    border-radius: var(--app-radius);
+    padding: var(--app-space-12) var(--app-space-16);
+    box-shadow: none;
+    border: 1px solid var(--app-color-border-secondary);
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-space-4);
+  }
+  .ds-kpi-card .ds-kpi-label {
+    font-size: var(--app-font-size-sm);
+    color: var(--app-color-text-secondary);
+  }
+  .ds-kpi-card .ds-kpi-value {
+    font-size: var(--app-font-size-heading-3);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ds-kpi-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--app-space-12);
+    margin-bottom: var(--app-space-16);
+  }
+
+  /* ── Table scroll wrapper（Step 3 校验表） ──────────────*/
+  /* 给表格一个最大高度 + 内部竖向滚动条，避免 50/页时把整个页面撑长、挡住 footer 操作按钮*/
+  /* 400px ≈ 9 行可视区域（行高 40px + 边距），更多行在内部滚动*/
+  .ds-tbl-scroll {
+    max-height: 400px;
+    overflow-y: auto;
+    overflow-x: auto;
+    border-radius: var(--app-radius);
+    /* 滚动时表头 sticky，吸顶不消失*/
+    .ds-tbl thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--app-color-bg-container);
+    }
+  }
+
+  /* ── Table（Step 3） ──────────────────────────────────*/
+  .ds-tbl {
+    width: 100%;
+    border-collapse: collapse;
+
+    th {
+      text-align: left;
+      padding: var(--app-space-10) var(--app-space-12);
+      background: var(--app-color-bg-container);
+      color: var(--app-color-text-secondary);
+      font-size: var(--app-font-size-sm);
+      font-weight: 500;
+      border-bottom: 1px solid var(--app-color-border-secondary);
+      white-space: nowrap;
+    }
+    td {
+      padding: var(--app-space-10) var(--app-space-12);
+      border-bottom: 1px solid var(--app-color-border-secondary);
+      font-size: var(--app-font-size-description);
+      vertical-align: middle;
+    }
+    tbody tr {
+      transition: background 0.12s;
+    }
+    tbody tr:hover {
+      background: var(--app-color-fill-tertiary);
+    }
+  }
+
+  /* 状态点（绿/橙）*/
+  .ds-status-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--app-space-4);
+    font-size: var(--app-font-size-sm);
+
+    &::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: var(--app-radius-circle);
+      background: currentColor;
+    }
+  }
+  .ds-status-dot.green {
+    color: var(--app-color-success);
+  }
+  .ds-status-dot.orange {
+    color: var(--app-color-warning);
+  }
+  .ds-status-dot.gray {
+    color: var(--app-color-text-tertiary);
+  }
+
+  /* 表格内 tag（生命周期 / 质量状态 / 真值标注 / 标注项目）*/
+  .ds-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 var(--app-space-8);
+    border-radius: var(--app-radius);
+    font-size: var(--app-font-size-sm);
+    line-height: 1;
+    background: var(--app-color-fill-alter);
+    color: var(--app-color-text-secondary);
+  }
+  .ds-pill.green {
+    background: var(--app-color-success-bg);
+    color: var(--app-color-success);
+  }
+  .ds-pill.orange {
+    background: var(--app-color-warning-bg);
+    color: var(--app-color-warning);
+  }
+  .ds-pill.red {
+    background: var(--app-color-bg-container);
+    color: var(--app-color-error);
+  }
+  .ds-pill.outline {
+    background: transparent;
+    border: 1px solid var(--app-color-border);
+    color: var(--app-color-text-secondary);
+  }
+
+  /* ── 标注项目列（参考详情页版本 tab）──────────────────*/
+  .ds-tag-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 var(--app-space-8);
+    font-size: var(--app-font-size-sm);
+    color: var(--app-color-primary);
+    background: var(--app-color-primary-bg);
+    border: 1px solid var(--app-color-primary-border);
+    border-radius: var(--app-radius);
+    white-space: nowrap;
+    margin-right: var(--app-space-4);
+    margin-bottom: var(--app-space-2);
+
+    &.yellow {
+      color: var(--app-color-warning);
+      background: var(--app-color-warning-bg);
+      border-color: var(--app-color-warning-border);
+    }
+    &.gray {
+      color: var(--app-color-text-tertiary);
+      background: var(--app-color-bg-container);
+      border-color: var(--app-color-border);
+    }
+  }
+  .ds-proj-uri-row {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-6);
+    margin-bottom: var(--app-space-4);
+    &:last-child { margin-bottom: 0; }
+  }
+  .ds-clip-path-link {
+    color: var(--app-color-primary);
+    cursor: pointer;
+    text-decoration: none;
+    &:hover { color: var(--app-color-primary-active); text-decoration: underline; }
+  }
+  .ds-label-project-path {
+    display: inline-block;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ds-label-project-labeling { color: var(--app-color-warning); }
+  .ds-label-project-date {
+    font-size: var(--app-font-size-sm);
+    color: var(--app-color-success);
+    white-space: nowrap;
+  }
+
+  /* ── Footer ───────────────────────────────────────────*/
+  .ds-create-foot {
+    padding: var(--app-space-12) var(--app-space-16);
+    border-top: 1px solid var(--app-color-border-secondary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .ds-foot-right {
+    display: flex;
+    gap: var(--app-space-8);
+  }
+
+  /* ── 按钮 ──────────────────────────────────────────────*/
+  .ds-btn {
+    height: 30px;
+    padding: 0 var(--app-space-12);
+    border: 1px solid var(--app-color-border);
+    border-radius: var(--app-radius);
+    background: var(--app-color-bg-container);
+    color: var(--app-color-text);
+    font-size: var(--app-font-size-description);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    user-select: none;
+    font-family: var(--app-font-family);
+
+    &:hover:not(:disabled) {
+      border-color: var(--app-color-primary);
+      color: var(--app-color-primary);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+
+  .ds-btn.primary {
+    background: var(--app-color-primary);
+    border-color: var(--app-color-primary);
+    color: var(--app-color-white);
+
+    &:hover:not(:disabled) {
+      background: var(--app-color-primary-active);
+      border-color: var(--app-color-primary-active);
+      color: var(--app-color-white);
+    }
+  }
+}

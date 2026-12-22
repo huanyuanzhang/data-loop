@@ -1,0 +1,6 @@
+[
+  { "type": "dir", "name": "sensor", "label": "/data_interface/sensor", "order": 1 },
+  { "type": "file", "name": "sensorparams", "label": "SensorParams 标定处理", "order": 2 },
+  { "type": "file", "name": "camera-display", "label": "摄像头显示方式", "order": 3 },
+  { "type": "file", "name": "image-plane-projection", "label": "图像平面投影", "order": 4 }
+]

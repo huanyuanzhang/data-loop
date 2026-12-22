@@ -1,0 +1,2265 @@
+{
+  "configById": {
+    "3D!drive3d": {
+      "cameraState": {
+        "distance": 166.7428242072537,
+        "perspective": false,
+        "phi": 0.000057304686744168496,
+        "target": [0, 0, 0],
+        "targetOffset": [39.84296258178116, -5.4661675513314325, 2.948404799613252e-17],
+        "targetOrientation": [0, 0, 0, 1],
+        "thetaOffset": 38.539042954694615,
+        "fovy": 45,
+        "near": 0.1,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "fixedFrame": "vehicle",
+      "scene": {
+        "labelScaleMode": "world",
+        "labelScaleFactor": 1,
+        "labelWorldFontSize": 0.3,
+        "enableStats": true,
+        "infoOverlay": {
+          "visible": true,
+          "position": "top-left",
+          "columns": 3,
+          "fontSize": 12,
+          "items": [
+            {
+              "label": "Chassis",
+              "path": "/__lichtblick/overlay/chassis.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Planning",
+              "path": "/__lichtblick/overlay/planning.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Control",
+              "path": "/__lichtblick/overlay/control.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Safety Guardian 报警",
+              "path": "/__lichtblick/overlay/safety_guardian_alarm.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "position": "bottom-right",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Safety Guardian 控制",
+              "path": "/__lichtblick/overlay/safety_guardian_control.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "position": "bottom-right",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Safety Control",
+              "path": "/__lichtblick/overlay/safety_control.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "position": "bottom-right",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Safety Monitor",
+              "path": "/__lichtblick/overlay/safety_monitor.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "position": "bottom-right",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            }
+          ]
+        }
+      },
+      "transforms": {
+        "frame:rightrear_wide_camera": {
+          "visible": false
+        },
+        "frame:rightrear_radar": {
+          "visible": false
+        },
+        "frame:rightfront_wide_camera": {
+          "visible": false
+        },
+        "frame:rightfront_radar": {
+          "visible": false
+        },
+        "frame:right_short_camera": {
+          "visible": false
+        },
+        "frame:right_lidar": {
+          "visible": false
+        },
+        "frame:rear_short_camera": {
+          "visible": false
+        },
+        "frame:leftrear_wide_camera": {
+          "visible": false
+        },
+        "frame:leftrear_radar": {
+          "visible": false
+        },
+        "frame:leftfront_wide_camera": {
+          "visible": false
+        },
+        "frame:leftfront_radar": {
+          "visible": false
+        },
+        "frame:left_short_camera": {
+          "visible": false
+        },
+        "frame:left_lidar": {
+          "visible": false
+        },
+        "frame:front_wide_camera": {
+          "visible": false
+        },
+        "frame:front_short_camera": {
+          "visible": false
+        },
+        "frame:local": {
+          "visible": false
+        },
+        "frame:front_radar": {
+          "visible": true
+        }
+      },
+      "topics": {
+        "ego_model": {
+          "visible": true
+        },
+        "track_history": {
+          "visible": true
+        },
+        "traffic_light_state": {
+          "visible": true,
+          "namespaces": {
+            "traffic_light": {
+              "visible": true
+            },
+            "traffic_light_info": {
+              "visible": false
+            }
+          }
+        },
+        "toll_gate_state": {
+          "visible": true,
+          "namespaces": {
+            "toll_gate": {
+              "visible": true
+            },
+            "toll_gate_info": {
+              "visible": true
+            }
+          }
+        },
+        "/perception/em/obstacles": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "measurement": {
+              "visible": false
+            },
+            "polygon": {
+              "visible": false
+            }
+          }
+        },
+        "/perception/em/lanes": {
+          "visible": true,
+          "namespaces": {
+            "stop_line": {
+              "visible": true
+            },
+            "stop_line_info": {
+              "visible": false
+            }
+          }
+        },
+        "/perception/em/occ_polygons": {
+          "visible": true,
+          "namespaces": {
+            "polygon_fill": {
+              "visible": false
+            },
+            "polygon": {
+              "visible": true
+            },
+            "label": {
+              "visible": false
+            }
+          }
+        },
+        "/perception/nn/vocc_polygons": {
+          "visible": true,
+          "namespaces": {
+            "polygon_fill": {
+              "visible": true
+            },
+            "polygon": {
+              "visible": true
+            }
+          }
+        },
+        "/perception/em/occ_polygons_target": {
+          "visible": true,
+          "namespaces": {
+            "polygon_fill": {
+              "visible": false
+            },
+            "polygon": {
+              "visible": true
+            },
+            "label": {
+              "visible": false
+            }
+          }
+        },
+        "/perception/em/prediction": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "box": {
+              "visible": false
+            },
+            "edge": {
+              "visible": false
+            },
+            "prediction_trajectory": {
+              "visible": true
+            },
+            "heading": {
+              "visible": false
+            },
+            "label": {
+              "visible": false
+            }
+          }
+        },
+        "/pnc/safety/virtual_scene/prediction": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "box": {
+              "visible": true
+            },
+            "edge": {
+              "visible": true
+            },
+            "prediction_trajectory": {
+              "visible": false
+            },
+            "heading": {
+              "visible": true
+            },
+            "label": {
+              "visible": true
+            }
+          }
+        },
+        "/perception/em/predictionleadervehicle": {
+          "visible": true,
+          "namespaces": {
+            "lead_vehicle": {
+              "visible": true
+            },
+            "trailer": {
+              "visible": true
+            },
+            "prediction_trajectory": {
+              "visible": true
+            },
+            "label": {
+              "visible": true
+            }
+          }
+        },
+        "/perception/em/safety_related_obstacles": {
+          "visible": false
+        },
+        "safety_aeb_targets": {
+          "visible": true,
+          "namespaces": {
+            "aeb": {
+              "visible": true
+            }
+          }
+        },
+        "/perception/nn/fuod": {
+          "visible": false,
+          "objectFilter": {
+            "enabled": true,
+            "field": "/perception/nn/fuod.objects[:].score",
+            "operator": ">",
+            "value": 0
+          }
+        },
+        "/perception/nn/lod": {
+          "visible": false,
+          "objectFilter": {
+            "enabled": true,
+            "field": "/perception/nn/lod.objects[:].score",
+            "operator": ">",
+            "value": 0
+          }
+        },
+        "/perception/nn/vld": {
+          "visible": false
+        },
+        "/perception/nn/avm_edge": {
+          "visible": false
+        },
+        "/pnc/planning": {
+          "visible": true,
+          "namespaces": {
+            "candidate_traj": {
+              "visible": true
+            },
+            "planning_info": {
+              "visible": false
+            }
+          }
+        },
+        "/pnc/ref_lines": {
+          "visible": false,
+          "namespaces": {
+            "current_lane": {
+              "visible": false
+            },
+            "other_lane": {
+              "visible": false
+            },
+            "refline_turn": {
+              "visible": true
+            }
+          }
+        },
+        "/pnc/control_debug": {
+          "visible": false,
+          "namespaces": {
+            "matched_position_point_marker": {
+              "visible": true
+            },
+            "matched_point_marker": {
+              "visible": true
+            },
+            "planning_trajectory": {
+              "visible": true
+            },
+            "resample_trajectory": {
+              "visible": true
+            },
+            "predicted_trajectory": {
+              "visible": true
+            }
+          }
+        },
+        "/pnc/safety_control": {
+          "visible": true,
+          "namespaces": {
+            "safety": {
+              "visible": false
+            },
+            "aes_virtual_target": {
+              "visible": false
+            }
+          }
+        },
+        "/v2v/pnc/safety_control": {
+          "visible": true,
+          "namespaces": {
+            "safety": {
+              "visible": false
+            },
+            "aes_virtual_target": {
+              "visible": false
+            }
+          }
+        },
+        "/pnc/control/predicted_trajectory_topic": {
+          "visible": false
+        },
+        "/pnc/debug_marker": {
+          "visible": false
+        },
+        "/pnc/track_marker": {
+          "visible": false
+        },
+        "/debug_tool/perception/viz/object": {
+          "visible": false
+        },
+        "/debug_tool/viz/em_lanes": {
+          "visible": false
+        },
+        "/debug_tool/viz/planning_debug": {
+          "visible": false
+        },
+        "/map/routing": {
+          "visible": true
+        },
+        "/slave/perception/em/obstacles": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "measurement": {
+              "visible": false
+            },
+            "polygon": {
+              "visible": false
+            }
+          }
+        },
+        "/slave/perception/em/prediction": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "box": {
+              "visible": false
+            },
+            "edge": {
+              "visible": false
+            },
+            "prediction_trajectory": {
+              "visible": true
+            },
+            "heading": {
+              "visible": false
+            },
+            "label": {
+              "visible": false
+            }
+          }
+        },
+        "/slave/pnc/planning": {
+          "visible": true,
+          "namespaces": {
+            "candidate_traj": {
+              "visible": true
+            },
+            "planning_info": {
+              "visible": false
+            }
+          }
+        },
+        "/slave/pnc/ref_lines": {
+          "visible": false,
+          "namespaces": {
+            "current_lane": {
+              "visible": false
+            },
+            "other_lane": {
+              "visible": false
+            },
+            "refline_turn": {
+              "visible": true
+            }
+          }
+        },
+        "/slave/pnc/safety_control": {
+          "visible": true,
+          "namespaces": {
+            "safety": {
+              "visible": false
+            },
+            "aes_virtual_target": {
+              "visible": false
+            }
+          }
+        },
+        "/slave/perception/em/predictionleadervehicle": {
+          "visible": false,
+          "namespaces": {
+            "lead_vehicle": {
+              "visible": true
+            },
+            "trailer": {
+              "visible": true
+            },
+            "prediction_trajectory": {
+              "visible": true
+            },
+            "label": {
+              "visible": true
+            }
+          }
+        },
+        "/slave/pnc/control_debug": {
+          "visible": false,
+          "namespaces": {
+            "matched_position_point_marker": {
+              "visible": true
+            },
+            "matched_point_marker": {
+              "visible": true
+            },
+            "planning_trajectory": {
+              "visible": true
+            },
+            "resample_trajectory": {
+              "visible": true
+            },
+            "predicted_trajectory": {
+              "visible": true
+            }
+          }
+        }
+      },
+      "layers": {
+        "grid": {
+          "visible": false,
+          "drawBehind": false,
+          "instanceId": "fd0db2de-84e1-4622-a1df-1b80f5ba4401",
+          "layerId": "foxglove.Grid",
+          "size": 200,
+          "divisions": 20,
+          "lineWidth": 1,
+          "color": "#4f6170",
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0]
+        }
+      },
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "imageMode": {},
+      "followTf": "vehicle"
+    },
+    "DirectH265Video!396q3hm": {
+      "topic": "/data_interface/sensor/front_wide_camera/image_h265compressed"
+    },
+    "StatusPanel!ceceStatusPanel": {},
+    "DataCollectionDebug!debugTool": {},
+    "Plot!2l8ybgl": {
+      "paths": [
+        {
+          "timestampMethod": "messageTimestamp",
+          "value": "/cpu_resmon.sys_master_cpu_usage",
+          "enabled": true
+        },
+        {
+          "timestampMethod": "messageTimestamp",
+          "value": "/cpu_resmon.sys_slave_cpu_usage",
+          "enabled": true,
+          "color": "#f5774d"
+        }
+      ],
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "showLegend": false,
+      "legendDisplay": "floating",
+      "showPlotValuesInLegend": false,
+      "isSynced": true,
+      "followingViewWidth": 60,
+      "xAxisVal": "timestamp",
+      "xAxisTimeFormat": "localTime",
+      "sidebarDimension": 240,
+      "lichtblickPanelTitle": "cpu"
+    },
+    "Table!vxxfni": {
+      "topicPath": "/software_error.errors",
+      "columnOrder": ["stamp_us", "error", "level", "name", "info", "module_str", "soc_id"],
+      "timestampFields": ["stamp_us"],
+      "cacheSize": 50
+    },
+    "3D!perception3d": {
+      "cameraState": {
+        "perspective": false,
+        "distance": 236.5534966682066,
+        "phi": 0.00005729832627056611,
+        "thetaOffset": 45.08640008661057,
+        "targetOffset": [36.62213330302784, -9.742897571033485, 3.644250427105875e-15],
+        "target": [0, 0, 0],
+        "targetOrientation": [0, 0, 0, 1],
+        "fovy": 45,
+        "near": 0.1,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "fixedFrame": "vehicle",
+      "scene": {
+        "labelScaleMode": "world",
+        "labelScaleFactor": 1,
+        "labelWorldFontSize": 0.3,
+        "infoOverlay": {
+          "visible": true,
+          "position": "top-left",
+          "columns": 3,
+          "fontSize": 12,
+          "items": [
+            {
+              "label": "Chassis",
+              "path": "/__lichtblick/overlay/chassis.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Planning",
+              "path": "/__lichtblick/overlay/planning.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Control",
+              "path": "/__lichtblick/overlay/control.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Safety Guardian 报警",
+              "path": "/__lichtblick/overlay/safety_guardian_alarm.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "position": "bottom-right",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Safety Guardian 控制",
+              "path": "/__lichtblick/overlay/safety_guardian_control.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "position": "bottom-right",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Safety Control",
+              "path": "/__lichtblick/overlay/safety_control.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "position": "bottom-right",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Safety Monitor",
+              "path": "/__lichtblick/overlay/safety_monitor.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "position": "bottom-right",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            }
+          ]
+        }
+      },
+      "transforms": {
+        "frame:front_long_camera": {
+          "visible": false
+        },
+        "frame:front_long_lidar": {
+          "visible": false
+        },
+        "frame:local": {
+          "visible": false
+        },
+        "frame:front_radar": {
+          "visible": false
+        },
+        "frame:front_short_camera": {
+          "visible": false
+        },
+        "frame:front_wide_camera": {
+          "visible": false
+        },
+        "frame:left_lidar": {
+          "visible": false
+        },
+        "frame:left_short_camera": {
+          "visible": false
+        },
+        "frame:leftfront_radar": {
+          "visible": false
+        },
+        "frame:leftfront_wide_camera": {
+          "visible": false
+        },
+        "frame:leftrear_radar": {
+          "visible": false
+        },
+        "frame:leftrear_wide_camera": {
+          "visible": false
+        },
+        "frame:rear_short_camera": {
+          "visible": false
+        },
+        "frame:right_lidar": {
+          "visible": false
+        },
+        "frame:right_short_camera": {
+          "visible": false
+        },
+        "frame:rightfront_radar": {
+          "visible": false
+        },
+        "frame:rightfront_wide_camera": {
+          "visible": false
+        },
+        "frame:rightrear_radar": {
+          "visible": false
+        },
+        "frame:rightrear_wide_camera": {
+          "visible": false
+        }
+      },
+      "topics": {
+        "ego_model": {
+          "visible": true
+        },
+        "track_history": {
+          "visible": true
+        },
+        "traffic_light_state": {
+          "visible": true,
+          "namespaces": {
+            "traffic_light": {
+              "visible": true
+            },
+            "traffic_light_info": {
+              "visible": false
+            }
+          }
+        },
+        "toll_gate_state": {
+          "visible": true,
+          "namespaces": {
+            "toll_gate": {
+              "visible": true
+            },
+            "toll_gate_info": {
+              "visible": true
+            }
+          }
+        },
+        "/perception/em/obstacles": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "velocity": {
+              "visible": true
+            },
+            "measurement": {
+              "visible": false
+            },
+            "polygon": {
+              "visible": false
+            }
+          }
+        },
+        "/perception/em/lanes": {
+          "visible": true,
+          "namespaces": {
+            "stop_line": {
+              "visible": true
+            },
+            "stop_line_info": {
+              "visible": false
+            }
+          }
+        },
+        "/perception/em/occ_polygons": {
+          "visible": true,
+          "namespaces": {
+            "polygon_fill": {
+              "visible": false
+            },
+            "polygon": {
+              "visible": true
+            },
+            "label": {
+              "visible": false
+            }
+          }
+        },
+        "/perception/nn/vocc_polygons": {
+          "visible": true,
+          "namespaces": {
+            "polygon_fill": {
+              "visible": true
+            },
+            "polygon": {
+              "visible": true
+            }
+          }
+        },
+        "/perception/em/occ_polygons_target": {
+          "visible": true,
+          "namespaces": {
+            "polygon_fill": {
+              "visible": false
+            },
+            "polygon": {
+              "visible": true
+            },
+            "label": {
+              "visible": false
+            }
+          }
+        },
+        "/perception/em/prediction": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "box": {
+              "visible": false
+            },
+            "edge": {
+              "visible": false
+            },
+            "prediction_trajectory": {
+              "visible": true
+            },
+            "label": {
+              "visible": true
+            }
+          }
+        },
+        "/pnc/safety/virtual_scene/prediction": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "box": {
+              "visible": true
+            },
+            "edge": {
+              "visible": true
+            },
+            "prediction_trajectory": {
+              "visible": false
+            },
+            "heading": {
+              "visible": true
+            },
+            "label": {
+              "visible": true
+            }
+          }
+        },
+        "/perception/em/predictionleadervehicle": {
+          "visible": true,
+          "namespaces": {
+            "lead_vehicle": {
+              "visible": true
+            },
+            "trailer": {
+              "visible": true
+            },
+            "prediction_trajectory": {
+              "visible": true
+            },
+            "label": {
+              "visible": true
+            }
+          }
+        },
+        "/perception/em/inner/obstacles": {
+          "visible": false
+        },
+        "/perception/em/safety_related_obstacles": {
+          "visible": false
+        },
+        "safety_aeb_targets": {
+          "visible": true,
+          "namespaces": {
+            "aeb": {
+              "visible": true
+            }
+          }
+        },
+        "/perception/nn/fuod": {
+          "visible": true,
+          "objectFilter": {
+            "enabled": true,
+            "field": "/perception/nn/fuod.objects[:].score",
+            "operator": ">",
+            "value": 0
+          },
+          "namespaces": {
+            "heading": {
+              "visible": false
+            }
+          }
+        },
+        "/perception/nn/lod": {
+          "visible": true,
+          "objectFilter": {
+            "enabled": true,
+            "field": "/perception/nn/lod.objects[:].score",
+            "operator": ">",
+            "value": 0
+          }
+        },
+        "/perception/nn/vld": {
+          "visible": false
+        },
+        "/perception/nn/avm_edge": {
+          "visible": false
+        },
+        "/debug_tool/perception/viz/object": {
+          "visible": false
+        },
+        "/debug_tool/viz/em_lanes": {
+          "visible": false
+        },
+        "/pnc/planning": {
+          "visible": false,
+          "namespaces": {
+            "candidate_traj": {
+              "visible": true
+            },
+            "obstacle_fence": {
+              "visible": true
+            },
+            "obstacle_icon": {
+              "visible": true
+            },
+            "path_anchor": {
+              "visible": true
+            },
+            "planning_info": {
+              "visible": false
+            }
+          }
+        },
+        "/pnc/ref_lines": {
+          "visible": true,
+          "namespaces": {
+            "current_lane": {
+              "visible": false
+            },
+            "other_lane": {
+              "visible": false
+            },
+            "refline_turn": {
+              "visible": true
+            }
+          }
+        },
+        "/pnc/control_debug": {
+          "visible": false,
+          "namespaces": {
+            "matched_position_point_marker": {
+              "visible": true
+            },
+            "matched_point_marker": {
+              "visible": true
+            },
+            "planning_trajectory": {
+              "visible": true
+            },
+            "resample_trajectory": {
+              "visible": true
+            },
+            "predicted_trajectory": {
+              "visible": true
+            }
+          }
+        },
+        "/pnc/safety_control": {
+          "visible": true,
+          "namespaces": {
+            "safety": {
+              "visible": false
+            },
+            "aes_virtual_target": {
+              "visible": false
+            }
+          }
+        },
+        "/v2v/pnc/safety_control": {
+          "visible": true,
+          "namespaces": {
+            "safety": {
+              "visible": false
+            },
+            "aes_virtual_target": {
+              "visible": false
+            }
+          }
+        },
+        "/perception/em/occ_points_target": {
+          "visible": false
+        },
+        "/pnc/debug_marker": {
+          "visible": false
+        },
+        "/data_interface/sensor/front_long_lidar/pointcloud": {
+          "visible": true,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/data_interface/sensor/left_lidar/pointcloud": {
+          "visible": false,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/data_interface/sensor/front_radar": {
+          "visible": false,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/slave/perception/em/obstacles": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "velocity": {
+              "visible": true
+            },
+            "measurement": {
+              "visible": false
+            },
+            "polygon": {
+              "visible": false
+            }
+          }
+        },
+        "/slave/perception/em/prediction": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "box": {
+              "visible": false
+            },
+            "edge": {
+              "visible": false
+            },
+            "prediction_trajectory": {
+              "visible": true
+            },
+            "label": {
+              "visible": true
+            }
+          }
+        },
+        "/slave/pnc/planning": {
+          "visible": false,
+          "namespaces": {
+            "candidate_traj": {
+              "visible": true
+            },
+            "obstacle_fence": {
+              "visible": true
+            },
+            "obstacle_icon": {
+              "visible": true
+            },
+            "path_anchor": {
+              "visible": true
+            },
+            "planning_info": {
+              "visible": false
+            }
+          }
+        },
+        "/slave/pnc/ref_lines": {
+          "visible": true,
+          "namespaces": {
+            "current_lane": {
+              "visible": false
+            },
+            "other_lane": {
+              "visible": false
+            },
+            "refline_turn": {
+              "visible": true
+            }
+          }
+        },
+        "/slave/pnc/safety_control": {
+          "visible": true,
+          "namespaces": {
+            "safety": {
+              "visible": false
+            },
+            "aes_virtual_target": {
+              "visible": false
+            }
+          }
+        },
+        "/slave/data_interface/sensor/front_radar": {
+          "visible": false,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/slave/perception/em/inner/obstacles": {
+          "visible": false
+        },
+        "/slave/perception/em/predictionleadervehicle": {
+          "visible": false,
+          "namespaces": {
+            "lead_vehicle": {
+              "visible": true
+            },
+            "trailer": {
+              "visible": true
+            },
+            "prediction_trajectory": {
+              "visible": true
+            },
+            "label": {
+              "visible": true
+            }
+          }
+        },
+        "/slave/pnc/control_debug": {
+          "visible": false,
+          "namespaces": {
+            "matched_position_point_marker": {
+              "visible": true
+            },
+            "matched_point_marker": {
+              "visible": true
+            },
+            "planning_trajectory": {
+              "visible": true
+            },
+            "resample_trajectory": {
+              "visible": true
+            },
+            "predicted_trajectory": {
+              "visible": true
+            }
+          }
+        }
+      },
+      "layers": {
+        "grid": {
+          "visible": true,
+          "drawBehind": false,
+          "instanceId": "0e35422d-b737-482c-9588-233f0d403555",
+          "layerId": "foxglove.Grid",
+          "size": 200,
+          "divisions": 20,
+          "lineWidth": 1,
+          "color": "#4f6170",
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0]
+        }
+      },
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "imageMode": {},
+      "followTf": "vehicle"
+    },
+    "DirectH265Video!21envx4": {
+      "topic": "/data_interface/sensor/front_long_camera/image_h265compressed"
+    },
+    "DirectH265Video!z6cq60": {
+      "topic": "/data_interface/sensor/front_wide_camera/image_h265compressed"
+    },
+    "Plot!25en9j1": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/control.decelerate",
+          "enabled": true,
+          "label": "减速度",
+          "showLine": true
+        }
+      ],
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "showLegend": false,
+      "legendDisplay": "floating",
+      "showPlotValuesInLegend": false,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "sidebarDimension": 240,
+      "lichtblickPanelTitle": "减速度"
+    },
+    "Plot!29gaja5": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/control.speed",
+          "enabled": true,
+          "label": "速度"
+        }
+      ],
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "showLegend": false,
+      "legendDisplay": "floating",
+      "showPlotValuesInLegend": false,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "sidebarDimension": 240,
+      "lichtblickPanelTitle": "速度"
+    },
+    "3D!pnc3d": {
+      "cameraState": {
+        "perspective": false,
+        "distance": 159.3374811319984,
+        "phi": 0.16055992585446746,
+        "thetaOffset": 52.62129621476458,
+        "targetOffset": [1.8796713248661316, -5.636394692675699, 5.312036012829946e-16],
+        "target": [0, 0, 0],
+        "targetOrientation": [0, 0, 0, 1],
+        "fovy": 45,
+        "near": 0.1,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "fixedFrame": "vehicle",
+      "scene": {
+        "labelScaleMode": "world",
+        "labelScaleFactor": 1,
+        "labelWorldFontSize": 0.3,
+        "infoOverlay": {
+          "visible": true,
+          "position": "top-left",
+          "columns": 3,
+          "fontSize": 12,
+          "items": [
+            {
+              "label": "Chassis",
+              "path": "/__lichtblick/overlay/chassis.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Planning",
+              "path": "/__lichtblick/overlay/planning.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Control",
+              "path": "/__lichtblick/overlay/control.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Safety Guardian 报警",
+              "path": "/__lichtblick/overlay/safety_guardian_alarm.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "position": "bottom-right",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Safety Guardian 控制",
+              "path": "/__lichtblick/overlay/safety_guardian_control.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "position": "bottom-right",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Safety Control",
+              "path": "/__lichtblick/overlay/safety_control.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "position": "bottom-right",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            },
+            {
+              "label": "Safety Monitor",
+              "path": "/__lichtblick/overlay/safety_monitor.text",
+              "displayMode": "raw",
+              "colorMode": "none",
+              "fallbackColor": "#90a4ae",
+              "position": "bottom-right",
+              "row": 1,
+              "sectionTitle": "",
+              "rules": []
+            }
+          ]
+        }
+      },
+      "transforms": {
+        "frame:front_long_camera": {
+          "visible": false
+        },
+        "frame:front_long_lidar": {
+          "visible": false
+        },
+        "frame:local": {
+          "visible": false
+        },
+        "frame:front_radar": {
+          "visible": false
+        },
+        "frame:front_short_camera": {
+          "visible": false
+        },
+        "frame:front_wide_camera": {
+          "visible": false
+        },
+        "frame:left_lidar": {
+          "visible": false
+        },
+        "frame:left_short_camera": {
+          "visible": false
+        },
+        "frame:leftfront_radar": {
+          "visible": false
+        },
+        "frame:leftfront_wide_camera": {
+          "visible": false
+        },
+        "frame:leftrear_radar": {
+          "visible": false
+        },
+        "frame:leftrear_wide_camera": {
+          "visible": false
+        },
+        "frame:rear_short_camera": {
+          "visible": false
+        },
+        "frame:right_lidar": {
+          "visible": false
+        },
+        "frame:right_short_camera": {
+          "visible": false
+        },
+        "frame:rightfront_radar": {
+          "visible": false
+        },
+        "frame:rightfront_wide_camera": {
+          "visible": false
+        },
+        "frame:rightrear_radar": {
+          "visible": false
+        },
+        "frame:rightrear_wide_camera": {
+          "visible": false
+        }
+      },
+      "topics": {
+        "ego_model": {
+          "visible": true
+        },
+        "track_history": {
+          "visible": true
+        },
+        "traffic_light_state": {
+          "visible": true,
+          "namespaces": {
+            "traffic_light": {
+              "visible": true
+            },
+            "traffic_light_info": {
+              "visible": false
+            }
+          }
+        },
+        "toll_gate_state": {
+          "visible": true,
+          "namespaces": {
+            "toll_gate": {
+              "visible": true
+            },
+            "toll_gate_info": {
+              "visible": true
+            }
+          }
+        },
+        "/perception/em/obstacles": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "measurement": {
+              "visible": false
+            },
+            "polygon": {
+              "visible": false
+            }
+          }
+        },
+        "/perception/nn/vocc_polygons": {
+          "visible": true,
+          "namespaces": {
+            "polygon_fill": {
+              "visible": true
+            },
+            "polygon": {
+              "visible": true
+            }
+          }
+        },
+        "/perception/em/lanes": {
+          "visible": true,
+          "namespaces": {
+            "stop_line": {
+              "visible": true
+            },
+            "stop_line_info": {
+              "visible": false
+            }
+          }
+        },
+        "/perception/em/prediction": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "box": {
+              "visible": false
+            },
+            "edge": {
+              "visible": false
+            },
+            "prediction_trajectory": {
+              "visible": true
+            },
+            "label": {
+              "visible": true
+            }
+          }
+        },
+        "/pnc/safety/virtual_scene/prediction": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "box": {
+              "visible": true
+            },
+            "edge": {
+              "visible": true
+            },
+            "prediction_trajectory": {
+              "visible": false
+            },
+            "heading": {
+              "visible": true
+            },
+            "label": {
+              "visible": true
+            }
+          }
+        },
+        "/perception/em/predictionleadervehicle": {
+          "visible": true,
+          "namespaces": {
+            "lead_vehicle": {
+              "visible": true
+            },
+            "trailer": {
+              "visible": true
+            },
+            "prediction_trajectory": {
+              "visible": true
+            },
+            "label": {
+              "visible": true
+            }
+          }
+        },
+        "/pnc/planning": {
+          "visible": true,
+          "namespaces": {
+            "candidate_traj": {
+              "visible": true
+            },
+            "main_decision": {
+              "visible": true
+            },
+            "object_decision": {
+              "visible": true
+            },
+            "path_anchor": {
+              "visible": true
+            },
+            "planning_info": {
+              "visible": false
+            }
+          }
+        },
+        "/pnc/ref_lines": {
+          "visible": true,
+          "namespaces": {
+            "current_lane": {
+              "visible": true
+            },
+            "other_lane": {
+              "visible": true
+            },
+            "refline_turn": {
+              "visible": true
+            }
+          }
+        },
+        "/pnc/control_debug": {
+          "visible": false,
+          "namespaces": {
+            "matched_position_point_marker": {
+              "visible": true
+            },
+            "matched_point_marker": {
+              "visible": true
+            },
+            "planning_trajectory": {
+              "visible": true
+            },
+            "resample_trajectory": {
+              "visible": true
+            },
+            "predicted_trajectory": {
+              "visible": true
+            }
+          }
+        },
+        "/pnc/safety_control": {
+          "visible": true,
+          "namespaces": {
+            "safety": {
+              "visible": false
+            },
+            "aes_virtual_target": {
+              "visible": false
+            }
+          }
+        },
+        "/v2v/pnc/safety_control": {
+          "visible": true,
+          "namespaces": {
+            "safety": {
+              "visible": false
+            },
+            "aes_virtual_target": {
+              "visible": false
+            }
+          }
+        },
+        "/pnc/control/predicted_trajectory_topic": {
+          "visible": false
+        },
+        "/pnc/debug_marker": {
+          "visible": false
+        },
+        "/pnc/track_marker": {
+          "visible": false
+        },
+        "/debug_tool/viz/planning_debug": {
+          "visible": false
+        },
+        "/map/routing": {
+          "visible": true
+        },
+        "/slave/perception/em/obstacles": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "measurement": {
+              "visible": false
+            },
+            "polygon": {
+              "visible": false
+            }
+          }
+        },
+        "/slave/perception/em/prediction": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "box": {
+              "visible": false
+            },
+            "edge": {
+              "visible": false
+            },
+            "prediction_trajectory": {
+              "visible": true
+            },
+            "label": {
+              "visible": true
+            }
+          }
+        },
+        "/slave/pnc/planning": {
+          "visible": true,
+          "namespaces": {
+            "candidate_traj": {
+              "visible": true
+            },
+            "main_decision": {
+              "visible": true
+            },
+            "object_decision": {
+              "visible": true
+            },
+            "path_anchor": {
+              "visible": true
+            },
+            "planning_info": {
+              "visible": false
+            }
+          }
+        },
+        "/slave/pnc/ref_lines": {
+          "visible": true,
+          "namespaces": {
+            "current_lane": {
+              "visible": true
+            },
+            "other_lane": {
+              "visible": true
+            },
+            "refline_turn": {
+              "visible": true
+            }
+          }
+        },
+        "/slave/pnc/safety_control": {
+          "visible": true,
+          "namespaces": {
+            "safety": {
+              "visible": false
+            },
+            "aes_virtual_target": {
+              "visible": false
+            }
+          }
+        },
+        "/slave/perception/em/predictionleadervehicle": {
+          "visible": false,
+          "namespaces": {
+            "lead_vehicle": {
+              "visible": true
+            },
+            "trailer": {
+              "visible": true
+            },
+            "prediction_trajectory": {
+              "visible": true
+            },
+            "label": {
+              "visible": true
+            }
+          }
+        },
+        "/slave/pnc/control_debug": {
+          "visible": false,
+          "namespaces": {
+            "matched_position_point_marker": {
+              "visible": true
+            },
+            "matched_point_marker": {
+              "visible": true
+            },
+            "planning_trajectory": {
+              "visible": true
+            },
+            "resample_trajectory": {
+              "visible": true
+            },
+            "predicted_trajectory": {
+              "visible": true
+            }
+          }
+        }
+      },
+      "layers": {
+        "grid": {
+          "visible": false,
+          "drawBehind": false,
+          "instanceId": "b5789104-a7cc-4a97-a615-5099f85ad2d6",
+          "layerId": "foxglove.Grid",
+          "size": 200,
+          "divisions": 20,
+          "lineWidth": 1,
+          "color": "#4f6170",
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0]
+        }
+      },
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "imageMode": {},
+      "followTf": "vehicle"
+    },
+    "Tab!pncDetails": {
+      "activeTabIdx": 0,
+      "tabs": [
+        {
+          "title": "Planning",
+          "layout": "DynamicCharts!pncPlanningDebugCharts"
+        },
+        {
+          "title": "Latency",
+          "layout": {
+            "first": "Plot!pncLatencyTotalPlot",
+            "second": {
+              "first": "Plot!pncPlanningLatencyPlot",
+              "second": "Plot!pncControlLatencyPlot",
+              "direction": "column",
+              "splitPercentage": 52
+            },
+            "direction": "column",
+            "splitPercentage": 34
+          }
+        }
+      ]
+    },
+    "DynamicCharts!pncPlanningDebugCharts": {
+      "topicPath": "/pnc/planning.debug.charts",
+      "chartHeight": 300,
+      "maxChartsPerRow": 3,
+      "showPolygons": true
+    },
+    "Plot!pncLatencyTotalPlot": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/planning.latency_stats.total_time_ms",
+          "enabled": true,
+          "color": "#62d26f"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/control.latency.controlCycleTimeMs",
+          "convertTo": "lichtblick.ControlDebugPlots",
+          "enabled": true,
+          "color": "#4e98e2"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/control.latency.controlNodeCostTimeMs",
+          "convertTo": "lichtblick.ControlDebugPlots",
+          "enabled": true,
+          "color": "#ff8a3d"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/control.latency.mpcCostTimeMs",
+          "convertTo": "lichtblick.ControlDebugPlots",
+          "enabled": true,
+          "color": "#c17cff"
+        }
+      ],
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "showPlotValuesInLegend": false,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "sidebarDimension": 220,
+      "lichtblickPanelTitle": "Module Latency"
+    },
+    "Plot!pncPlanningLatencyPlot": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/planning.latency_stats.pnc_map",
+          "enabled": true,
+          "color": "#62d26f"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/planning.latency_stats.path_bound_decider",
+          "enabled": true,
+          "color": "#4e98e2"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/planning.latency_stats.path_optimizer",
+          "enabled": true,
+          "color": "#ff8a3d"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/planning.latency_stats.path_decider",
+          "enabled": true,
+          "color": "#c17cff"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/planning.latency_stats.st_graph_decider",
+          "enabled": true,
+          "color": "#ff6b6b"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/planning.latency_stats.speed_decider",
+          "enabled": true,
+          "color": "#55d28c"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/planning.latency_stats.speed_optimizer",
+          "enabled": true,
+          "color": "#f7b955"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/planning.latency_stats.refline_info_build",
+          "enabled": true,
+          "color": "#8fd3ff"
+        }
+      ],
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "showPlotValuesInLegend": false,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "sidebarDimension": 220,
+      "lichtblickPanelTitle": "Planning Task Latency"
+    },
+    "Plot!pncControlLatencyPlot": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/control.latency.preDebugCostTimeMs",
+          "convertTo": "lichtblick.ControlDebugPlots",
+          "enabled": true,
+          "color": "#62d26f"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/control.latency.longitudinalCostTimeMs",
+          "convertTo": "lichtblick.ControlDebugPlots",
+          "enabled": true,
+          "color": "#4e98e2"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/control.latency.lateralCostTimeMs",
+          "convertTo": "lichtblick.ControlDebugPlots",
+          "enabled": true,
+          "color": "#ff8a3d"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/control.latency.slMpcCostTimeMs",
+          "convertTo": "lichtblick.ControlDebugPlots",
+          "enabled": true,
+          "color": "#c17cff"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/pnc/control.latency.postDebugCostTimeMs",
+          "convertTo": "lichtblick.ControlDebugPlots",
+          "enabled": true,
+          "color": "#ff6b6b"
+        }
+      ],
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "showPlotValuesInLegend": false,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "sidebarDimension": 220,
+      "lichtblickPanelTitle": "Control Task Latency"
+    },
+    "3D!nnMonitor3d": {
+      "cameraState": {
+        "perspective": false,
+        "distance": 236.5534966682066,
+        "phi": 0.00005729832627056611,
+        "thetaOffset": 45.08640008661057,
+        "targetOffset": [36.62213330302784, -9.742897571033485, 3.644250427105875e-15],
+        "target": [0, 0, 0],
+        "targetOrientation": [0, 0, 0, 1],
+        "fovy": 45,
+        "near": 0.1,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "fixedFrame": "vehicle",
+      "followTf": "vehicle",
+      "scene": {
+        "labelScaleMode": "world",
+        "labelScaleFactor": 1,
+        "labelWorldFontSize": 0.3,
+        "enableStats": true,
+        "infoOverlay": {
+          "visible": false
+        }
+      },
+      "layers": {
+        "grid": {
+          "visible": true,
+          "drawBehind": false,
+          "instanceId": "nn-monitor-grid",
+          "layerId": "foxglove.Grid",
+          "size": 200,
+          "divisions": 20,
+          "lineWidth": 1,
+          "color": "#4f6170",
+          "showDistanceLabels": true,
+          "showDistanceCircles": true,
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0]
+        }
+      },
+      "topics": {
+        "ego_model": {
+          "visible": true
+        },
+        "/perception/em/predictionleadervehicle": {
+          "visible": true,
+          "namespaces": {
+            "lead_vehicle": {
+              "visible": true
+            },
+            "trailer": {
+              "visible": true
+            },
+            "prediction_trajectory": {
+              "visible": true
+            },
+            "label": {
+              "visible": true
+            }
+          }
+        },
+        "/slave/perception/em/predictionleadervehicle": {
+          "visible": false,
+          "namespaces": {
+            "lead_vehicle": {
+              "visible": true
+            },
+            "trailer": {
+              "visible": true
+            },
+            "prediction_trajectory": {
+              "visible": true
+            },
+            "label": {
+              "visible": true
+            }
+          }
+        },
+        "traffic_light_state": {
+          "visible": true,
+          "namespaces": {
+            "traffic_light": {
+              "visible": true
+            },
+            "traffic_light_info": {
+              "visible": false
+            }
+          }
+        },
+        "toll_gate_state": {
+          "visible": true,
+          "namespaces": {
+            "toll_gate": {
+              "visible": true
+            },
+            "toll_gate_info": {
+              "visible": true
+            }
+          }
+        },
+        "/perception/em/obstacles": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "measurement": {
+              "visible": false
+            },
+            "polygon": {
+              "visible": false
+            }
+          }
+        },
+        "/perception/nn/fond": {
+          "visible": true
+        },
+        "/perception/nn/fuod": {
+          "visible": true,
+          "objectFilter": {
+            "enabled": true,
+            "field": "/perception/nn/fuod.objects[:].score",
+            "operator": ">",
+            "value": 0
+          }
+        },
+        "/perception/nn/lod": {
+          "visible": true,
+          "objectFilter": {
+            "enabled": true,
+            "field": "/perception/nn/lod.objects[:].score",
+            "operator": ">",
+            "value": 0
+          }
+        },
+        "/perception/nn/fu25d": {
+          "visible": true,
+          "objectFilter": {
+            "enabled": true,
+            "field": "/perception/nn/fu25d.objects[:].score",
+            "operator": ">",
+            "value": 0
+          }
+        },
+        "/perception/nn/tan": {
+          "visible": true
+        },
+        "/perception/nn/tlr": {
+          "visible": true
+        },
+        "/perception/nn/vld": {
+          "visible": true
+        },
+        "/perception/nn/avm_edge": {
+          "visible": true
+        },
+        "/perception/nn/occ": {
+          "visible": true
+        },
+        "/perception/nn/vocc_polygons": {
+          "visible": true,
+          "namespaces": {
+            "polygon_fill": {
+              "visible": true
+            },
+            "polygon": {
+              "visible": true
+            }
+          }
+        },
+        "/data_interface/sensor/front_long_lidar/pointcloud": {
+          "visible": true,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/data_interface/sensor/left_lidar/point_cloud": {
+          "visible": true,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/data_interface/sensor/left_lidar/pointcloud": {
+          "visible": true,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/data_interface/sensor/right_lidar/pointcloud": {
+          "visible": true,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/data_interface/sensor/front_radar": {
+          "visible": true
+        },
+        "/data_interface/sensor/leftear_radar": {
+          "visible": true
+        },
+        "/data_interface/sensor/rightear_radar": {
+          "visible": true
+        },
+        "/slave/perception/em/obstacles": {
+          "visible": true,
+          "showDebugObstacles": true,
+          "namespaces": {
+            "measurement": {
+              "visible": false
+            },
+            "polygon": {
+              "visible": false
+            }
+          }
+        },
+        "/slave/data_interface/sensor/front_radar": {
+          "visible": true
+        }
+      }
+    },
+    "SensorFrequency!nnMonitorFrequency": {
+      "windowSec": 5,
+      "maxSamples": 240
+    },
+    "RawMessages!nnMonitorLidarTimestamp": {
+      "diffEnabled": false,
+      "diffMethod": "custom",
+      "diffTopicPath": "",
+      "showFullMessageForDiff": false,
+      "topicPath": "/data_interface/sensor/front_long_lidar/pointcloud.header.stamp",
+      "fontSize": 14,
+      "expansion": "all"
+    },
+    "Tab!main": {
+      "activeTabIdx": 0,
+      "tabs": [
+        {
+          "title": "Drive",
+          "layout": {
+            "first": {
+              "first": "3D!drive3d",
+              "second": "StatusPanel!ceceStatusPanel",
+              "direction": "column",
+              "splitPercentage": 80
+            },
+            "second": {
+              "first": "DataCollectionDebug!debugTool",
+              "second": {
+                "first": "DirectH265Video!396q3hm",
+                "second": {
+                  "first": "Plot!2l8ybgl",
+                  "second": "Table!vxxfni",
+                  "direction": "column"
+                },
+                "direction": "column",
+                "splitPercentage": 60.43784206411259
+              },
+              "direction": "column",
+              "splitPercentage": 20
+            },
+            "direction": "row",
+            "splitPercentage": 70.78125
+          }
+        },
+        {
+          "title": "Perception",
+          "layout": {
+            "first": "3D!perception3d",
+            "second": {
+              "first": {
+                "first": "DirectH265Video!21envx4",
+                "second": "DirectH265Video!z6cq60",
+                "direction": "column"
+              },
+              "second": {
+                "first": "Plot!25en9j1",
+                "second": "Plot!29gaja5",
+                "direction": "column",
+                "splitPercentage": 50
+              },
+              "direction": "column",
+              "splitPercentage": 50
+            },
+            "direction": "row",
+            "splitPercentage": 76.2890625
+          }
+        },
+        {
+          "title": "PNC",
+          "layout": {
+            "first": "3D!pnc3d",
+            "second": "Tab!pncDetails",
+            "direction": "row",
+            "splitPercentage": 62.4609375
+          }
+        },
+        {
+          "title": "NN Monitor",
+          "layout": {
+            "first": "3D!nnMonitor3d",
+            "second": {
+              "first": "SensorFrequency!nnMonitorFrequency",
+              "second": "RawMessages!nnMonitorLidarTimestamp",
+              "direction": "column",
+              "splitPercentage": 55
+            },
+            "direction": "row",
+            "splitPercentage": 60
+          }
+        }
+      ]
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": "Tab!main",
+  "version": 65
+}

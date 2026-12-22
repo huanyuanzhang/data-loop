@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lane Studio - Upload</title>
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+      .pipeline-shell { max-width: 960px; margin: 0 auto; padding: 24px; }
+      .pipeline-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+      .pipeline-header h1 { font-size: 1.4rem; margin: 0; }
+      .pipeline-header a { color: #6c9eff; text-decoration: none; font-size: 0.9rem; }
+      .pipeline-header a:hover { text-decoration: underline; }
+
+      .submit-panel { background: #1a1e2e; border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+      .submit-panel h2 { font-size: 1.1rem; margin: 0 0 12px; color: #c8d0e0; }
+      .submit-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+      .submit-row input { flex: 1; padding: 8px 12px; border: 1px solid #3a3f50; border-radius: 4px;
+                          background: #0f1320; color: #e0e6f0; font-size: 0.9rem; }
+      .submit-row input::placeholder { color: #5a6070; }
+      .submit-row input.short { flex: 0 0 220px; }
+      .batch-area { margin-bottom: 12px; }
+      .batch-area textarea { width: 100%; min-height: 120px; padding: 8px 12px; border: 1px solid #3a3f50;
+                              border-radius: 4px; background: #0f1320; color: #e0e6f0; font-size: 0.85rem;
+                              font-family: monospace; resize: vertical; }
+      .batch-area .batch-hint { color: #6a7080; font-size: 0.8rem; margin: 4px 0 8px; }
+      .mode-toggle { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+      .mode-toggle-label { color: #7a8090; font-size: 0.85rem; }
+      .mode-btn { padding: 6px 14px; border: 1px solid #3a3f50; border-radius: 4px;
+                  background: transparent; color: #8a90a0; cursor: pointer; font-size: 0.85rem; }
+      .mode-btn:hover { border-color: #6c9eff; color: #6c9eff; }
+      .mode-btn.active { background: #4a7aff; border-color: #4a7aff; color: white; }
+      .btn-submit { padding: 8px 20px; border: none; border-radius: 4px; background: #4a7aff;
+                     color: white; cursor: pointer; font-size: 0.9rem; font-weight: 500; }
+      .btn-submit:hover { background: #5a8aff; }
+      .btn-submit:disabled { background: #3a4a60; cursor: not-allowed; }
+      .submit-result { display: none; margin-top: 8px; padding: 8px 12px; border-radius: 4px;
+                       font-size: 0.8rem; line-height: 1.6; white-space: pre-wrap; }
+      .submit-result.ok { display: block; background: #1a3a2a; color: #6cf0a8; }
+      .submit-result.fail { display: block; background: #3a1a1a; color: #f06c6c; }
+      .submit-result.mixed { display: block; background: #3a2a1a; color: #f0b86c; }
+
+      .task-table { width: 100%; border-collapse: collapse; }
+      .task-table th { text-align: left; padding: 10px 12px; font-size: 0.8rem; color: #7a8090;
+                       border-bottom: 1px solid #2a2f40; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+      .task-table td { padding: 10px 12px; border-bottom: 1px solid #1e2235; font-size: 0.85rem; color: #c8d0e0; }
+      .task-table td.bos-path { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: #8090a0; }
+      .task-table .bos-path-text { display: inline-block; max-width: 160px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+      .copy-btn { background: none; border: none; cursor: pointer; padding: 2px 4px; font-size: 0.85rem; vertical-align: middle; opacity: 0.6; }
+      .copy-btn:hover { opacity: 1; }
+      .task-table tr:hover td { background: #1a1e2e; }
+      .type-tag { display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 0.7rem;
+                  background: #2a2f40; color: #8a9ab0; margin-left: 6px; vertical-align: middle; }
+
+      .status-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: 500; }
+      .status-pending { background: #3a3f50; color: #a0a8b8; }
+      .status-uploading { background: #1a3a5a; color: #6cb8ff; }
+      .status-done { background: #1a3a2a; color: #6cf0a8; }
+      .status-error { background: #3a1a1a; color: #f06c6c; }
+      .status-cancelled { background: #2a2a2a; color: #808080; }
+
+      .progress-bar { width: 100%; height: 6px; background: #2a2f40; border-radius: 3px; overflow: hidden; }
+      .progress-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+      .progress-fill.active { background: linear-gradient(90deg, #4a7aff, #6c9eff); }
+      .progress-fill.done { background: #6cf0a8; }
+      .progress-fill.error { background: #f06c6c; }
+
+      .task-actions { display: flex; gap: 6px; }
+      .task-actions button { padding: 4px 10px; border: 1px solid #3a3f50; border-radius: 4px;
+                              background: transparent; color: #8a90a0; cursor: pointer; font-size: 0.8rem; }
+      .task-actions button:hover { border-color: #6c9eff; color: #6c9eff; }
+      .task-actions button.cancel-btn:hover { border-color: #f06c6c; color: #f06c6c; }
+
+      .error-detail { margin-top: 6px; font-size: 0.75rem; color: #f06c6c; }
+      .error-detail summary { cursor: pointer; color: #f06c6c; }
+      .error-detail pre { margin: 4px 0 0; padding: 8px; background: #0a0e18; border-radius: 4px;
+                          white-space: pre-wrap; word-break: break-all; max-height: 200px; overflow-y: auto; }
+
+      .log-panel { background: #0a0e18; border: 1px solid #2a2f40; border-radius: 6px;
+                    padding: 12px; margin-top: 12px; max-height: 300px; overflow-y: auto;
+                    font-family: monospace; font-size: 0.8rem; line-height: 1.6; color: #8a9ab0;
+                    white-space: pre-wrap; word-break: break-all; display: none; }
+      .log-panel.visible { display: block; }
+
+      .empty-state { text-align: center; padding: 48px 24px; color: #5a6070; }
+      .empty-state p { font-size: 0.95rem; }
+
+      .elapsed { font-size: 0.8rem; color: #6a7080; }
+    </style>
+  </head>
+  <body>
+    <div class="pipeline-shell">
+      <div class="pipeline-header">
+        <h1>Upload Manager</h1>
+        <a href="/">← 返回标注工具</a>
+      </div>
+
+      <!-- 任务提交 -->
+      <div class="submit-panel">
+        <h2>提交新任务</h2>
+        <div class="submit-row">
+          <input id="inputBosAddr" type="text" placeholder="BOS Address (如 bos:/bucket-name/send_label/)">
+          <input id="inputPrefix" class="short" type="text" placeholder="Prefix (可选)">
+        </div>
+        <div class="batch-area" id="batchArea">
+          <div class="mode-toggle" id="modeToggle">
+            <span class="mode-toggle-label">上传模式：</span>
+            <button type="button" class="mode-btn active" data-mode="typed">结构化上传</button>
+            <button type="button" class="mode-btn" data-mode="raw">普通上传</button>
+          </div>
+          <div class="batch-hint" id="batchHint">每行一个本地数据集路径；各路径按其 upload_config.json 的 data_type 决定上传内容（无配置文件 = 整个 clips_200x100，ins_data/localization = 仅对应 {父目录名}.json）</div>
+          <textarea id="batchInput" placeholder="/data/collect-001
+/data/collect-002"></textarea>
+          <button class="btn-submit" id="batchSubmitBtn" type="button">批量上传</button>
+          <div class="submit-result" id="submitResult"></div>
+        </div>
+      </div>
+
+      <!-- 任务列表 -->
+      <div id="taskListContainer">
+        <table class="task-table" id="taskTable">
+          <thead>
+            <tr>
+              <th>数据集</th>
+              <th>本地路径</th>
+              <th>BOS 目标</th>
+              <th>状态</th>
+              <th>进度</th>
+              <th>耗时</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="taskBody"></tbody>
+        </table>
+        <div class="empty-state" id="emptyState" style="display:none;">
+          <p>暂无上传任务，请在上方提交。</p>
+        </div>
+      </div>
+
+      <!-- 日志面板 -->
+      <div class="log-panel" id="logPanel"></div>
+    </div>
+
+    <script src="/upload.js"></script>
+  </body>
+</html>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.data.collection.dal.mapper.tagging.TagTaskMapper">
+
+    <!-- 原子增减作业未作废记录数，GREATEST 兜底不为负。 -->
+    <update id="updateRecordCount">
+        UPDATE dc_tag_task
+        SET record_count = GREATEST(0, record_count + #{delta}),
+            updater      = #{updater},
+            update_time  = CURRENT_TIMESTAMP
+        WHERE id = #{taskId}
+          AND deleted = 0
+    </update>
+
+    <!-- 用新记录起止扩张作业时间边界：为空则直接取新值，否则取更小起点 / 更大终点。
+         全部在一条 UPDATE 内用 COALESCE / LEAST / GREATEST 完成，避免并发读改写丢更新。 -->
+    <update id="expandRecordTimeBounds">
+        UPDATE dc_tag_task
+        SET first_record_time = CASE WHEN first_record_time IS NULL THEN #{startTime} ELSE LEAST(first_record_time, #{startTime}) END,
+            last_record_time  = CASE WHEN last_record_time IS NULL THEN #{endTime} ELSE GREATEST(last_record_time, #{endTime}) END,
+            updater           = #{updater},
+            update_time       = CURRENT_TIMESTAMP
+        WHERE id = #{taskId}
+          AND deleted = 0
+    </update>
+
+</mapper>

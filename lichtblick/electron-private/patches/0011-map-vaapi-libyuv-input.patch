@@ -1,0 +1,23 @@
+diff --git a/media/gpu/chromeos/libyuv_image_processor_backend.cc b/media/gpu/chromeos/libyuv_image_processor_backend.cc
+--- a/media/gpu/chromeos/libyuv_image_processor_backend.cc
++++ b/media/gpu/chromeos/libyuv_image_processor_backend.cc
+@@ -140,10 +140,19 @@ LibYUVImageProcessorBackend::CreateWithTaskRunner(
+   // input.
+   std::unique_ptr<VideoFrameMapper> input_frame_mapper;
+   if (input_config.storage_type == VideoFrame::STORAGE_DMABUFS ||
+       input_config.storage_type == VideoFrame::STORAGE_MAPPABLE_SHARED_IMAGE) {
++#if BUILDFLAG(IS_LINUX)
++    // VA-API decoder surfaces may use a tiled modifier and omit per-plane
++    // sizes. Let the platform mapper derive a linear VAImage before libyuv
++    // reads the frame. Non-VA-API Linux builds still select the generic mapper
++    // in VideoFrameMapperFactory::CreateMapper().
++    input_frame_mapper = VideoFrameMapperFactory::CreateMapper(
++        input_config.fourcc.ToVideoPixelFormat(), input_config.storage_type);
++#else
+     input_frame_mapper = VideoFrameMapperFactory::CreateMapper(
+         input_config.fourcc.ToVideoPixelFormat(), input_config.storage_type,
+         /*force_linear_buffer_mapper=*/true);
++#endif
+   }
+ 
+   if (!input_frame_mapper && !VideoFrame::StorageTypeAllowsDirectCpuAccess(

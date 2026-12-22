@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.TaggerDispatchBatchMapper">
+
+    <sql id="allColumns">
+        id, source_task_id, clip_count, clip_no_ref, trigger_type, trigger_mode,
+        status, dispatch_state, dispatch_started_at, dispatch_error, idempotency_key, created_at, updated_at
+    </sql>
+
+    <!-- 幂等插入：重复提交同一批次（同幂等键）不产生重复 run（§5.3） -->
+    <insert id="insertIgnore" parameterType="com.deepway.adc.datamini.dal.dataobject.TaggerDispatchBatchDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tagger_dispatch_batch
+            (source_task_id, clip_count, clip_no_ref, trigger_type, trigger_mode, status, idempotency_key)
+        VALUES
+            (#{sourceTaskId}, #{clipCount}, #{clipNoRef}, #{triggerType}, #{triggerMode}, #{status}, #{idempotencyKey})
+        ON CONFLICT (idempotency_key) DO NOTHING
+    </insert>
+
+    <select id="selectByIdempotencyKey" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerDispatchBatchDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_dispatch_batch
+        WHERE idempotency_key = #{idempotencyKey}
+    </select>
+
+    <select id="selectById" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerDispatchBatchDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_dispatch_batch
+        WHERE id = #{id}
+    </select>
+
+    <!-- 批次状态推进（BUILDING→DISPATCHED/FAILED、FAILED→DISPATCHED 复用幂等键重试、DISPATCHED→SETTLED） -->
+    <select id="selectByIdForUpdate" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerDispatchBatchDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_dispatch_batch
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <update id="updateStatus">
+        UPDATE tagger_dispatch_batch
+        SET status = #{toStatus}, updated_at = NOW()
+        WHERE id = #{id}
+          AND status = #{fromStatus}
+    </update>
+
+    <select id="selectByTaskId" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerDispatchBatchDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_dispatch_batch
+        WHERE source_task_id = #{taskId}
+        ORDER BY id
+    </select>
+
+    <update id="markDispatchSending">
+        UPDATE tagger_dispatch_batch
+        SET dispatch_state = 'SENDING', dispatch_started_at = NOW(), dispatch_error = NULL, updated_at = NOW()
+        WHERE id = #{id} AND dispatch_state IN ('PREPARED', 'FAILED')
+    </update>
+
+    <update id="markDispatchState">
+        UPDATE tagger_dispatch_batch
+        SET dispatch_state = #{state}, dispatch_error = #{error}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="claimRecovery">
+        UPDATE tagger_dispatch_batch
+        SET dispatch_state = 'RECOVERING', updated_at = NOW()
+        WHERE id = #{id} AND dispatch_state IN ('SENDING', 'UNKNOWN')
+    </update>
+
+    <select id="selectStaleUnregistered" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerDispatchBatchDO">
+        SELECT b.* FROM tagger_dispatch_batch b
+        WHERE b.dispatch_state IN ('SENDING', 'UNKNOWN')
+          AND b.dispatch_started_at &lt; NOW() - make_interval(secs => #{timeoutSec})
+          AND NOT EXISTS (SELECT 1 FROM tagger_pipeline_run_ref r WHERE r.batch_id = b.id)
+        ORDER BY b.dispatch_started_at
+        LIMIT #{limit}
+    </select>
+
+</mapper>

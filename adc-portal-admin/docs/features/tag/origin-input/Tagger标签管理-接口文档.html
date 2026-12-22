@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Tagger 标签管理 · 接口文档</title>
+<style>
+  :root{--ink:#1f2329;--dim:#8a919f;--line:#e5e8ef;--bg:#f6f7f9;--card:#fff;--pri:#2563eb;--danger:#dc2626;--ok:#16a34a;--warn:#d97706;--mono:'SF Mono',Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.7 -apple-system,'PingFang SC','Microsoft YaHei',sans-serif;padding:32px}
+  .wrap{max-width:960px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--dim);margin-bottom:24px}
+  h2{font-size:17px;margin:32px 0 12px;padding-left:10px;border-left:4px solid var(--pri)}
+  h3{font-size:15px;margin:20px 0 8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+  table{width:100%;border-collapse:collapse;margin:8px 0}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:#fafbfc;font-weight:600;white-space:nowrap}
+  code,.mono{font-family:var(--mono);font-size:12.5px}
+  pre{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.6;margin:8px 0}
+  .m{display:inline-block;font-family:var(--mono);font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:4px;margin-right:8px;vertical-align:2px}
+  .get{background:#dbeafe;color:#1d4ed8}.post{background:#dcfce7;color:#15803d}
+  .tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:10px;margin-left:8px;vertical-align:2px;font-weight:600}
+  .t-mod{background:#fef3c7;color:#b45309}.t-new{background:#fee2e2;color:#b91c1c}.t-keep{background:#e5e7eb;color:#4b5563}
+  .dim{color:var(--dim)}
+  .note{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;margin:10px 0;font-size:13px}
+  .path{font-family:var(--mono);font-size:14px;font-weight:600}
+  ul{margin:6px 0;padding-left:22px}
+  li{margin:3px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Tagger 标签管理 · 接口文档</h1>
+<div class="sub">对应原型「页面-Tagger管理-集成原型.html」的最终交互 · 服务 adc-data-mining · 网关前缀 <code>/admin-api/mining</code> · 统一 CommonResult（HTTP 恒 200，成功 code=0）· 2026-11-04</div>
+
+<h2>一、改动清单（接口 6 改 / 增，SQL 0 条）</h2>
+<div class="card">
+<table>
+  <tr><th style="width:52px">编号</th><th>接口</th><th style="width:80px">类型</th><th>支撑的页面交互</th></tr>
+  <tr><td>接口①</td><td class="path">GET /tagger/page</td><td><span class="tag t-mod">修改</span></td><td>列表页新增「标签个数」列；「按标签反查」级联可细到<b>标签值</b>（选后只出命中的 tagger，不带计数列）</td></tr>
+  <tr><td>接口②</td><td class="path">GET /taggerTag/list</td><td><span class="tag t-mod">修改</span></td><td>详情页标签表格。<b>去掉 taggerId 参数，只留 taggerCode</b>（前端本次同步改为直接传 code）；返回结构不变，名称/目录/枚举域仍由前端合并 <code>/tag-tree/published</code></td></tr>
+  <tr><td>接口③</td><td class="path">POST /taggerTag/save</td><td><span class="tag t-new">恢复</span></td><td>详情页「绑定标签」弹窗（一次可加多个标签/多个值）。曾被 commit 1b5b3eb 删除，本次按新交互恢复</td></tr>
+  <tr><td>接口④</td><td class="path">POST /taggerTag/delete</td><td><span class="tag t-new">恢复</span></td><td>详情页行内「解绑该值」</td></tr>
+  <tr><td>接口⑤</td><td class="path">POST /taggerTag/deleteByTag</td><td><span class="tag t-new">新增</span></td><td>详情页行内「解绑整标签」（删该 tagger 下这个 tagCode 的全部值行）</td></tr>
+  <tr><td>接口⑥</td><td class="path">POST /tagger/create/full</td><td><span class="tag t-mod">修改</span></td><td>「新建 Tagger」弹窗里的「已选标签」表格：请求体加可选 <code>tags</code> 字段，建档同事务写入</td></tr>
+</table>
+<div class="note">数据库 0 改动：<code>tagger_tag</code> 表和唯一索引 <code>uk_tagger_tag_active (tagger_code, tag_code, tag_value) WHERE deleted = 0</code> 沿用现状；解绑走逻辑删（deleted=1），重新绑定同键时按幂等跳过或复活，不需要新 SQL。新增错误码 2 个：31013、31014（见文末）。</div>
+</div>
+
+<h2>二、接口契约</h2>
+
+<!-- ① -->
+<div class="card">
+<h3>接口① 分页列表 <span class="tag t-mod">修改</span></h3>
+<p><span class="m get">GET</span><span class="path">/admin-api/mining/tagger/page</span></p>
+<table>
+  <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+  <tr><td>keyword</td><td>string</td><td>否</td><td>模糊匹配 taggerCode / taggerName（现有，不变）</td></tr>
+  <tr><td>status</td><td>string</td><td>否</td><td>逗号分隔 ONLINE,OFFLINE（现有，不变）</td></tr>
+  <tr><td>tagCode</td><td>string</td><td>否</td><td><b>新增</b>。按标签反查：只返回在 tagger_tag 里有该 tagCode 有效行的 tagger</td></tr>
+  <tr><td>tagValue</td><td>string</td><td>否</td><td><b>新增</b>。细到标签值反查（如查谁在打「锥桶」）；必须与 tagCode 一起传，单独传 → 31012。ENUM 才有值级；NUMBER / STRING 前端不传</td></tr>
+  <tr><td>pageNum / pageSize</td><td>int</td><td>否</td><td>默认 1 / 20（现有，不变）</td></tr>
+</table>
+<p>响应变化：<code>rows[]</code> 每项在现有 TaggerRespVO 基础上<b>新增 1 个字段</b>：</p>
+<table>
+  <tr><th>字段</th><th>类型</th><th>说明</th></tr>
+  <tr><td>tagCnt</td><td>int</td><td><b>新增</b>。该 tagger 的有效标签关联行数（值粒度，deleted=0），对应列表「标签个数」列</td></tr>
+</table>
+<p class="dim">响应示例（传 tagCode=tag_road_facility&amp;tagValue=标识牌）：</p>
+<pre>{
+  "code": 0,
+  "data": {
+    "total": 1,
+    "rows": [
+      {
+        "id": 16,
+        "taggerCode": "SignMisdetTagger",
+        "taggerName": "标识牌误检标签器",
+        "status": "ONLINE",
+        "versionNo": "v1.2",
+        "pipelineId": "pipeline-003",
+        "owner": "zhangsan",
+        "tagCnt": 6
+      }
+    ]
+  },
+  "msg": ""
+}</pre>
+<p class="dim">实现口径：tagCnt / hitCnt 用一条对 tagger_tag 的 GROUP BY tagger_code 聚合查询随页取（只查当页 taggerCode 集合），不逐行 N+1。</p>
+</div>
+
+<!-- ② -->
+<div class="card">
+<h3>接口② 标签关联清单 <span class="tag t-mod">修改（收窄参数）</span></h3>
+<p><span class="m get">GET</span><span class="path">/admin-api/mining/taggerTag/list</span></p>
+<table>
+  <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+  <tr><td>taggerCode</td><td>string</td><td>是</td><td><b>唯一入参</b>。不校验 tagger 是否已登记（线上存在有清单但未登记的打标器）；空白 → 31012</td></tr>
+</table>
+<p><b>删除 taggerId 参数</b>及「二选一」校验：前端本次同步改为直接传 taggerCode（列表行数据里本来就有 code），少一次 id→code 换算，也去掉 31001 校验分支。</p>
+<p class="dim">响应示例：</p>
+<pre>{
+  "code": 0,
+  "data": [
+    {
+      "id": 101,
+      "taggerCode": "LaneTagger",
+      "tagCode": "tag_road_facility",
+      "tagValue": "标识牌",
+      "tagValueType": "ENUM",
+      "remark": "前视相机检出道路设施类型",
+      "createTime": "2026-10-20 11:03:22",
+      "updateTime": "2026-10-20 11:03:22"
+    },
+    {
+      "id": 102,
+      "taggerCode": "LaneTagger",
+      "tagCode": "tag_lane_count",
+      "tagValue": "",
+      "tagValueType": "NUMBER",
+      "remark": "滑窗 3s 内车道数众数",
+      "createTime": "2026-10-20 11:03:22",
+      "updateTime": "2026-10-20 11:03:22"
+    }
+  ],
+  "msg": ""
+}</pre>
+<p>详情页表格的「标签名 / 目录」列与绑定弹窗的枚举域，由前端拿本接口结果合并 <code>GET /tag-tree/published</code>（现有接口）渲染，后端不加字段。</p>
+</div>
+
+<!-- ③ -->
+<div class="card">
+<h3>接口③ 绑定标签（批量） <span class="tag t-new">恢复</span></h3>
+<p><span class="m post">POST</span><span class="path">/admin-api/mining/taggerTag/save</span>　<span class="dim">Content-Type: application/json</span></p>
+<p class="dim">请求体（对应「绑定标签」弹窗一次提交）：</p>
+<pre>{
+  "taggerCode": "LaneTagger",
+  "items": [
+    {
+      "tagCode": "tag_road_facility",
+      "tagValue": "标识牌",
+      "remark": "前视相机检出道路设施类型"
+    },
+    {
+      "tagCode": "tag_road_facility",
+      "tagValue": "锥桶",
+      "remark": ""
+    },
+    {
+      "tagCode": "tag_lane_count",
+      "tagValue": "",
+      "remark": "滑窗 3s 内车道数众数"
+    }
+  ]
+}</pre>
+<table>
+  <tr><th>字段</th><th>必填</th><th>说明</th></tr>
+  <tr><td>taggerCode</td><td>是</td><td>不校验 tagger 是否已登记（与接口②口径一致，未登记打标器也允许维护清单）；空白 → 31012</td></tr>
+  <tr><td>items[].tagCode</td><td>是</td><td>必须存在于当前发布树，否则整批拒绝 → 31013</td></tr>
+  <tr><td>items[].tagValue</td><td>按类型</td><td>ENUM：必须在该 tagCode 的枚举域内 → 否则 31014；NUMBER / STRING：固定传空串（值口径写进 remark），一个 tagCode 只允许 1 行</td></tr>
+  <tr><td>items[].remark</td><td>否</td><td>备注（值口径 / 单位 / 算法窗口）</td></tr>
+</table>
+<p>服务端规则：</p>
+<ul>
+  <li>tagValueType <b>不由前端传</b>，服务端从发布树按 tagCode 推导后落库。</li>
+  <li>幂等：命中 uk_tagger_tag_active（同 tagger_code + tag_code + tag_value 且 deleted=0）的行跳过不报错；命中已逻辑删的行复活（deleted=0 并更新 remark）。</li>
+  <li>校验失败（31013/31014）整批拒绝，不做部分写入。</li>
+</ul>
+<p class="dim">响应示例：</p>
+<pre>{
+  "code": 0,
+  "data": {
+    "added": 2,
+    "skipped": 1
+  },
+  "msg": ""
+}</pre>
+</div>
+
+<!-- ④ -->
+<div class="card">
+<h3>接口④ 解绑该值 <span class="tag t-new">恢复</span></h3>
+<p><span class="m post">POST</span><span class="path">/admin-api/mining/taggerTag/delete?id=101</span></p>
+<table>
+  <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+  <tr><td>id</td><td>long</td><td>是</td><td>tagger_tag 行主键（接口②返回的 id）。行不存在或已删 → 31008 语义复用（关联不存在）</td></tr>
+</table>
+<p>逻辑删除（deleted=1），不物理删。响应 <code>data: true</code>。</p>
+</div>
+
+<!-- ⑤ -->
+<div class="card">
+<h3>接口⑤ 解绑整标签 <span class="tag t-new">新增</span></h3>
+<p><span class="m post">POST</span><span class="path">/admin-api/mining/taggerTag/deleteByTag?taggerCode=LaneTagger&amp;tagCode=tag_road_facility</span></p>
+<table>
+  <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+  <tr><td>taggerCode</td><td>string</td><td>是</td><td>空白 → 31012</td></tr>
+  <tr><td>tagCode</td><td>string</td><td>是</td><td>空白 → 31012；该 tagger 下无此 tagCode 有效行 → 返回 0，不报错</td></tr>
+</table>
+<p>把该 tagger 下这个 tagCode 的全部有效行一次逻辑删。响应 <code>data</code> 为删除行数（int），前端用它刷新「共 N 条」。</p>
+</div>
+
+<!-- ⑥ -->
+<div class="card">
+<h3>接口⑥ 一站式创建 <span class="tag t-mod">修改</span></h3>
+<p><span class="m post">POST</span><span class="path">/admin-api/mining/tagger/create/full</span></p>
+<p>TaggerFullCreateReqVO <b>新增可选字段 tags</b>，其余字段（taggerCode / taggerName / owner / description / pipelineId / version / scopes）不变：</p>
+<pre>{
+  "taggerCode": "ConeChannelTagger",
+  "taggerName": "锥桶通道标签器",
+  "owner": "lisi",
+  "description": "施工区锥桶通道判定",
+  "pipelineId": "pipeline-007",
+  "version": {
+    "version": "v1.0",
+    "releaseNote": "首次建档",
+    "activate": true
+  },
+  "scopes": [
+    {
+      "sourceType": "ADC",
+      "enabled": true
+    }
+  ],
+  "tags": [
+    {
+      "tagCode": "tag_road_facility",
+      "tagValue": "锥桶",
+      "remark": "BEVFusion 3D 检出"
+    },
+    {
+      "tagCode": "tag_cone_channel_width",
+      "tagValue": "",
+      "remark": "通道最窄处宽度，单位米"
+    }
+  ]
+}</pre>
+<table>
+  <tr><th>字段</th><th>必填</th><th>说明</th></tr>
+  <tr><td>tags</td><td>否</td><td>不传 / 空数组 = 建档后清单为空，行为与现状完全一致（兼容旧调用方）</td></tr>
+  <tr><td>tags[]</td><td>—</td><td>item 结构与校验规则同接口③（31013 / 31014 同样生效），在建档同一事务内写入 tagger_tag</td></tr>
+</table>
+<p>响应仍为 TaggerDetailRespVO，不变。</p>
+</div>
+
+<h2>三、新增错误码（TaggerErrorCodes，续 31012 之后）</h2>
+<div class="card">
+<table>
+  <tr><th>码</th><th>常量</th><th>触发场景</th></tr>
+  <tr><td>31013</td><td>TAG_CODE_INVALID</td><td>绑定 / 建档时 tagCode 不在当前发布树（含已下线 tagCode）</td></tr>
+  <tr><td>31014</td><td>TAG_VALUE_INVALID</td><td>ENUM 型标签值不在该 tagCode 的发布树枚举域内；或 NUMBER / STRING 型传了非空 tagValue</td></tr>
+</table>
+<p class="dim">其余复用现有码：31001 tagger 不存在、31008 关联不存在、31012 参数非法。</p>
+</div>
+
+</div>
+</body>
+</html>

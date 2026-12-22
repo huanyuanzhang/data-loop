@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.TaggerPipelineRunRefMapper">
+
+    <sql id="allColumns">
+        id, batch_id, pipeline_id, pipeline_run_id, tagger_codes, declared_versions, clip_count,
+        trigger_type, trigger_mode, run_status, started_at, finished_at, callback_received_at,
+        settle_status, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.deepway.adc.datamini.dal.dataobject.TaggerPipelineRunRefDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tagger_pipeline_run_ref
+            (batch_id, pipeline_id, pipeline_run_id, tagger_codes, declared_versions, clip_count,
+             trigger_type, trigger_mode, run_status, started_at, settle_status)
+        VALUES
+            (#{batchId}, #{pipelineId}, #{pipelineRunId}, #{taggerCodes}, #{declaredVersions}, #{clipCount},
+             #{triggerType}, #{triggerMode}, #{runStatus}, #{startedAt}, #{settleStatus})
+    </insert>
+
+    <select id="selectByRun" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerPipelineRunRefDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_pipeline_run_ref
+        WHERE pipeline_id = #{pipelineId}
+          AND pipeline_run_id = #{pipelineRunId}
+    </select>
+
+    <select id="selectById" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerPipelineRunRefDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_pipeline_run_ref
+        WHERE id = #{id}
+    </select>
+
+    <!-- run 状态推进（CAS：仅未结算 PENDING 可推进，超时兜底与回调收齐结算先到先生效，§5.3；
+         run 发起成功即落 SUCCESS，此后仅超时兜底置 TIMEOUT） -->
+    <update id="updateRunStatus">
+        UPDATE tagger_pipeline_run_ref
+        SET run_status = #{runStatus},
+            finished_at = #{finishedAt},
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND settle_status = 'PENDING'
+    </update>
+
+    <update id="markCallbackReceived">
+        UPDATE tagger_pipeline_run_ref
+        SET callback_received_at = COALESCE(callback_received_at, NOW()), updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 收齐结算：PENDING → SETTLED 并落终态时间 finished_at（超时兜底已置时保持不覆盖） -->
+    <update id="markSettled">
+        UPDATE tagger_pipeline_run_ref
+        SET settle_status = 'SETTLED', finished_at = COALESCE(finished_at, NOW()), updated_at = NOW()
+        WHERE id = #{id}
+          AND settle_status = 'PENDING'
+    </update>
+
+    <!-- 超时巡检扫描：run 未结算（PENDING）停留超过任务级 dispatch_timeout_sec（阈值落定在任务行，§4.5） -->
+    <select id="selectTimeoutRuns" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerPipelineRunRefDO">
+        SELECT r.*
+        FROM tagger_pipeline_run_ref r
+        JOIN tagger_dispatch_batch b ON b.id = r.batch_id
+        JOIN tagger_tagging_task t ON t.id = b.source_task_id
+        WHERE r.settle_status = 'PENDING'
+          AND r.started_at &lt; NOW() - make_interval(secs => t.dispatch_timeout_sec)
+        ORDER BY r.started_at
+        LIMIT #{limit}
+    </select>
+
+    <!-- 任务名下在途 run 数（收尾清点：在途 = 未结算 run，§4.5 时序规则 3） -->
+    <select id="countInflightByTask" resultType="long">
+        SELECT COUNT(*)
+        FROM tagger_pipeline_run_ref r
+        JOIN tagger_dispatch_batch b ON b.id = r.batch_id
+        WHERE b.source_task_id = #{taskId}
+          AND r.settle_status = 'PENDING'
+    </select>
+
+    <select id="selectByBatchId" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerPipelineRunRefDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_pipeline_run_ref
+        WHERE batch_id = #{batchId}
+        ORDER BY id
+    </select>
+
+</mapper>

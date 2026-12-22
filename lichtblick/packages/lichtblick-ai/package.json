@@ -1,0 +1,27 @@
+{
+  "name": "@lichtblick/lichtblick-ai",
+  "license": "MPL-2.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "bin": {
+    "lichtblick-ai": "./dist/cli.js",
+    "lichtblick-ai-mcp": "./dist/mcp.js"
+  },
+  "scripts": {
+    "build": "node ../../node_modules/esbuild/bin/esbuild src/cli.ts src/mcp.ts --bundle --platform=node --outdir=dist --banner:js='#!/usr/bin/env node' && chmod +x dist/cli.js dist/mcp.js",
+    "dev": "ts-node src/cli.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@lichtblick/ai-contracts": "workspace:*",
+    "@lichtblick/log": "workspace:*",
+    "@modelcontextprotocol/server": "2.0.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@lichtblick/tsconfig": "1.0.2",
+    "@types/node": "22.9.3",
+    "ts-node": "10.9.2",
+    "typescript": "5.9.3"
+  }
+}

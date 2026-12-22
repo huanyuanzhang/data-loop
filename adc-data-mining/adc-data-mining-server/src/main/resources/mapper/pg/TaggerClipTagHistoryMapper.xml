@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.adc.datamini.dal.mapper.TaggerClipTagHistoryMapper">
+
+    <sql id="allColumns">
+        id, clip_no, tagger_id, tagger_version, pipeline_id, tagger_code, pipeline_run_id,
+        actual_code_version, trigger_type, trigger_mode, batch_id, source_task_id,
+        exec_status, error_code, error_message,
+        dispatched_at, started_at, finished_at, duration_ms, created_at
+    </sql>
+
+    <!-- append-only：只 INSERT 不 UPDATE（真相源，§0 原则 3） -->
+    <insert id="insert" parameterType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagHistoryDO"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tagger_clip_tag_history
+            (clip_no, tagger_id, tagger_version, pipeline_id, tagger_code, pipeline_run_id,
+             actual_code_version, trigger_type, trigger_mode, batch_id, source_task_id,
+             exec_status, error_code, error_message,
+             dispatched_at, started_at, finished_at, duration_ms)
+        VALUES
+            (#{clipNo}, #{taggerId}, #{taggerVersion}, #{pipelineId}, #{taggerCode}, #{pipelineRunId},
+             #{actualCodeVersion}, #{triggerType}, #{triggerMode}, #{batchId}, #{sourceTaskId},
+             #{execStatus}, #{errorCode}, #{errorMessage},
+             #{dispatchedAt}, #{startedAt}, #{finishedAt}, #{durationMs})
+    </insert>
+
+    <!-- 回调幂等查重（§5.3）：(run, clip, tagger) 已入账则忽略 -->
+    <select id="countByIdempotency" resultType="long">
+        SELECT COUNT(*)
+        FROM tagger_clip_tag_history
+        WHERE pipeline_run_id = #{pipelineRunId}
+          AND clip_no = #{clipNo}
+          AND tagger_id = #{taggerId}
+    </select>
+
+    <!-- Clip 追溯（§4.6：clip_tag_history(clip_no, tagger_id, created_at)） -->
+    <select id="selectPageByClip" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagHistoryDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_clip_tag_history
+        WHERE clip_no = #{clipNo}
+        <if test="taggerId != null">
+            AND tagger_id = #{taggerId}
+        </if>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countByClip" resultType="long">
+        SELECT COUNT(*)
+        FROM tagger_clip_tag_history
+        WHERE clip_no = #{clipNo}
+        <if test="taggerId != null">
+            AND tagger_id = #{taggerId}
+        </if>
+    </select>
+
+    <select id="selectByRunId" resultType="com.deepway.adc.datamini.dal.dataobject.TaggerClipTagHistoryDO">
+        SELECT <include refid="allColumns"/>
+        FROM tagger_clip_tag_history
+        WHERE pipeline_run_id = #{pipelineRunId}
+        ORDER BY clip_no
+    </select>
+
+    <!-- 作业进度的 history 事实统计（D-04：进度取自 history）：按 source_task_id 聚合累计尝试/成功/失败 -->
+    <select id="selectStatsBySourceTaskId"
+            resultType="com.deepway.adc.datamini.service.dto.tagger.TaggerBackfillHistoryStatsBO">
+        SELECT COUNT(*)                                                    AS attempt_count,
+               COUNT(*) FILTER (WHERE exec_status = 'SUCCESS')             AS success_count,
+               COUNT(*) FILTER (WHERE exec_status &lt;&gt; 'SUCCESS')      AS failed_count
+        FROM tagger_clip_tag_history
+        WHERE source_task_id = #{sourceTaskId}
+    </select>
+
+</mapper>
