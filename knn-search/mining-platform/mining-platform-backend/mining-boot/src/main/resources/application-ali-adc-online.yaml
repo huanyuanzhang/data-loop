@@ -1,0 +1,32 @@
+# DO 生产环境 ali-adc-online 的 Nacos 引导配置：只写「去哪儿拉配置」，
+# 业务取值全在 MSE 配置中心 Data ID = knn-search-ali-adc-online.yaml 里维护。
+#
+# 文件名必须与 knn-search 生产环境卡片上的「环境标识」逐字一致（profile 由镜像
+# 构建时烘进 JVM -Dspring.profiles.active，值 = 环境标识）；标识不是 ali-adc-online
+# 就改本文件名，Data ID 随之同名改。生效与否以首启日志 active profile 行为准。
+#
+# 结构与 application-ali-adc-test.yaml 一致，只换 namespace：生产与测试是两套数据面，
+# 共用一个命名空间会让两边的配置互相覆盖。生产命名空间值取自参照仓 adc-data-mining
+# 的 application-ali-adc-online.yaml（同一 MSE 实例），非推断。
+#
+# import 故意不加 optional: —— 拉取异常（地址不可达/凭据错/超时）直接启动失败。
+# 注意它拦不住「Data ID 写错/内容为空」：那只会 WARN 后静默以本地默认值启动，
+# 所以首启仍要按三态日志判读，并反验元数据库登记值。
+spring:
+  cloud:
+    nacos:
+      server-addr: mse-21ecb6b0-nacos-ans.mse.aliyuncs.com:8848
+      config:
+        # 覆盖主配置的本地默认 false（profile 文件优先级高于主文件）
+        enabled: true
+        # MSE 生产命名空间，与 test 的 96487482-… / dev 的 cd8d3aee-… 不是同一个
+        namespace: 4d36d83d-335a-4bc3-984f-52dba0cafb1a
+        group: DEFAULT_GROUP
+        file-extension: yaml
+        # 阿里云 MSE 开 RAM 鉴权时用：凭据只从环境变量注入，绝不写默认值。
+        access-key: ${NACOS_ACCESS_KEY:}
+        secret-key: ${NACOS_SECRET_KEY:}
+  config:
+    import:
+      # 拼出来的 Data ID 必须与 MSE 上建的那份一字不差
+      - nacos:${spring.application.name}-${spring.profiles.active}.yaml

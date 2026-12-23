@@ -1,0 +1,98 @@
+server:
+  port: ${SERVER_PORT:18090}
+  shutdown: graceful
+
+spring:
+  application:
+    # 与 DO 应用名一致：Nacos Data ID 按 knn-search-<profile>.yaml 约定拼，名字错就拉不到配置
+    name: knn-search
+  cloud:
+    nacos:
+      config:
+        # 本地默认不接配置中心；只有 profile 引导文件（如 application-ali-adc-test.yaml）才开启。
+        enabled: false
+        # 主配置里没有 nacos: import，关掉这项检查，否则引入 starter 后本地启动直接报
+        # 「No spring.config.import property has been defined」。
+        import-check:
+          enabled: false
+  datasource:
+    url: ${POSTGRES_URL:jdbc:postgresql://127.0.0.1:5432/mining_platform}
+    username: ${POSTGRES_USERNAME:postgres}
+    password: ${POSTGRES_PASSWORD:postgres}
+    hikari:
+      maximum-pool-size: 10
+  flyway:
+    enabled: ${MINING_FLYWAY_ENABLED:true}
+    locations: classpath:db/migration
+    ignore-migration-patterns:
+      - "*:missing"
+      - "*:future"
+  jackson:
+    default-property-inclusion: non_null
+  servlet:
+    multipart:
+      max-file-size: 32MB
+      max-request-size: 40MB
+
+mybatis:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: false
+
+mining:
+  security:
+    # AES-256-GCM 主密钥，用于加密落库的数据源密码、模型 API Key 与对象存储 SecretKey。
+    # 本地开发可留默认占位值；生产务必通过 MINING_SECRET_KEY 覆盖。
+    secret-key: ${MINING_SECRET_KEY:mining-platform-dev-secret-change-me}
+  search:
+    # 并行召回与 A/B 对比工作线程池大小
+    executor-threads: ${MINING_SEARCH_EXECUTOR_THREADS:16}
+    max-top-k: ${MINING_SEARCH_MAX_TOP_K:500}
+    default-top-k: ${MINING_SEARCH_DEFAULT_TOP_K:30}
+    history-enabled: ${MINING_SEARCH_HISTORY_ENABLED:true}
+    # 门户直连不传 indexCode：公开检索缺索引编码时回落到这两个默认值。
+    # 默认与对内召回同源（同一批索引），也允许各自独立改指向。
+    default-clip-index-code: ${MINING_SEARCH_DEFAULT_CLIP_INDEX_CODE:${MINING_INTERNAL_CLIP_INDEX_CODE:selectdb-front-wide-clip-qwen3}}
+    default-frame-index-code: ${MINING_SEARCH_DEFAULT_FRAME_INDEX_CODE:${MINING_INTERNAL_FRAME_INDEX_CODE:selectdb-front-wide-qwen3}}
+  auth:
+    # 门户直连锁：true 时 /api/search/**、/api/media/** 必须带有效门户 Bearer token（否则 401）。
+    # 本地调试台（mining-platform-fe 裸调）可置 false 还原改造前行为。
+    enabled: ${MINING_AUTH_ENABLED:true}
+    # 门户（adc-portal）服务地址，核验走 GET {base}{path}?accessToken=...；
+    # 留空且 enabled=true 时需要 token 的请求一律 503（fail-closed），不影响不带 Authorization 的对内自律头调用。
+    portal-base-url: ${MINING_AUTH_PORTAL_BASE_URL:}
+    token-check-path: ${MINING_AUTH_TOKEN_CHECK_PATH:/rpc-api/system/oauth2/token/check}
+    # 核验结果进程内缓存时长（秒）：门户结果页批量 blob 取图逐请求核验，无缓存会打爆门户
+    verify-cache-seconds: ${MINING_AUTH_VERIFY_CACHE_SECONDS:60}
+    check-timeout-seconds: ${MINING_AUTH_CHECK_TIMEOUT_SECONDS:5}
+  media:
+    # index.parquet 内存 LRU 缓存条目数（每个 camera 目录约 1 条）
+    parquet-index-cache-size: ${MINING_MEDIA_PARQUET_CACHE_SIZE:256}
+    default-cache-seconds: ${MINING_MEDIA_CACHE_SECONDS:3600}
+  bootstrap:
+    # 启动时若还没有检索索引，从工作区 .env 登记 SelectDB 与 Qwen3-VL，检索页可直接搜。
+    enabled: ${MINING_BOOTSTRAP_ENABLED:true}
+    # 库里没有可复用对象存储、又缺 BOS 凭据时是否让启动失败。
+    # 默认 false 便于本地只跑检索；线上门户需要帧图，置 true 避免「能搜但全无帧图」的半残上线。
+    require-storage: ${MINING_BOOTSTRAP_REQUIRE_STORAGE:false}
+  internal:
+    # 门户对内召回固定使用的索引，不对外暴露索引/策略参数；线上可用环境变量改指向。
+    clip-index-code: ${MINING_INTERNAL_CLIP_INDEX_CODE:selectdb-front-wide-clip-qwen3}
+    frame-index-code: ${MINING_INTERNAL_FRAME_INDEX_CODE:selectdb-front-wide-qwen3}
+  config-api:
+    # 基建配置中心接口开关：线上门户调用不需要，置 false 后 /api/config/** 一律 403。
+    enabled: ${MINING_CONFIG_API_ENABLED:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

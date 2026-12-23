@@ -1,0 +1,409 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.deepway.mining.infrastructure.persistence.MiningSqlMapper">
+
+  <!-- ===================== Object Storage ===================== -->
+  <sql id="storageCols">
+    id, code, name, storage_type AS storageType, endpoint, region,
+    default_bucket AS defaultBucket, access_key AS accessKey,
+    secret_key_cipher AS secretKeyCipher, description, enabled,
+    created_at AS createdAt, updated_at AS updatedAt
+  </sql>
+
+  <select id="listStorages" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$StorageRow">
+    SELECT <include refid="storageCols"/> FROM mining_object_storage ORDER BY id DESC
+  </select>
+
+  <select id="findStorageById" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$StorageRow">
+    SELECT <include refid="storageCols"/> FROM mining_object_storage WHERE id = #{id}
+  </select>
+
+  <select id="findStorageByCode" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$StorageRow">
+    SELECT <include refid="storageCols"/> FROM mining_object_storage WHERE code = #{code}
+  </select>
+
+  <insert id="insertStorage" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO mining_object_storage (
+      code, name, storage_type, endpoint, region, default_bucket,
+      access_key, secret_key_cipher, description, enabled
+    ) VALUES (
+      #{code}, #{name}, #{storageType}, #{endpoint}, #{region}, #{defaultBucket},
+      #{accessKey}, #{secretKeyCipher}, #{description}, #{enabled}
+    )
+  </insert>
+
+  <update id="updateStorage">
+    UPDATE mining_object_storage
+    SET name = #{name},
+        storage_type = #{storageType},
+        endpoint = #{endpoint},
+        region = #{region},
+        default_bucket = #{defaultBucket},
+        access_key = #{accessKey},
+        secret_key_cipher = #{secretKeyCipher},
+        description = #{description},
+        enabled = #{enabled},
+        updated_at = NOW()
+    WHERE id = #{id}
+  </update>
+
+  <delete id="deleteStorage">
+    DELETE FROM mining_object_storage WHERE id = #{id}
+  </delete>
+
+  <!-- ===================== Vector Datasource ===================== -->
+  <sql id="datasourceCols">
+    id, code, name, engine_type AS engineType, host, port,
+    database_name AS databaseName, username, password_cipher AS passwordCipher,
+    extra_config_json AS extraConfigJson, description, enabled,
+    last_check_status AS lastCheckStatus, last_check_message AS lastCheckMessage,
+    last_checked_at AS lastCheckedAt, created_at AS createdAt, updated_at AS updatedAt
+  </sql>
+
+  <select id="listDatasources" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$DatasourceRow">
+    SELECT <include refid="datasourceCols"/> FROM mining_vector_datasource ORDER BY id DESC
+  </select>
+
+  <select id="findDatasourceById" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$DatasourceRow">
+    SELECT <include refid="datasourceCols"/> FROM mining_vector_datasource WHERE id = #{id}
+  </select>
+
+  <select id="findDatasourceByCode" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$DatasourceRow">
+    SELECT <include refid="datasourceCols"/> FROM mining_vector_datasource WHERE code = #{code}
+  </select>
+
+  <insert id="insertDatasource" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO mining_vector_datasource (
+      code, name, engine_type, host, port, database_name,
+      username, password_cipher, extra_config_json, description, enabled
+    ) VALUES (
+      #{code}, #{name}, #{engineType}, #{host}, #{port}, #{databaseName},
+      #{username}, #{passwordCipher}, #{extraConfigJson}, #{description}, #{enabled}
+    )
+  </insert>
+
+  <update id="updateDatasource">
+    UPDATE mining_vector_datasource
+    SET name = #{name},
+        engine_type = #{engineType},
+        host = #{host},
+        port = #{port},
+        database_name = #{databaseName},
+        username = #{username},
+        password_cipher = #{passwordCipher},
+        extra_config_json = #{extraConfigJson},
+        description = #{description},
+        enabled = #{enabled},
+        updated_at = NOW()
+    WHERE id = #{id}
+  </update>
+
+  <update id="updateDatasourceCheckStatus">
+    UPDATE mining_vector_datasource
+    SET last_check_status = #{status},
+        last_check_message = #{message},
+        last_checked_at = #{checkedAt},
+        updated_at = NOW()
+    WHERE id = #{id}
+  </update>
+
+  <delete id="deleteDatasource">
+    DELETE FROM mining_vector_datasource WHERE id = #{id}
+  </delete>
+
+  <!-- ===================== Embedding Model ===================== -->
+  <sql id="embeddingModelCols">
+    id, code, name, provider_type AS providerType, endpoint_url AS endpointUrl,
+    model_name AS modelName, api_key_cipher AS apiKeyCipher, modalities,
+    dimension, normalize,
+    default_text_instruction AS defaultTextInstruction,
+    default_image_instruction AS defaultImageInstruction,
+    timeout_ms AS timeoutMs, extra_config_json AS extraConfigJson,
+    description, enabled, created_at AS createdAt, updated_at AS updatedAt
+  </sql>
+
+  <select id="listEmbeddingModels" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$EmbeddingModelRow">
+    SELECT <include refid="embeddingModelCols"/> FROM mining_embedding_model ORDER BY id DESC
+  </select>
+
+  <select id="findEmbeddingModelById" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$EmbeddingModelRow">
+    SELECT <include refid="embeddingModelCols"/> FROM mining_embedding_model WHERE id = #{id}
+  </select>
+
+  <select id="findEmbeddingModelByCode" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$EmbeddingModelRow">
+    SELECT <include refid="embeddingModelCols"/> FROM mining_embedding_model WHERE code = #{code}
+  </select>
+
+  <insert id="insertEmbeddingModel" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO mining_embedding_model (
+      code, name, provider_type, endpoint_url, model_name, api_key_cipher,
+      modalities, dimension, normalize,
+      default_text_instruction, default_image_instruction,
+      timeout_ms, extra_config_json, description, enabled
+    ) VALUES (
+      #{code}, #{name}, #{providerType}, #{endpointUrl}, #{modelName}, #{apiKeyCipher},
+      #{modalities}, #{dimension}, #{normalize},
+      #{defaultTextInstruction}, #{defaultImageInstruction},
+      #{timeoutMs}, #{extraConfigJson}, #{description}, #{enabled}
+    )
+  </insert>
+
+  <update id="updateEmbeddingModel">
+    UPDATE mining_embedding_model
+    SET name = #{name},
+        provider_type = #{providerType},
+        endpoint_url = #{endpointUrl},
+        model_name = #{modelName},
+        api_key_cipher = #{apiKeyCipher},
+        modalities = #{modalities},
+        dimension = #{dimension},
+        normalize = #{normalize},
+        default_text_instruction = #{defaultTextInstruction},
+        default_image_instruction = #{defaultImageInstruction},
+        timeout_ms = #{timeoutMs},
+        extra_config_json = #{extraConfigJson},
+        description = #{description},
+        enabled = #{enabled},
+        updated_at = NOW()
+    WHERE id = #{id}
+  </update>
+
+  <delete id="deleteEmbeddingModel">
+    DELETE FROM mining_embedding_model WHERE id = #{id}
+  </delete>
+
+  <!-- ===================== Reranker Model ===================== -->
+  <sql id="rerankerModelCols">
+    id, code, name, provider_type AS providerType, endpoint_url AS endpointUrl,
+    model_name AS modelName, api_key_cipher AS apiKeyCipher, input_mode AS inputMode,
+    timeout_ms AS timeoutMs, extra_config_json AS extraConfigJson,
+    description, enabled, created_at AS createdAt, updated_at AS updatedAt
+  </sql>
+
+  <select id="listRerankerModels" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$RerankerModelRow">
+    SELECT <include refid="rerankerModelCols"/> FROM mining_reranker_model ORDER BY id DESC
+  </select>
+
+  <select id="findRerankerModelById" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$RerankerModelRow">
+    SELECT <include refid="rerankerModelCols"/> FROM mining_reranker_model WHERE id = #{id}
+  </select>
+
+  <select id="findRerankerModelByCode" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$RerankerModelRow">
+    SELECT <include refid="rerankerModelCols"/> FROM mining_reranker_model WHERE code = #{code}
+  </select>
+
+  <insert id="insertRerankerModel" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO mining_reranker_model (
+      code, name, provider_type, endpoint_url, model_name, api_key_cipher,
+      input_mode, timeout_ms, extra_config_json, description, enabled
+    ) VALUES (
+      #{code}, #{name}, #{providerType}, #{endpointUrl}, #{modelName}, #{apiKeyCipher},
+      #{inputMode}, #{timeoutMs}, #{extraConfigJson}, #{description}, #{enabled}
+    )
+  </insert>
+
+  <update id="updateRerankerModel">
+    UPDATE mining_reranker_model
+    SET name = #{name},
+        provider_type = #{providerType},
+        endpoint_url = #{endpointUrl},
+        model_name = #{modelName},
+        api_key_cipher = #{apiKeyCipher},
+        input_mode = #{inputMode},
+        timeout_ms = #{timeoutMs},
+        extra_config_json = #{extraConfigJson},
+        description = #{description},
+        enabled = #{enabled},
+        updated_at = NOW()
+    WHERE id = #{id}
+  </update>
+
+  <delete id="deleteRerankerModel">
+    DELETE FROM mining_reranker_model WHERE id = #{id}
+  </delete>
+
+  <!-- ===================== Retrieval Index ===================== -->
+  <sql id="indexCols">
+    id, code, name, datasource_id AS datasourceId,
+    collection_or_table AS collectionOrTable,
+    embedding_ver_filter AS embeddingVerFilter,
+    image_embedding_model_id AS imageEmbeddingModelId,
+    text_embedding_model_id AS textEmbeddingModelId,
+    storage_id AS storageId, field_mapping_json AS fieldMappingJson,
+    description, enabled, created_at AS createdAt, updated_at AS updatedAt
+  </sql>
+
+  <select id="listIndexes" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$RetrievalIndexRow">
+    SELECT <include refid="indexCols"/> FROM mining_retrieval_index ORDER BY id DESC
+  </select>
+
+  <select id="findIndexById" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$RetrievalIndexRow">
+    SELECT <include refid="indexCols"/> FROM mining_retrieval_index WHERE id = #{id}
+  </select>
+
+  <select id="findIndexByCode" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$RetrievalIndexRow">
+    SELECT <include refid="indexCols"/> FROM mining_retrieval_index WHERE code = #{code}
+  </select>
+
+  <insert id="insertIndex" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO mining_retrieval_index (
+      code, name, datasource_id, collection_or_table, embedding_ver_filter,
+      image_embedding_model_id, text_embedding_model_id, storage_id,
+      field_mapping_json, description, enabled
+    ) VALUES (
+      #{code}, #{name}, #{datasourceId}, #{collectionOrTable}, #{embeddingVerFilter},
+      #{imageEmbeddingModelId}, #{textEmbeddingModelId}, #{storageId},
+      #{fieldMappingJson}, #{description}, #{enabled}
+    )
+  </insert>
+
+  <update id="updateIndex">
+    UPDATE mining_retrieval_index
+    SET name = #{name},
+        datasource_id = #{datasourceId},
+        collection_or_table = #{collectionOrTable},
+        embedding_ver_filter = #{embeddingVerFilter},
+        image_embedding_model_id = #{imageEmbeddingModelId},
+        text_embedding_model_id = #{textEmbeddingModelId},
+        storage_id = #{storageId},
+        field_mapping_json = #{fieldMappingJson},
+        description = #{description},
+        enabled = #{enabled},
+        updated_at = NOW()
+    WHERE id = #{id}
+  </update>
+
+  <delete id="deleteIndex">
+    DELETE FROM mining_retrieval_index WHERE id = #{id}
+  </delete>
+
+  <!-- ===================== Search Strategy ===================== -->
+  <sql id="strategyCols">
+    id, code, name,
+    enable_image_vec AS enableImageVec,
+    enable_text_vec AS enableTextVec,
+    enable_fulltext AS enableFulltext,
+    fulltext_fields AS fulltextFields,
+    fulltext_match_mode AS fulltextMatchMode,
+    recall_top_k AS recallTopK,
+    fusion_method AS fusionMethod,
+    rrf_k AS rrfK,
+    weight_image_vec AS weightImageVec,
+    weight_text_vec AS weightTextVec,
+    weight_fulltext AS weightFulltext,
+    rerank_enabled AS rerankEnabled,
+    reranker_model_id AS rerankerModelId,
+    rerank_top_k AS rerankTopK,
+    rerank_fail_open AS rerankFailOpen,
+    is_default AS isDefault,
+    description, created_at AS createdAt, updated_at AS updatedAt
+  </sql>
+
+  <select id="listStrategies" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$SearchStrategyRow">
+    SELECT <include refid="strategyCols"/> FROM mining_search_strategy ORDER BY is_default DESC, id ASC
+  </select>
+
+  <select id="findStrategyById" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$SearchStrategyRow">
+    SELECT <include refid="strategyCols"/> FROM mining_search_strategy WHERE id = #{id}
+  </select>
+
+  <select id="findStrategyByCode" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$SearchStrategyRow">
+    SELECT <include refid="strategyCols"/> FROM mining_search_strategy WHERE code = #{code}
+  </select>
+
+  <select id="findDefaultStrategy" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$SearchStrategyRow">
+    SELECT <include refid="strategyCols"/> FROM mining_search_strategy WHERE is_default = TRUE ORDER BY id ASC LIMIT 1
+  </select>
+
+  <insert id="insertStrategy" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO mining_search_strategy (
+      code, name, enable_image_vec, enable_text_vec, enable_fulltext,
+      fulltext_fields, fulltext_match_mode, recall_top_k,
+      fusion_method, rrf_k, weight_image_vec, weight_text_vec, weight_fulltext,
+      rerank_enabled, reranker_model_id, rerank_top_k, rerank_fail_open,
+      is_default, description
+    ) VALUES (
+      #{code}, #{name}, #{enableImageVec}, #{enableTextVec}, #{enableFulltext},
+      #{fulltextFields}, #{fulltextMatchMode}, #{recallTopK},
+      #{fusionMethod}, #{rrfK}, #{weightImageVec}, #{weightTextVec}, #{weightFulltext},
+      #{rerankEnabled}, #{rerankerModelId}, #{rerankTopK}, #{rerankFailOpen},
+      #{isDefault}, #{description}
+    )
+  </insert>
+
+  <update id="updateStrategy">
+    UPDATE mining_search_strategy
+    SET name = #{name},
+        enable_image_vec = #{enableImageVec},
+        enable_text_vec = #{enableTextVec},
+        enable_fulltext = #{enableFulltext},
+        fulltext_fields = #{fulltextFields},
+        fulltext_match_mode = #{fulltextMatchMode},
+        recall_top_k = #{recallTopK},
+        fusion_method = #{fusionMethod},
+        rrf_k = #{rrfK},
+        weight_image_vec = #{weightImageVec},
+        weight_text_vec = #{weightTextVec},
+        weight_fulltext = #{weightFulltext},
+        rerank_enabled = #{rerankEnabled},
+        reranker_model_id = #{rerankerModelId},
+        rerank_top_k = #{rerankTopK},
+        rerank_fail_open = #{rerankFailOpen},
+        is_default = #{isDefault},
+        description = #{description},
+        updated_at = NOW()
+    WHERE id = #{id}
+  </update>
+
+  <update id="clearDefaultStrategy">
+    UPDATE mining_search_strategy SET is_default = FALSE WHERE is_default = TRUE
+  </update>
+
+  <delete id="deleteStrategy">
+    DELETE FROM mining_search_strategy WHERE id = #{id}
+  </delete>
+
+  <!-- ===================== Search History ===================== -->
+  <sql id="historyCols">
+    id, user_id AS userId, search_type AS searchType, index_codes AS indexCodes,
+    strategy_code AS strategyCode, strategy_snapshot_json AS strategySnapshotJson,
+    query_text AS queryText, query_image_hint AS queryImageHint,
+    filter_json AS filterJson, result_count AS resultCount,
+    total_latency_ms AS totalLatencyMs, latency_breakdown_json AS latencyBreakdownJson,
+    created_at AS createdAt
+  </sql>
+
+  <insert id="insertHistory" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO mining_search_history (
+      user_id, search_type, index_codes, strategy_code, strategy_snapshot_json,
+      query_text, query_image_hint, filter_json,
+      result_count, total_latency_ms, latency_breakdown_json
+    ) VALUES (
+      #{userId}, #{searchType}, #{indexCodes}, #{strategyCode}, #{strategySnapshotJson},
+      #{queryText}, #{queryImageHint}, #{filterJson},
+      #{resultCount}, #{totalLatencyMs}, #{latencyBreakdownJson}
+    )
+  </insert>
+
+  <select id="listHistory" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$SearchHistoryRow">
+    SELECT <include refid="historyCols"/>
+    FROM mining_search_history
+    <where>
+      <if test="userId != null and userId != ''">user_id = #{userId}</if>
+    </where>
+    ORDER BY created_at DESC, id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countHistory" resultType="long">
+    SELECT COUNT(1) FROM mining_search_history
+    <where>
+      <if test="userId != null and userId != ''">user_id = #{userId}</if>
+    </where>
+  </select>
+
+  <select id="findHistoryById" resultType="com.deepway.mining.infrastructure.persistence.MiningRows$SearchHistoryRow">
+    SELECT <include refid="historyCols"/> FROM mining_search_history WHERE id = #{id}
+  </select>
+</mapper>

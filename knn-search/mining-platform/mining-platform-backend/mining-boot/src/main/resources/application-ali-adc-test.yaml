@@ -1,0 +1,25 @@
+# DO 环境 ali-adc-test 的 Nacos 引导配置：只写「去哪儿拉配置」，
+# 业务取值全在 MSE 配置中心 Data ID = knn-search-ali-adc-test.yaml 里维护。
+#
+# import 故意不加 optional: —— 拉不到配置就该启动失败并直指 Nacos。
+# 加了 optional 会静默回落主配置里的本地默认值（连到 127.0.0.1 的元数据库、
+# 用默认占位密钥解密密文），线上表现成「起来了但全错」，比红着不起来更难查。
+spring:
+  cloud:
+    nacos:
+      server-addr: mse-21ecb6b0-nacos-ans.mse.aliyuncs.com:8848
+      config:
+        # 覆盖主配置的本地默认 false（profile 文件优先级高于主文件）
+        enabled: true
+        # MSE 命名空间 ID（沿用数据挖掘后端那套）
+        namespace: 96487482-0f5f-432f-9306-050c833a5e52
+        group: DEFAULT_GROUP
+        file-extension: yaml
+        # 阿里云 MSE 开 RAM 鉴权时用：凭据只从环境变量注入，绝不写默认值。
+        # 参照仓 adc-data-mining 把 AK/SK 写成明文默认值并已进 git，那是他们的既有问题，不抄。
+        access-key: ${NACOS_ACCESS_KEY:}
+        secret-key: ${NACOS_SECRET_KEY:}
+  config:
+    import:
+      # 拼出来的 Data ID 必须与 MSE 上建的那份一字不差
+      - nacos:${spring.application.name}-${spring.profiles.active}.yaml
