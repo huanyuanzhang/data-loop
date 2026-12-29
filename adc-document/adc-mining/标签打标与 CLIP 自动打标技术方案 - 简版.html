@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>标签打标与 CLIP 自动打标技术方案（简版）</title>
+<style>
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:960px;margin:0 auto;padding:32px 20px 80px;color:#1f2328;line-height:1.75}
+h1{font-size:26px;margin:0 0 4px}
+.subtitle{color:#6b7280;font-size:13px;margin-bottom:20px}
+h2{font-size:20px;margin:36px 0 12px;padding-bottom:6px;border-bottom:1px solid #e5e7eb}
+h3{font-size:16px;margin:26px 0 10px}
+p{margin:10px 0}
+ol.toc{background:#f7f8fa;border:1px solid #e5e7eb;border-radius:8px;padding:12px 12px 12px 32px;margin:16px 0}
+ol.toc li{margin:4px 0}
+a{color:#2563eb;text-decoration:none}
+table{border-collapse:collapse;width:100%;table-layout:auto;margin:12px 0;font-size:13.5px}
+th,td{border:1px solid #d7dbe0;padding:6px 10px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+th{background:#f2f4f7}
+p,li{overflow-wrap:anywhere}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+pre{background:#0f1116;color:#d7dce4;border-radius:8px;padding:12px 14px;overflow:auto;font-size:12.5px;line-height:1.6}
+pre code{white-space:pre;overflow-wrap:normal}
+.diagram{margin:14px 0}
+.mermaid{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:10px;text-align:center;overflow-x:auto}
+.mermaid:not([data-processed="true"]){white-space:pre-wrap;text-align:left}
+.mermaid svg{min-width:560px;height:auto}
+.fig{color:#6b7280;font-size:12.5px;margin:6px 0 18px}
+.note{background:#fff8e6;border:1px solid #f0d48a;border-radius:8px;padding:10px 14px;margin:14px 0;font-size:13.5px}
+@media print{body{max-width:none;padding:0}pre{white-space:pre-wrap;background:#f7f8fa;color:#1f2328}pre code{white-space:pre-wrap;overflow-wrap:anywhere}.mermaid svg{min-width:0;max-width:100%}tr,.diagram{break-inside:avoid}h2,h3{break-after:avoid}}
+</style>
+</head>
+<body>
+<h1>标签打标与 CLIP 自动打标技术方案（简版）</h1>
+<p>这份文档把整件事从头到尾讲一遍：标签怎么圈、打标人员怎么在外网网页上打点、记录怎么确认、CLIP 最后怎么比对写结果。</p>
+<ol class="toc">
+<li><a href="#s1">一条链看全这件事</a></li>
+<li><a href="#s2">前四个环节：人做的四件事</a></li>
+<li><a href="#s3">CLIP 是怎么和打标记录比对上的</a></li>
+<li><a href="#s4">实体与状态</a></li>
+<li><a href="#s5">数据库设计</a></li>
+</ol>
+<p>简版只回答两个问题：这条链怎么跑、CLIP 怎么打上标签。接口契约、错误码、页面规格、非功能与排期不在本文展开。</p>
+<h2 id="s1">一、一条链看全这件事</h2>
+<p>整件事一共六步。运营在 P2 圈选标签、填写计划信息，一次提交就创建「2 进行中」计划并生成共享链接；人员访问码独立管理，已有码直接复用，没有码再生成；打标人员打开计划链接、输入自己的访问码、选择车辆并重新输入车编号确认，业务日期由服务端生成，用于管理筛选。记录落库后由运营在 P4 筛选确认；系统订阅 CLIP 消息，以 CLIP 为起点查找「2 已筛选」记录，仅按同车和绝对毫秒半开区间正重叠匹配，不要求业务日期相同。</p>
+<div class="diagram"><div class="mermaid">
+flowchart TD
+A["① do 平台（内网）&lt;br/&gt;已有标签定义与标签结果"] --&gt; B["② P2 圈选标签并填写计划信息&lt;br/&gt;一次提交，直接创建进行中计划与共享链接"]
+B --&gt; C["③ 准备人员访问码&lt;br/&gt;已有码可复用，无需按计划新建"]
+C --&gt; D["④ 输入访问码并选择车辆、二次确认车编号&lt;br/&gt;服务端生成业务日期后打点"]
+D --&gt; E[("打标时段记录&lt;br/&gt;标签 / 开始时间 / 结束时间 / 日期 / 车编号")]
+E --&gt; F["⑤ P4 筛选、确认 / 撤回 / 作废&lt;br/&gt;只改记录状态，不扫描 CLIP"]
+G["上游数据平台&lt;br/&gt;流水线切出 CLIP，逐个发消息"] --&gt; H["⑥ 系统订阅并解析 CLIP&lt;br/&gt;车编号 / 起止毫秒；业务日期仅供管理"]
+H --&gt; I{"CLIP 主动查询已筛选记录&lt;br/&gt;车编号相等&lt;br/&gt;record.start_time &lt; clip.end_time&lt;br/&gt;record.end_time &gt; clip.start_time"}
+I --&gt;|读取候选| E
+I --&gt;|命中| J[("标签结果 infra_tag_result&lt;br/&gt;保存实际重叠起止&lt;br/&gt;source = DC_MANUAL")]
+I --&gt;|不命中| K["显式记为无命中&lt;br/&gt;后续仅由 CLIP 侧重新匹配更新"]
+</div></div>
+<p class="fig">图 1 全链六个环节。矩形是动作，圆柱是落库数据；记录状态变更不会触发 CLIP 匹配，P4 不提供生成计划链接入口。</p>
+<table>
+<tr><th>环节</th><th>谁来做</th><th>在哪里做</th><th>产出什么</th><th>详见</th></tr>
+<tr><td>① 标签定义与标签结果</td><td>标签管理员</td><td>do 平台现有页面</td><td>可勾选的标签定义、可查询的标签结果，本方案不改这两处</td><td>—</td></tr>
+<tr><td>② 圈选标签并生成计划链接</td><td>运营</td><td>do 平台 P2</td><td>同一界面、一次提交：保存标签快照、车辆白名单和日期范围，直接显示可复制的共享链接</td><td><a href="#s2-2-1">2.1</a></td></tr>
+<tr><td>③ 准备人员访问码</td><td>运营</td><td>do 平台人员访问码页</td><td>人员访问码独立于计划，已有码可复用；没有码时单独生成</td><td><a href="#s2-2-2">2.2</a></td></tr>
+<tr><td>④ 在线打点，直接入库</td><td>打标人员</td><td>外网打标网页 P3</td><td>打标时段记录：标签、开始时间、结束时间、日期、车编号</td><td><a href="#s2-2-3">2.3</a></td></tr>
+<tr><td>⑤ 看记录，筛选确认</td><td>运营</td><td>do 平台 P4</td><td>确认后供 CLIP 后续查询；状态变更不自动更新已有结果，不提供生成计划链接入口</td><td><a href="#s2-2-4">2.4</a></td></tr>
+<tr><td>⑥ 订阅 CLIP，比对命中</td><td>系统，无人参与</td><td>adc-portal 消费者 + 匹配服务</td><td>实际重叠区间的标签结果行，来源独占标记 DC_MANUAL</td><td><a href="#s3">第三章</a></td></tr>
+</table>
+<p>内网与外网的分界落在③与④之间：①②③⑤都走 do 平台内网，要登录态和权限点；只有④的打标网页放在外网，打标人员没有账号，凭运营发下去的链接和访问码进入（见 2.2）。</p>
+<h2 id="s2">二、前四个环节：人做的四件事</h2>
+<h3 id="s2-2-1">2.1 圈选标签后，怎样直接拿到计划链接？</h3>
+<p>运营在 P2「打标计划」页点击「圈选标签并生成链接」，在同一个弹窗里搜索、勾选当前上线版本的标签值，填写计划名称、车辆白名单和日期范围，然后点击一次「生成计划链接」。系统同时保存计划配置与标签快照，直接创建「2 进行中」计划；成功后在当前弹窗显示完整共享链接，提供「复制链接」和「打开打标台」按钮，不必进入详情页找链接。计划只支持「2 进行中」和「5 已关闭」，没有草稿、发布、暂停或完成流程。</p>
+<p>计划页筛选项为<strong>计划名称（模糊）、状态、计划号（精确）</strong>。标签名称、取值、所属目录和类型快照保存到 dc_tag_plan_item 子表中，后续标签树变化不影响已创建计划。搜索不会清空已选项；没有圈选标签时不能生成，名称、车辆或日期不完整时在原弹窗提示，取消不会创建计划。</p>
+<h3 id="s2-2-2">2.2 共享链接与人员访问码怎样使用？</h3>
+<p>上一步生成的是可持续更新的打标计划及其长期唯一共享链接，这一节说明链接如何使用，不是另一次创建操作。访问码独立于计划，每条码绑定一名打标人员和自己的过期时间，同一访问码可以访问多个计划；已有访问码直接使用，无需为新计划重复生成。人员访问码页筛选项为<strong>人员（模糊）、状态</strong>。</p>
+<table>
+<tr><th>凭证问题</th><th>答案</th></tr>
+<tr><td>链接长什么样</td><td>https://{外网域名}/tag-station/{plan_no}，路径中的计划号定位计 划，计划更新不改变链接</td></tr>
+<tr><td>访问码怎么区分人员</td><td>访问码表保存 access_code + tagger + expire_time，登录后直接确定打标人员，不再让人员在页面手工选择身份</td></tr>
+<tr><td>凭证什么时候失效</td><td>计划关闭或链接被重置时链接失效；访问码到期或停用时该码失效 ；两者互不影响</td></tr>
+<tr><td>外网能看到别的吗</td><td>不能。网关只放行计划入口和打标台接口，其余管理接口内网才可 达</td></tr>
+</table>
+<p>「生成一个网页」这个说法容易误会。系统并不给每个计划产出网页文件：打标页是一份所有计划共用的静态前端。创建计划只生成计划配置和唯一链接；创建访问码只生成独立人员凭证。真正的作业单元在打标人员进入计划后选择车辆时按需生成。</p>
+<table>
+<tr><th>操作时机</th><th>服务端做了什么</th><th>落在哪</th></tr>
+<tr><td>圈选后一次提交</td><td>同时保存标签快照、车辆白名单、日期范围和计划状态，生成唯一 plan_no 并返回共享链接；计划更新不改链接，重置链接才更换计划号并使旧链接失效</td><td>dc_tag_plan + dc_tag_plan_item</td></tr>
+<tr><td>生成访问码</td><td>生成 8 位访问码并绑定打标人员、独立过期时间，可复用访问多个计划</td><td>dc_tag_access_code</td></tr>
+<tr><td>按需建作业</td><td>选车后以服务端 Asia/Shanghai 当前日期生成 biz_date，按计划 + 车辆 + 日期获取或创建作业，作业归属访问码。首次进入某车需车编号二次确认；同一访问码复用已有作业时直接续打，无需再次确认，不同访问码不能进入已被占用的同车同日作业</td><td>dc_tag_task</td></tr>
+</table>
+<p>链接形态固定为 https://{外网域名}/tag-station/{plan_no}，计划号只放在路径里、不 进查询串。运营在 do 平台复制一个计划链接，并为每个打标人员复制对应访问码；同一访问码可用于多个计划链接。</p>
+<p>页面打开后本身不含任何作业数据，屏幕上只有一个访问码输入框，作业内容全靠接口换回来。从打开链接到看见按钮面板是五步：</p>
+<ol>
+<li>静态页加载，页面从 URL 路径里取出计划号；输入访问码前不调用业务接口</li>
+<li>打标人员输入访问码，页面调 login 接口。服务端校验计划为进行中、计划号未被重置，再校验访问码状态/过期时间；失败给出统一友好提示。计划 expire_time 仅作运营提醒，不是链接过期条件</li>
+<li>校验通过后会话保存计划和访问码绑定的打标人员身份；页面调 vehicles 接口拿白名单车辆</li>
+<li>打标人员在白名单里看到每辆车的状态：空闲可选、本访问码已有进行中作业（续打）、被其他访问码占用（不可进入）</li>
+<li>选空闲车辆时页面展开车编号确认框并聚焦输入框，重新输入车编号与所选逐位一致后点击「确认无误，开始打标」；选本访问码的续打车辆则直接进入，无需再次确认车编号。两种情况都调 plan/open，服务端按当前日期获取或创建作业，再调 panel 返回按钮和计时态</li>
+</ol>
+<p>外网只暴露计划入口和打标台接口；网关按路径白名单控制，其余管理接口在外网直接 404，请求进不到应用。</p>
+<div class="diagram"><div class="mermaid">
+sequenceDiagram
+participant OP as 运营（do 平台内网）
+participant TAG as 打标人员（外网）
+participant WEB as 外网打标页
+participant SV as 服务端
+OP-&gt;&gt;SV: 圈选标签后一次提交：标签、名称、车辆和日期
+SV--&gt;&gt;OP: 计划与快照已保存，返回可复制的共享链接
+opt 打标人员还没有可用访问码
+OP-&gt;&gt;SV: 生成人员访问码并设置过期时间
+end
+OP--&gt;&gt;TAG: 共享计划链接 + 个人访问码
+TAG-&gt;&gt;WEB: 打开链接（路径带 plan_no）并输入个人访问码
+WEB-&gt;&gt;SV: login：计划号在路径、访问码在请求体
+SV--&gt;&gt;WEB: 会话 + 计划标签摘要
+WEB-&gt;&gt;SV: plan/vehicles：获取白名单车辆
+TAG-&gt;&gt;WEB: 选空闲车重新输入车编号确认；选本访问码续打车直接进入
+WEB-&gt;&gt;SV: plan/open：首次进入校验车编号确认值，按当前日期获取或创建 task
+WEB-&gt;&gt;SV: panel：要分组按钮与服务器时钟
+SV--&gt;&gt;WEB: 面板数据
+TAG-&gt;&gt;WEB: 现象开始点一下、结束点一下
+WEB-&gt;&gt;SV: record/start、record/stop
+</div></div>
+<p class="fig">图 2 外网打标页从开作业到打点。页面本身是静态的，通过计划号和个人访问码建立会话后调接口获取作业内容。</p>
+<h3 id="s2-2-3">2.3 环节④：打点，记录直接入库</h3>
+<p>网页把计划快照里的标签值按标签分组摆成按钮，现象出现点一下、现象结束再点一下，两次点击之间就是一段记录。在线时实时起止由服务端统一盖章，车编号从作业继承；记录 biz_date 取开始时刻的 Asia/Shanghai 自然日，end_biz_date 取结束时刻减 1 毫秒所在自然日。作业日期是建作业时的管理上下文，不限制跨午夜的记录。漏打的可以事后补录，显式填写起止，走同一条入库路径。刚落库的记录是「1 待筛选」，不参与匹配，也不会扫描 CLIP。</p>
+<p>打标人员在外网作业，网络随时可能中断。断网会卡在三个位置：已开始计时还没点结束、点了结束但 stop 请求没发出去、补录填好但没提交。三种都按同一条路子处理——每次点击先在浏览器本地存一条待同步事件，网络恢复后自动重放，服务端按幂等键去重。</p>
+<p>本地事件带 clientRequestId、客户端点击时刻、断网前最近一次校准的时钟偏移，以及作业和标签信息。计时态在本地用浏览器时钟继续跑，断网时页面计时不停，人员照常点结束；恢复后把起止两个客户端时刻一起补报。</p>
+<table>
+<tr><th>时间口径</th><th>起止怎么定</th></tr>
+<tr><td>在线</td><td>start、stop 各自到服务端盖章，服务端时间为权威起止，客户端时刻只留作对账。</td></tr>
+<tr><td>离线</td><td>请求发不出去，改用客户端点击时刻加上断网前最近一次时钟偏移换算成服务端时间。换算后仍校验 start &lt; end、时长在 1 毫秒到 24 小时之间，biz_date 与 end_biz_date 按换算时间的自然日生成，跨午夜规则不变。</td></tr>
+</table>
+<p>重放不会重复入库：每条点击的 clientRequestId 就是幂等键，服务端用 Redis SETNX 挡重复，见过的直接返回原记录 id。本地事件同步成功后才从队列删除，失败留着下次再试。</p>
+<p>离线段用的是客户端时钟，权威性弱于在线盖章，因此落库时在 client_ext 里标 offlineReplay，连同原始客户端时刻和所用时钟偏移一起存下，供审计区分在线与离线补算。这类记录和普通记录一样先是「1 待筛选」，必须运营在 P4 确认后才变「2 已筛选」参与匹配；这道人工确认就是离线时间戳的兜底，运营可对标了 offlineReplay 的记录重点核对再确认。</p>
+<div class="diagram"><div class="mermaid">
+flowchart TD
+A["每次点击先写本地待同步事件&lt;br/&gt;clientRequestId + 客户端时刻 + 时钟偏移"] --&gt; B{"网络在线"}
+B --&gt;|是| C["服务端盖章&lt;br/&gt;服务端时间为权威起止"]
+B --&gt;|否| D["本地时钟继续跑表&lt;br/&gt;起止按客户端时刻 + 偏移换算"]
+D --&gt; E["网络恢复后自动重放"]
+E --&gt; F{"clientRequestId 幂等闸&lt;br/&gt;Redis SETNX"}
+C --&gt; G[("落库 status = 1 待筛选&lt;br/&gt;离线段 client_ext 标 offlineReplay")]
+F --&gt;|新请求| G
+F --&gt;|已处理| H["返回原记录 id，不再入库"]
+G --&gt; I["运营在 P4 确认&lt;br/&gt;离线记录重点核对后置 2 已筛选"]
+</div></div>
+<p class="fig">图 2-1 断网时的打点处理。点击先落本地，在线走服务端盖章，离线走客户端时刻换算，恢复后按 clientRequestId 幂等重放，最终仍经运营确认才参与匹配。</p>
+<p>几种边界要交代清楚。离线期间访问码或会话过期，恢复后要求重新登录，本地队列不丢，登录后继续重放。离线期间作业被作废或已提交，重放时服务端拒绝，本地把该条标为需人工处理并提示，不静默丢弃也不硬塞。断网超过访问码有效期或过长时，队列保留但提示人工核对，不自动入库。本地队列只存在原浏览器里，换设备或清缓存无法恢复，未同步完不应关页面或换机器。</p>
+<p>页面上，断网时顶部提示离线中、打点已本地暂存、恢复后自动上传，计时继续；恢复后提示已同步条数，有失败的列出需人工处理条数；关页面前若仍有未同步记录，beforeunload 拦截提示。</p>
+<h3 id="s2-2-4">2.4 环节⑤：筛选，确认</h3>
+<p>运营在 P4 按人员（模糊）、车编号、业务日期、标签目录、标签、作业、记录状态筛选；标签目录包含所选目录及其下级目录，不再按标签集合筛选；<strong>人员模糊筛选首屏直接显示，不折叠</strong>。逐条或整批确认只把记录置为「2 已筛选」，供后续 CLIP 匹配查询。确认错了可以撤回为「1 待筛选」；作废置为「3 已作废」，终态不可恢复。确认、撤回、作废只更新状态及审计信息，不扫描 CLIP、不自动改已有结果。若要更新已有结果，只能到 CLIP 侧按 CLIP ID 重新匹配（见 3.5）。P4 不提供圈选标签生成链接；新计划仍在 P2 直接创建。</p>
+<h2 id="s3">三、CLIP 是怎么和打标记录比对上的</h2>
+<p>第⑥环节由系统完成：上游切出 CLIP 发消息，adc-portal 订阅后以每条 CLIP 为起点查找「2 已筛选」记录，满足三个匹配条件就写入实际重叠区间的标签结果。CLIP 元数据只从订阅消息进入，没有手工导入口。</p>
+<h3 id="s3-3-1">3.1 CLIP 从哪来，消息里带什么</h3>
+<p>CLIP 是上游数据平台切的：一辆车一天的录像连续平均切成 30 秒一段，一段就是一个 CLIP，同车同日的 CLIP 之间时间上互不重叠。每切一段发一条消息，消息里只有元数据——CLIP 名、车编号、起止时刻，录像本体不经过本系统。</p>
+<p>CLIP 名本身也编码了车编号和起止时刻，所以线上的消息有两种形态。结构化字段齐全的 ，以字段为准，但同时把名字解析一遍做交叉校验：两边对不上时不静默选一边，记匹配失败等人处理。只有名字的，靠命名解析出车编号和起止时刻兜底。名字都解析不出来的，抛异常让消息重试，5 次之后进死信队列。</p>
+<h3 id="s3-3-2">3.2 已筛选记录要同时满足哪三个匹配条件</h3>
+<p>候选集固定为 <code>record_status = 2 AND deleted = 0</code> 的记录。CLIP 主动查找候选，业务匹配条件只有以下三个；业务日期、计划、作业和人员不作为匹配条件。</p>
+<table>
+<tr><th>条件</th><th>说明</th></tr>
+<tr><td><code>record.vehicle_no = clip.vehicle_no</code></td><td>车编号严格相等。填错会导致漏匹配，因此首次进入某车时必须二次确认车编号。</td></tr>
+<tr><td><code>record.start_time &lt; clip.end_time</code></td><td>记录开始必须早于 CLIP 结束。</td></tr>
+<tr><td><code>record.end_time &gt; clip.start_time</code></td><td>记录结束必须晚于 CLIP 开始。两个不等式共同保证半开区间正重叠，首尾相接不命中。</td></tr>
+</table>
+<p>起止均为绝对毫秒时间戳，区间左闭右开。每次命中的结果为 <code>start_time = max(clip.start_time, record.start_time)</code>、<code>end_time = min(clip.end_time, record.end_time)</code>，不把局部重叠扩成整段 CLIP。</p>
+<pre><code class="language-sql">-- 入参来自当前 CLIP；日期仅用于管理筛选，不进入匹配 SQL。
+SELECT r.id, r.tag_code, r.tag_value, r.tag_name, r.value_type, r.tagger,
+       r.start_time AS record_start_time, r.end_time AS record_end_time,
+       GREATEST(:clip_start_time, r.start_time) AS start_time,
+       LEAST(:clip_end_time, r.end_time) AS end_time
+FROM public.dc_tag_record r
+WHERE r.record_status = 2 AND r.deleted = 0
+  AND r.vehicle_no = :clip_vehicle_no
+  AND r.start_time &lt; :clip_end_time
+  AND r.end_time &gt; :clip_start_time;</code></pre>
+<h3 id="s3-3-3">3.3 一条 CLIP 怎么套记录：逐种情况举例</h3>
+<p>方向是 CLIP 去套记录，不是记录去套 CLIP。每来一条 CLIP，就拿它的区间 <code>[clip.start, clip.end)</code> 去比所有同车的「2 已筛选」记录：只要某条记录和它有正重叠（重叠 &gt; 0 毫秒），就把重叠那一段写成一条结果。重叠段固定按 <code>start = max(clip.start, record.start)</code>、<code>end = min(clip.end, record.end)</code> 取——只算真正压在一起的部分，既不扩成整段 CLIP，也不搬整条记录。</p>
+<p>同一条 CLIP 的结果按 tag_code + tag_value 分组：不同标签值各写各的，只有同标签同值才再看交集能不能连成一段。下面统一用 CLIP-A = [12:04:00.000, 12:04:30.000) 举例，八种情况各举一例，便于逐条核对：</p>
+<table>
+<tr><th>情况</th><th>已筛选记录（同车）</th><th>与 CLIP-A 的重叠</th><th>写入几行、写什么</th></tr>
+<tr><td>① 记录整条落在 CLIP 内</td><td>R1 天气=晴 [12:04:05, 12:04:15)</td><td>[12:04:05, 12:04:15)，10 秒</td><td>1 行：晴 [12:04:05, 12:04:15)</td></tr>
+<tr><td>② 记录跨过 CLIP 右边界</td><td>R2 天气=雨 [12:04:20, 12:04:40)</td><td>[12:04:20, 12:04:30)，10 秒，只取落在 CLIP 内那段</td><td>1 行：雨 [12:04:20, 12:04:30)；记录剩下的 [12:04:30, 12:04:40) 由下一个 CLIP 各自命中</td></tr>
+<tr><td>③ 记录跨过 CLIP 左边界</td><td>R3 天气=雪 [12:03:50, 12:04:08)</td><td>[12:04:00, 12:04:08)，8 秒</td><td>1 行：雪 [12:04:00, 12:04:08)</td></tr>
+<tr><td>④ 首尾相接、没有正重叠</td><td>R4 [12:03:40, 12:04:00) 或 R5 [12:04:30, 12:04:50)</td><td>0 毫秒，半开区间不含端点</td><td>不命中，0 行</td></tr>
+<tr><td>⑤ 多条记录、标签值不同</td><td>R6 晴 [12:04:02, 12:04:12)、R7 场景=路口 [12:04:05, 12:04:20)</td><td>各算各的交集</td><td>2 行：晴一行、路口一行，时间上重叠也互不合并</td></tr>
+<tr><td>⑥ 同标签同值、交集连得上</td><td>R8 晴 [12:04:02, 12:04:10)、R9 晴 [12:04:10, 12:04:18)</td><td>两段首尾相接，连成 [12:04:02, 12:04:18)</td><td>1 行：晴 [12:04:02, 12:04:18)，R8、R9 都记进 source_ext 贡献者</td></tr>
+<tr><td>⑦ 同标签同值、交集中间有空隙</td><td>R10 晴 [12:04:02, 12:04:08)、R11 晴 [12:04:15, 12:04:20)</td><td>中间 [12:04:08, 12:04:15) 这 7 秒没打晴</td><td>2 行：晴 [12:04:02, 12:04:08) 和 晴 [12:04:15, 12:04:20)；绝不并成 [12:04:02, 12:04:20)，否则空隙被冤枉成晴</td></tr>
+<tr><td>⑧ 没有任何记录命中</td><td>CLIP-A 内没有已筛选记录（都没确认、或已作废）</td><td>—</td><td>0 行，台账显式记「3 无命中」，区别于还没算的「1 待匹配」</td></tr>
+</table>
+<p>⑥⑦ 的合并只连「重叠或首尾相接、中间没有空隙」的交集；合并不改变实际覆盖时长，也不把两段重叠部分重复相加。同一条长记录跨多个 CLIP 时，就是每个 CLIP 各命中一次、各取落在自己区间内的那一段（见②）。</p>
+<p>真实算例（CLIP 边界不落在整秒上）：CLIP-R = [12:04:06.058, 12:04:36.058)，记录 88231 天气=大雨 [12:03:50.000, 12:04:20.000)。88231 刚打点是「1 待筛选」，CLIP-R 匹配时不算候选，不命中；运营确认 88231 为「2 已筛选」后，已有结果不会自动变，要按 CLIP ID 重新匹配（见 3.5），交集 = [max(12:04:06.058, 12:03:50.000), min(12:04:36.058, 12:04:20.000)) = [12:04:06.058, 12:04:20.000)，即 13942 毫秒，写一行天气=大雨。这一行的 source_ext 见 5.9。</p>
+<h3 id="s3-3-4">3.4 跨零点：按绝对毫秒正常匹配</h3>
+<p>业务日期只用于管理筛选，不是匹配硬条件，也不要求跨午夜记录拆段。以 Asia/Shanghai 时间 2026-08-19 23:59:50 至 2026-08-20 00:00:10 为例，记录区间为 [1787155190000, 1787155210000)，业务日期为 2026-08-19。相同车辆的两个 CLIP 都命中：</p>
+<table>
+<tr><th>CLIP 区间（毫秒）</th><th>结果区间（毫秒）</th><th>重叠</th></tr>
+<tr><td>[1787155170000, 1787155200000)</td><td>[1787155190000, 1787155200000)</td><td>10000 毫秒</td></tr>
+<tr><td>[1787155200000, 1787155230000)</td><td>[1787155200000, 1787155210000)</td><td>10000 毫秒；次日正常命中</td></tr>
+</table>
+<h3 id="s3-3-5">3.5 匹配与重新匹配：始终由 CLIP 发起</h3>
+<p>每次处理都先确定 CLIP ID，再读取该 CLIP 元数据，按 3.2 查询当前已筛选记录并计算实际覆盖段。记录确认、撤回、作废（含作业连带作废）只更新状态及审计信息，不查找受影响 CLIP、不发送匹配事件，也不即时增删已有结果。</p>
+<table>
+<tr><th>CLIP 侧触发时机</th><th>处理方式</th></tr>
+<tr><td>CLIP 新消息到来</td><td>台账以 clip_id 幂等落库后匹配；重复消息不重复写结果。</td></tr>
+<tr><td>按 CLIP ID 重新匹配</td><td>仅接收明确的 clip_id，可更新已匹配、无命中或失败的台账；用当前已筛选记录重新生成该 CLIP 的结果。</td></tr>
+</table>
+<p>重新匹配以 CLIP ID 串行化或加锁，在同一事务内替换该 CLIP 的 <code>entity_type = 'CLIP' AND source = 'DC_MANUAL'</code> 结果，并更新台账状态、行数与匹配时间；不能按 source_id 删除其他 CLIP 的结果。新结果为空时仍清除该 CLIP 的旧 DC_MANUAL 结果，显式记为「3 无命中」。失败则回滚并记录错误，台账置「4 匹配失败」，只能由人工按 CLIP ID 重新匹配再次触发，没有自动补偿。记录状态变更后，已有结果保持上一次匹配快照，只有该 CLIP 再次匹配才会更新。</p>
+<h2 id="s4">四、实体与状态</h2>
+<h3 id="s4-4-1">4.1 核心实体定义</h3>
+<p>计划与访问码解耦：计划只有一个长期唯一共享链接，访问码为人员级凭证，不保存 plan_id，可访问多个计划；计划更新不改变链接，访问码可单独过期或停用</p>
+<p>选车后才建作业：登录成功只建立计划会话，车辆只能从白名单选择；/plan/open 使用服 务端 Asia/Shanghai 当前日期生成 biz_date，按计划 + 车辆 + 日期获取或创建作业，作业归属由访问码决定</p>
+<p>同车同日互斥：同一计划同一车辆同一业务日期只保留一个进行中作业。命中已有作业时比对访问码——同一访问码直接复用该作业，第二次进入无需再次确认车编号；不同访问码不能进入，返回占用者</p>
+<p>打标计划 TagPlan：运营一次圈选标签值、配置车辆白名单和日期范围后生成，拥有唯一共享链接；标签快照直接挂在计划下面，不再经过独立集合</p>
+<p>计划标签明细 TagPlanItem：计划里的一行标签快照，对应打标台面板上一个可点击按钮，粒度是 (plan_id, tag_code, tag_value)。属于关联行，删除后置 deleted = 1，重新添 加时复活原行</p>
+<p>人员访问码 TagAccessCode：独立于计划，绑定打标人员和过期时间，同一访问码可访问多个计划</p>
+<p>打标作业 TagTask：选车后按服务端当前日期按需创建的执行上下文，记着计划、车辆、业务日期、打标人员和归属访问码（access_code_id）</p>
+<p>打标时段记录 TagRecord：核心事实表。一行 = 一个标签值在一段时间内成立，标签、起 止时刻、业务日期、车编号这些要素都在行上（需求 2）。表里不存在「进行中」这种半态行</p>
+<p>CLIP 台账 TagClip：消息订阅落库的 CLIP 元数据，不存录像本体。clip_id 唯一键既是 消费幂等键，也是 infra_tag_result.entity_id</p>
+<p>打标结果 TagResult：现有表。本链路以 entity_type = 'CLIP' + source = 'DC_MANUAL' 写入，单次命中取 CLIP 与记录的交集起止；同标签同值按连续覆盖段落行，保留间隔，不扩成整段 CLIP（3.3）。</p>
+<div class="diagram"><div class="mermaid">
+graph TB
+subgraph Existing["现有（只读或写入，不改结构）"]
+CAT["标签目录&lt;br/&gt;infra_tag_category"]
+DEF["标签定义&lt;br/&gt;infra_tag_definition&lt;br/&gt;tag_code / value_config"]
+VER["标签树版本&lt;br/&gt;infra_tag_tree_version"]
+RES["打标结果&lt;br/&gt;infra_tag_result&lt;br/&gt;entity_id = clip_id"]
+end
+subgraph New["新建 7 张表"]
+BATCH["打标计划&lt;br/&gt;dc_tag_plan"]
+BITEM["计划标签明细&lt;br/&gt;dc_tag_plan_item"]
+CODE["人员访问码&lt;br/&gt;dc_tag_access_code"]
+VEH["车辆候选&lt;br/&gt;dc_tag_vehicle"]
+TASK["打标作业&lt;br/&gt;dc_tag_task"]
+REC["打标时段记录&lt;br/&gt;dc_tag_record"]
+CLIP["CLIP 台账&lt;br/&gt;dc_tag_clip"]
+end
+BATCH --&gt;|"1:N plan_id"| BITEM
+BITEM -.-&gt;|"快照 tag_code / tag_name / category_code"| DEF
+DEF --&gt; CAT
+BATCH -.-&gt;|"tag_tree_version 快照"| VER
+VEH -.-&gt;|"vehicle_scope 引用 vehicle_no"| BATCH
+BATCH --&gt;|"1:N plan_id"| TASK
+CODE -.-&gt;|"访问时与 plan_no 组合，不落 plan_id"| BATCH
+TASK --&gt;|"1:N task_id；记录继承 vehicle_no"| REC
+CLIP -.-&gt;|"查询已筛选记录：同车、绝对毫秒正重叠"| REC
+CLIP --&gt;|"0:N 结果；每行是连续覆盖段"| RES
+REC -.-&gt;|"来源追溯：source_id / source_ext"| RES
+</div></div>
+<p class="fig">图 3 实体关系。虚线为应用层引用或查询关系，不是记录状态变更的事件触发。计划、作业关联使用数字主键 plan_id / task_id；跨域标签使用业务键 tag_code，结果 entity_id 使用 CLIP 业务键 clip_id。记录日期由自身时间生成，仅供管理筛选。</p>
+<h3 id="s4-4-2">4.2 实体清单</h3>
+<p>现有实体（本方案不建表、不改结构）</p>
+<table>
+<tr><th>#</th><th>表</th><th>关键字段</th><th>与本方案的关系</th></tr>
+<tr><td>1</td><td>infra_tag_category</td><td>目录编码、名称、层级</td><td>只读。计划明细的 category_code 快照取自这里，用于面板按目录二级分组</td></tr>
+<tr><td>2</td><td>infra_tag_definition</td><td>tag_code、tag_name、value_type、value_config(JSONB)</td><td>只读。保存计划时按 tag_code 去重后一次 IN 查询取定义与取值配置，校验标签值合 法性并回填快照列</td></tr>
+<tr><td>3</td><td>infra_tag_tree_version</td><td>版本编码、上线状态</td><td>只读。建 / 改计划时取当前上线版本编码回填 dc_tag_plan.tag_tree_version，路径复用 TagResultServiceImpl.getActiveVersionMetadata()；infra_tag_result.tag_tree_version 不直接取当前上线版本，而是随命中记录回溯到所属计划的 tag_tree_version 快照</td></tr>
+<tr><td>4</td><td>infra_tag_result</td><td>entity_type、entity_id、tag_code、tag_value、start_time、end_time、source、source_id、source_ext</td><td>唯一写入目标。通过 TagResultService.createResults() 写连续覆盖段；仅在 CLIP 侧重新匹配时，TagResultMapper 按该 CLIP ID 和 DC_MANUAL 来源替换旧结果（5.9）。</td></tr>
+</table>
+<p>新建实体（7 张表，全部继承 BaseDO 审计五字段、类级 @TenantIgnore）</p>
+<table>
+<tr><th>#</th><th>表</th><th>关键字段</th><th>说明</th></tr>
+<tr><td>1</td><td>dc_tag_plan</td><td>id, plan_no, plan_name, tag_tree_version, vehicle_scope, date_from, date_to, expire_time, plan_status, item_count</td><td>打标计划配置与唯一共享链接</td></tr>
+<tr><td>2</td><td>dc_tag_plan_item</td><td>id, plan_id, tag_code, tag_name, category_code, value_type, tag_value, sort_order</td><td>计划标签明细，一行等于面板上一个按钮</td></tr>
+<tr><td>3</td><td>dc_tag_access_code</td><td>id, access_code, tagger, expire_time, code_status, last_used_time</td><td>人员级访问码，不绑定计划，可复用</td></tr>
+<tr><td>4</td><td>dc_tag_vehicle</td><td>id, vehicle_no, remark</td><td>车辆候选池，创建计划时下拉选择或手动添加</td></tr>
+<tr><td>5</td><td>dc_tag_task</td><td>id, plan_id, task_name, vehicle_no, biz_date, tagger, access_code_id, task_status, record_count, first_record_time, last_record_time, submit_time</td><td>打标作业，某人某车某天的执行上下文</td></tr>
+<tr><td>6</td><td>dc_tag_record</td><td>id, task_id, plan_id, tag_code, tag_name, tag_value, value_type, vehicle_no, biz_date, end_biz_date, start_time, end_time, duration_ms, record_status, input_mode, tagger, client_ext</td><td>核心事实表；时间范围和时长由 CHECK 约束保证</td></tr>
+<tr><td>7</td><td>dc_tag_clip</td><td>id, clip_id, vehicle_no, biz_date, start_time, end_time, duration_ms, clip_source, msg_id, msg_body, receive_time, match_status, match_time, match_tag_count, match_error</td><td>CLIP 元数据台账；uk_dc_tag_clip_id 是消费幂等键</td></tr>
+</table>
+<h3 id="s4-4-3">4.3 关键约束</h3>
+<p>主数据只停用不删除：计划、作业都没有删除入口。计划用 plan_status = 5（已关闭），作业用 task_status = 3（已作废）。</p>
+<p>关联行删除后复活：计划明细移除后置 deleted = 1，重新添加时复活原行（deleted = 0 并更新 sort_order）而不是 insert——软删行仍占着唯一键，裸 insert 必然冲突。</p>
+<p>唯一索引不带 deleted 列：5 条业务唯一约束为 uk_dc_tag_plan_no、uk_dc_tag_plan_item_value、uk_dc_tag_access_code、uk_dc_tag_vehicle_no、uk_dc_tag_clip_id。计划、访问码、车辆候选和 CLIP 不提供删除入口；明细采用复活策略，保证同键不重复。</p>
+<p>打标记录没有业务唯一键：并发正确性由 Redis HSETNX + Lua 原子脚本承担，不靠数据库约束。ck_dc_tag_record_time_range 比现有结果表更严格（结果表是 &gt;=，允许零长度），零长度时段属误操作，在数据库层拒绝。</p>
+<p>作业上下文进行中不可改：vehicle_no 与作业 biz_date 进入「进行中」后禁止变更，需要调整只能作废后重建。记录车编号继承作业，记录日期由记录自身起止生成，不要求与作业日期相等。</p>
+<p>作废用 record_status = 3，不用 deleted = 1：作废是需要被运营看见、被审计的状态变更；deleted 是框架级逻辑删除，语义为「该行不再存在」。混用会导致作废记录从管理查询中消失。作业作废可连带把所属记录置为已作废，但不会扫描 CLIP 或更新已有结果。</p>
+<p>候选集由记录状态决定：落库为 1 待筛选；确认置 2 已筛选；撤回或作废后不再作为后续匹配候选。上述动作均不触发 CLIP 匹配。提交作业不等于确认，提交只锁定作业、不再新增记录。</p>
+<p>状态列一律 xx_status 数值枚举，不用布尔语义；列注释写全取值并配 CHECK。计划只使用 2 进行中、5 已关闭；其他实体保留各自状态值。</p>
+<p>单条时段上限 24 小时是防误操作约束，不是匹配查找窗，也不要求按日界切断。biz_date 与 end_biz_date 保留作管理筛选字段；跨午夜按绝对毫秒交集正常匹配。</p>
+<h3 id="s4-4-4">4.4 四个主流程状态机</h3>
+<p>计划、作业、记录和 CLIP 的状态机如下，均无「已删除」态。人员访问码另有 1 生效中、2 已过期、3 已停用，详见 5.4。</p>
+<div class="diagram"><div class="mermaid">
+stateDiagram-v2
+state "计划 plan_status" as PLAN {
+[*] --&gt; P2: 一次创建（标签非空）
+P2 --&gt; P5: 关闭
+P2: 2 进行中
+P5: 5 已关闭
+}
+state "作业 task_status" as TASK {
+[*] --&gt; T1
+T1 --&gt; T2: 打标人员提交（无进行中计时）
+T2 --&gt; T1: 运营返工
+T1 --&gt; T3: 作废（连带记录状态）
+T2 --&gt; T3: 作废（连带记录状态）
+T1: 1 进行中
+T2: 2 已提交
+T3: 3 已作废
+}
+</div></div>
+<p class="fig">图 4 计划与作业状态。创建计划直接进入进行中，作业作废只连带更新记录状态。</p>
+<div class="diagram"><div class="mermaid">
+stateDiagram-v2
+state "记录 record_status" as REC {
+[*] --&gt; R1: 落库（stop / 补录）
+R1 --&gt; R2: 运营确认（只改状态）
+R2 --&gt; R1: 运营撤回（只改状态）
+R1 --&gt; R3: 作废（只改状态）
+R2 --&gt; R3: 作废（只改状态）
+R1: 1 待筛选
+R2: 2 已筛选
+R3: 3 已作废
+}
+state "CLIP match_status" as CLIP {
+[*] --&gt; C1
+C1 --&gt; C2: 至少一个覆盖段
+C1 --&gt; C3: 无有效候选交集
+C1 --&gt; C4: 匹配异常
+C2 --&gt; C1: 按 CLIP ID 重新匹配
+C3 --&gt; C1: 按 CLIP ID 重新匹配
+C4 --&gt; C1: 按 CLIP ID 重新匹配
+C1: 1 待匹配
+C2: 2 已匹配
+C3: 3 无命中
+C4: 4 匹配失败
+}
+</div></div>
+<p class="fig">图 5 记录与 CLIP 状态独立流转，记录状态变更没有通往 CLIP 的触发边。</p>
+<p>记录的 3 已作废是终态，不可恢复，误作废只能补录新记录；停在 1 待筛选的记录不参与匹配（4.3）。已关闭计划不能登录或新建作业；关闭前已打开作业的有效会话可继续打完，作业接口仍校验访问码和作业状态。</p>
+<p>「无命中」必须是显式状态 3，不能与「待匹配」1 混用，否则无法区分「还没算」与「算过了确实没有标签」。CLIP 命中率 = 状态 2 的条数 /（状态 2 + 状态 3 的条数），分母排除 1 与 4，分母为零时不计算；这不同于 5.9 的单行时间覆盖比例。</p>
+<h2 id="s5">五、数据库设计</h2>
+<h3 id="s5-5-1">5.1 设计约定</h3>
+<table>
+<tr><th>约定</th><th>内容</th></tr>
+<tr><td>数据库</td><td>PostgreSQL。原方案工程依据：PARTITION BY RANGE、JSONB、IS NOT DISTINCT FROM、WHERE deleted = 0、CREATE SEQUENCE（tag_initial_data.sql:21-24、150-152、181-188、245-254）。dal/mysql 包名与 application-local.yaml:59 的 MySQL URL 为脚手架遗留，标签域不用；本次仅修订文档，未复核工程行号。</td></tr>
+<tr><td>主键</td><td>自增语义由 PostgreSQL 序列提供：CREATE SEQUENCE + DO 上 @KeySequence + @TableId，配合全局 id-type: NONE（原方案引用 application.yaml:69-73）。应用显式取序列值写入 id。</td></tr>
+<tr><td>审计五字段</td><td>creator VARCHAR(64) NOT NULL DEFAULT ''、create_time TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP、updater、update_time、deleted INTEGER NOT NULL DEFAULT 0。由 BaseDO 承载，DDL 显式建列。</td></tr>
+<tr><td>索引命名</td><td>主键 pk_表名、唯一索引 uk_字段名、普通索引 idx_表名_字段名。</td></tr>
+<tr><td>外键</td><td>禁用外键与级联，一切关联在应用层解决。plan_id / task_id 只是普通 BIGINT 列 + 索引。</td></tr>
+<tr><td>多租户</td><td>新增 7 张表不加 tenant_id，DO 加类级 @TenantIgnore，与现有 4 张标签表保持同一口径。</td></tr>
+<tr><td>DDL 载体</td><td>拟单独出增量脚本 tag_tagging_online.sql；建表、序列、索引均用 IF NOT EXISTS，不 DROP。ALTER SEQUENCE / COMMENT 可重复执行；IF NOT EXISTS 不会更新既有表的默认值、约束或同名索引，旧库需另行迁移，本文件不执行数据库变更。</td></tr>
+</table>
+<h3 id="s5-5-2">5.2 dc_tag_plan　打标计划表</h3>
+<p>dc_tag_plan 打标计划表：建表 / 注释 / 索引 SQL</p>
+<pre><code class="language-sql">
+CREATE SEQUENCE IF NOT EXISTS public.dc_tag_plan_seq START WITH 1 INCREMENT BY 1;
+CREATE TABLE IF NOT EXISTS public.dc_tag_plan (
+    id                 BIGINT        NOT NULL,
+    plan_no            VARCHAR(64)   NOT NULL,
+    plan_name          VARCHAR(128)  NOT NULL,
+    tag_tree_version   VARCHAR(32)   NOT NULL,
+    vehicle_scope      JSONB         NOT NULL,
+    date_from          DATE          NOT NULL,
+    date_to            DATE          NOT NULL,
+    plan_status        INTEGER       NOT NULL DEFAULT 2,
+    expire_time        TIMESTAMP(6),
+    item_count         INTEGER       NOT NULL DEFAULT 0,
+    remark             VARCHAR(512),
+    creator            VARCHAR(64)   NOT NULL DEFAULT '',
+    create_time        TIMESTAMP(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updater            VARCHAR(64)   NOT NULL DEFAULT '',
+    update_time        TIMESTAMP(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted            INTEGER       NOT NULL DEFAULT 0,
+    CONSTRAINT pk_dc_tag_plan PRIMARY KEY (id),
+    CONSTRAINT ck_dc_tag_plan_date CHECK (date_to &gt;= date_from),
+    CONSTRAINT ck_dc_tag_plan_status CHECK (plan_status IN (2, 5)),
+    CONSTRAINT ck_dc_tag_plan_deleted CHECK (deleted IN (0, 1))
+);
+ALTER SEQUENCE public.dc_tag_plan_seq OWNED BY public.dc_tag_plan.id;
+COMMENT ON TABLE  public.dc_tag_plan                    IS '打标计划表，运营圈选标签值后一次生成，含唯一共享链接';
+COMMENT ON COLUMN public.dc_tag_plan.id                 IS '计划ID，由 dc_tag_plan_seq 生成';
+COMMENT ON COLUMN public.dc_tag_plan.plan_no            IS '计划号，32 位 URL-safe 随机串，兼作共享链接路径令牌；重置链接时生成新值使旧 URL 失效';
+COMMENT ON COLUMN public.dc_tag_plan.plan_name          IS '计划名称，运营自定义';
+COMMENT ON COLUMN public.dc_tag_plan.tag_tree_version   IS '创建或最后修改时的上线标签树版本编码，用于检测明细项是否已失效，并作为该计划下记录生成 infra_tag_result 时 tag_tree_version 的来源';
+COMMENT ON COLUMN public.dc_tag_plan.vehicle_scope      IS '车辆白名单 JSONB 数 组，打标人员只能从中选择';
+COMMENT ON COLUMN public.dc_tag_plan.date_from          IS '可打标日期范围起';
+COMMENT ON COLUMN public.dc_tag_plan.date_to            IS '可打标日期范围止';
+COMMENT ON COLUMN public.dc_tag_plan.plan_status        IS '计划状态：2进行中（直接创建），5已关闭';
+COMMENT ON COLUMN public.dc_tag_plan.expire_time        IS '可选的计划关闭时间，仅用于运营提醒，不作为链接有效期';
+COMMENT ON COLUMN public.dc_tag_plan.item_count         IS '标签明细项数量冗余计数，避免列表页 N+1 统计';
+CREATE UNIQUE INDEX IF NOT EXISTS uk_dc_tag_plan_no ON public.dc_tag_plan (plan_no);
+CREATE INDEX IF NOT EXISTS idx_dc_tag_plan_status ON public.dc_tag_plan (plan_status, id DESC) WHERE deleted = 0;
+</code></pre>
+<table>
+<tr><th>字段</th><th>设计说明</th></tr>
+<tr><td>plan_no</td><td>共享链接路径令牌，随机生成且长期不变；不直接暴露数据库自增 ID。重置链接时生成新值，旧 URL 立即失效；列表按计划号精确筛选。</td></tr>
+<tr><td>tag_tree_version</td><td>记录建 / 改计划时的上线版本码，供标签树发新版本后批量比对明细里的 tag_code/tag_value 是否还存在，把失效项标红提示运营。</td></tr>
+<tr><td>item_count</td><td>冗余计数：列表页要显示「含 N 个标签值」，不冗余就得对明细表 GROUP BY。增删明细时在同一事务内同步更新。</td></tr>
+<tr><td>vehicle_scope</td><td>车辆白名单。打标人员只能选择其中的车辆，不允许前端手工改车编号。</td></tr>
+<tr><td>plan_status</td><td>仅 2 进行中、5 已关闭，创建时直接为 2。计划页按名称模糊、状态、计划号精确筛选。</td></tr>
+</table>
+<h3 id="s5-5-3">5.3 dc_tag_plan_item　计划标签明细表</h3>
+<p>dc_tag_plan_item 计划标签明细表：建表 / 注释 / 索引 SQL</p>
+<pre><code class="language-sql">
+CREATE SEQUENCE IF NOT EXISTS public.dc_tag_plan_item_seq START WITH 1 INCREMENT BY 1;
+CREATE TABLE IF NOT EXISTS public.dc_tag_plan_item (
+    id             BIGINT        NOT NULL,
+    plan_id        BIGINT        NOT NULL,
+    tag_code       VARCHAR(64)   NOT NULL,
+    tag_name       VARCHAR(128)  NOT NULL,
+    category_code  VARCHAR(64)   NOT NULL,
+    value_type     VARCHAR(32)   NOT NULL,
+    tag_value      VARCHAR(256)  NOT NULL,
+    sort_order     INTEGER       NOT NULL DEFAULT 0,
+    creator        VARCHAR(64)   NOT NULL DEFAULT '',
+    create_time    TIMESTAMP(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updater        VARCHAR(64)   NOT NULL DEFAULT '',
+    update_time    TIMESTAMP(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted        INTEGER       NOT NULL DEFAULT 0,
+    CONSTRAINT pk_dc_tag_plan_item          PRIMARY KEY (id),
+    CONSTRAINT uk_dc_tag_plan_item_value    UNIQUE (plan_id, tag_code, tag_value),
+    CONSTRAINT ck_dc_tag_plan_item_deleted  CHECK (deleted IN (0, 1))
+);
+ALTER SEQUENCE public.dc_tag_plan_item_seq OWNED BY public.dc_tag_plan_item.id;
+COMMENT ON TABLE  public.dc_tag_plan_item               IS '计划标签明细表，一行等于打标台上的一个可点击按钮';
+COMMENT ON COLUMN public.dc_tag_plan_item.id            IS '明细ID，由 dc_tag_plan_item_seq 生成';
+COMMENT ON COLUMN public.dc_tag_plan_item.plan_id       IS '所属打标计划ID，关联 dc_tag_plan.id';
+COMMENT ON COLUMN public.dc_tag_plan_item.tag_code      IS '标签定义编码，关联 infra_tag_definition.tag_code';
+COMMENT ON COLUMN public.dc_tag_plan_item.tag_name      IS '标签定义名称快照，用作打标台面板的分组标题';
+COMMENT ON COLUMN public.dc_tag_plan_item.category_code IS '标签所属目录编码快照，用于面板按目录二级分组';
+COMMENT ON COLUMN public.dc_tag_plan_item.value_type    IS '标签值类型快照：ENUM 枚举，BOOL 布尔';
+COMMENT ON COLUMN public.dc_tag_plan_item.tag_value     IS '标签值，ENUM 为枚举 名称如「晴天」，BOOL 为 true 或 false';
+COMMENT ON COLUMN public.dc_tag_plan_item.sort_order    IS '面板内按钮排序号，运营勾选顺序';
+CREATE INDEX IF NOT EXISTS idx_dc_tag_plan_item_plan
+ON public.dc_tag_plan_item (plan_id, sort_order, id) WHERE deleted = 0;
+CREATE INDEX IF NOT EXISTS idx_dc_tag_plan_item_tag_code
+ON public.dc_tag_plan_item (tag_code) WHERE deleted = 0;
+</code></pre>
+<table>
+<tr><th>设计点</th><th>说明</th></tr>
+<tr><td>为什么是子表而不是 JSONB 数组</td><td>反查「某 tag_code 被哪些计划引用」用 tag_code 索引，面板按计划和 sort_order 排序用 plan_id 复合索引。JSONB 也可通过 GIN 支持包含查询，但有序明细和单行维护采用子表更直接。</td></tr>
+<tr><td>三个快照列</td><td>tag_name / category_code / value_type 让面板渲染只查本表、无需 JOIN 定义表；同时保证历史可解释：标签树日后改名，明细里保存的当时名称仍有效。</td></tr>
+<tr><td>tag_value NOT NULL 不带 DEFAULT</td><td>一期只允许 ENUM / BOOL 进计划，两者都必有值。NOT NULL 且无默认值让未填写取值在插入时报错；应用另校验非空及取值合法性。</td></tr>
+<tr><td>复活式写入</td><td>先查同键行：有效行直接复用，软删行复活，不存在才插入（唯一键不含 deleted）。复活 SQL 用 XML 手写，避免 @TableLogic 自动追加 deleted = 0，并显式写 update_time = CURRENT_TIMESTAMP；TOCTOU 窗口靠 DuplicateKeyException 到业务错误码的全局转换兜住。</td></tr>
+</table>
+<h3 id="s5-5-4">5.4 dc_tag_access_code　人员访问码表</h3>
+<p>dc_tag_access_code 人员访问码表：建表 / 注释 / 索引 SQL</p>
+<pre><code class="language-sql">
+CREATE SEQUENCE IF NOT EXISTS public.dc_tag_access_code_seq START WITH 1 INCREMENT BY 1;
+CREATE TABLE IF NOT EXISTS public.dc_tag_access_code (
+    id              BIGINT        NOT NULL,
+    access_code     VARCHAR(16)   NOT NULL,
+    tagger          VARCHAR(64)   NOT NULL,
+    expire_time     TIMESTAMP(6)  NOT NULL,
+    code_status     INTEGER       NOT NULL DEFAULT 1,
+    last_used_time  TIMESTAMP(6),
+    remark          VARCHAR(512),
+    creator         VARCHAR(64)   NOT NULL DEFAULT '',
+    create_time     TIMESTAMP(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updater         VARCHAR(64)   NOT NULL DEFAULT '',
+    update_time     TIMESTAMP(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted         INTEGER       NOT NULL DEFAULT 0,
+    CONSTRAINT pk_dc_tag_access_code          PRIMARY KEY (id),
+    CONSTRAINT uk_dc_tag_access_code          UNIQUE (access_code),
+    CONSTRAINT ck_dc_tag_access_code_status   CHECK (code_status IN (1, 2, 3)),
+    CONSTRAINT ck_dc_tag_access_code_deleted  CHECK (deleted IN (0, 1))
+);
+ALTER SEQUENCE public.dc_tag_access_code_seq OWNED BY public.dc_tag_access_code.id;
+COMMENT ON TABLE  public.dc_tag_access_code                IS '人员访问码表，独 立于计划，一条码可访问多个计划';
+COMMENT ON COLUMN public.dc_tag_access_code.id             IS '访问码ID，由 dc_tag_access_code_seq 生成';
+COMMENT ON COLUMN public.dc_tag_access_code.access_code    IS '8 位访问码，大写 字母+数字，全表唯一';
+COMMENT ON COLUMN public.dc_tag_access_code.tagger         IS '绑定的打标人员姓 名';
+COMMENT ON COLUMN public.dc_tag_access_code.expire_time    IS '过期时间，到期后 该码不可用于登录';
+COMMENT ON COLUMN public.dc_tag_access_code.code_status    IS '码状态：1生效中，2已过期（系统标记），3已停用（运营手动）';
+COMMENT ON COLUMN public.dc_tag_access_code.last_used_time IS '最近一次成功登录 时间';
+CREATE INDEX IF NOT EXISTS idx_dc_tag_access_code_tagger
+ON public.dc_tag_access_code (tagger, code_status, id DESC) WHERE deleted = 0;
+</code></pre>
+<table>
+<tr><th>设计点</th><th>说明</th></tr>
+<tr><td>不含 plan_id</td><td>访问码是人员级凭证，不绑定任何计划。打标人员打开计划链接后输入访问码，服务端先校验计划状态再校验码状态，两者独立失效互不影响。</td></tr>
+<tr><td>code_status = 2 已过期</td><td>可由定时任务标记，也可在登录时实时判定 expire_time &lt;= now() 后拒绝。两种方式返回同一错误码，不暴露码是否存在。</td></tr>
+<tr><td>管理筛选</td><td>人员模糊、状态；现有 B-tree 不保证包含式模糊查询命中索引，需按数据规模评估。</td></tr>
+</table>
+<h3 id="s5-5-5">5.5 dc_tag_vehicle　车辆候选表</h3>
+<p>dc_tag_vehicle 车辆候选表：建表 / 注释 / 索引 SQL</p>
+<pre><code class="language-sql">
+CREATE SEQUENCE IF NOT EXISTS public.dc_tag_vehicle_seq START WITH 1 INCREMENT BY 1;
+CREATE TABLE IF NOT EXISTS public.dc_tag_vehicle (
+    id           BIGINT        NOT NULL,
+    vehicle_no   VARCHAR(64)   NOT NULL,
+    remark       VARCHAR(256),
+    creator      VARCHAR(64)   NOT NULL DEFAULT '',
+    create_time  TIMESTAMP(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updater      VARCHAR(64)   NOT NULL DEFAULT '',
+    update_time  TIMESTAMP(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted      INTEGER       NOT NULL DEFAULT 0,
+    CONSTRAINT pk_dc_tag_vehicle          PRIMARY KEY (id),
+    CONSTRAINT uk_dc_tag_vehicle_no       UNIQUE (vehicle_no),
+    CONSTRAINT ck_dc_tag_vehicle_deleted  CHECK (deleted IN (0, 1))
+);
+ALTER SEQUENCE public.dc_tag_vehicle_seq OWNED BY public.dc_tag_vehicle.id;
+COMMENT ON TABLE  public.dc_tag_vehicle            IS '车辆候选表，运营创建计划 时可选的车辆池';
+COMMENT ON COLUMN public.dc_tag_vehicle.id         IS '车辆ID，由 dc_tag_vehicle_seq 生成';
+COMMENT ON COLUMN public.dc_tag_vehicle.vehicle_no IS '车编号，如 E2521_2286，全表唯一';
+COMMENT ON COLUMN public.dc_tag_vehicle.remark     IS '备注，可填车型、所属区域 等';
+</code></pre>
+<table>
+<tr><th>设计点</th><th>说明</th></tr>
+<tr><td>写入时机</td><td>运营创建计划手动添加新车编号时自动 INSERT（不存在则插入，已存在则跳过）；也可在车辆管理页批量维护。</td></tr>
+<tr><td>查询场景</td><td>创建计划时车辆选择器的下拉候选直接 <code>SELECT vehicle_no FROM dc_tag_vehicle WHERE deleted = 0 ORDER BY create_time DESC</code>，不跨业务大表聚合。</td></tr>
+<tr><td>不做主数据校验</td><td>本表只是候选池，不是权威主数据。格式校验 <code>^[A-Za-z0-9][A-Za-z0-9_\-]{0,63}$</code> 在应用层做，不建 CHECK 约束——车编号规则可能随业务变化。</td></tr>
+</table>
+<h3 id="s5-5-6">5.6 dc_tag_task　打标作业表</h3>
+<p>dc_tag_task 打标作业表：建表 / 注释 / 索引 SQL</p>
+<pre><code class="language-sql">
+CREATE SEQUENCE IF NOT EXISTS public.dc_tag_task_seq START WITH 1 INCREMENT BY 1;
+CREATE TABLE IF NOT EXISTS public.dc_tag_task (
+    id                 BIGINT        NOT NULL,
+    plan_id            BIGINT        NOT NULL,
+    task_name          VARCHAR(128)  NOT NULL,
+    vehicle_no         VARCHAR(64)   NOT NULL,
+    biz_date           DATE          NOT NULL,
+    tagger             VARCHAR(64)   NOT NULL,
+    access_code_id     BIGINT        NOT NULL,
+    task_status        INTEGER       NOT NULL DEFAULT 1,
+    record_count       INTEGER       NOT NULL DEFAULT 0,
+    first_record_time  BIGINT,
+    last_record_time   BIGINT,
+    submit_time        TIMESTAMP(6),
+    remark             VARCHAR(512),
+    creator            VARCHAR(64)   NOT NULL DEFAULT '',
+    create_time        TIMESTAMP(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updater            VARCHAR(64)   NOT NULL DEFAULT '',
+    update_time        TIMESTAMP(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted            INTEGER       NOT NULL DEFAULT 0,
+    CONSTRAINT pk_dc_tag_task           PRIMARY KEY (id),
+    CONSTRAINT ck_dc_tag_task_status    CHECK (task_status IN (1, 2, 3)),
+    CONSTRAINT ck_dc_tag_task_deleted   CHECK (deleted IN (0, 1))
+);
+ALTER SEQUENCE public.dc_tag_task_seq OWNED BY public.dc_tag_task.id;
+COMMENT ON TABLE  public.dc_tag_task                   IS '打标作业表，一辆车 + 一个业务日期 + 一名打标人员';
+COMMENT ON COLUMN public.dc_tag_task.id                IS '作业ID，由 dc_tag_task_seq 生成';
+COMMENT ON COLUMN public.dc_tag_task.plan_id           IS '所属打标计划ID，关联 dc_tag_plan.id';
+COMMENT ON COLUMN public.dc_tag_task.task_name         IS '作业名称，默认「车编 号 日期 打标人」自动拼接，可改';
+COMMENT ON COLUMN public.dc_tag_task.vehicle_no        IS '采集车编号，如 E2521_2286，注意其自带一个下划线';
+COMMENT ON COLUMN public.dc_tag_task.biz_date          IS '打标所属业务日期，Asia/Shanghai 自然日';
+COMMENT ON COLUMN public.dc_tag_task.tagger            IS '打标人员用户名';
+COMMENT ON COLUMN public.dc_tag_task.access_code_id    IS '建作业时使用的访问码ID，关联 dc_tag_access_code.id；同一访问码据此复用作业，不同访问码据此互斥';
+COMMENT ON COLUMN public.dc_tag_task.task_status       IS '作业状态：1进行中，2 已提交，3已作废';
+COMMENT ON COLUMN public.dc_tag_task.record_count      IS '未作废打标记录数冗余 计数，统计 record_status IN (1,2)';
+COMMENT ON COLUMN public.dc_tag_task.first_record_time IS '首条记录开始时间，毫 秒时间戳，无记录时为空';
+COMMENT ON COLUMN public.dc_tag_task.last_record_time  IS '末条记录结束时间，毫 秒时间戳，无记录时为空';
+COMMENT ON COLUMN public.dc_tag_task.submit_time       IS '提交时间，未提交时为 空';
+CREATE INDEX IF NOT EXISTS idx_dc_tag_task_vehicle_date
+ON public.dc_tag_task (vehicle_no, biz_date, id DESC) WHERE deleted = 0;
+CREATE INDEX IF NOT EXISTS idx_dc_tag_task_plan_vehicle_date
+ON public.dc_tag_task (plan_id, vehicle_no, biz_date, id DESC) WHERE deleted = 0;
+CREATE INDEX IF NOT EXISTS idx_dc_tag_task_tagger
+ON public.dc_tag_task (tagger, task_status, id DESC) WHERE deleted = 0;
+</code></pre>
+<p>vehicle_no 不做权威主数据校验：车辆候选由 dc_tag_vehicle 管理，创建计划时选入 vehicle_scope；建作业时只能从该计划白名单选车，首次进入某车需重新输入车编号二次确认（复用同一作业时无需再次确认），不再从作业或 CLIP 历史记录聚合候选。格式校验为 <code>^[A-Za-z0-9][A-Za-z0-9_\-]{0,63}$</code>；建立权威车辆主数据属于独立需求。</p>
+<p>作业获取或创建在应用层按计划 + 车辆 + 日期串行化：同一车同日只保留一个进行中作业。命中已有进行中作业时，比对 access_code_id——同一访问码直接复用该作业（第二次进入无需再次确认车编号），不同访问码拒绝进入，返回占用者信息。此处普通索引不承担互斥保证。</p>
+<h3 id="s5-5-7">5.7 dc_tag_record　打标时段记录表（核心事实表）</h3>
+<p>dc_tag_record 打标时段记录表：建表 / 注释 / 索引 SQL</p>
+<pre><code class="language-sql">
+CREATE SEQUENCE IF NOT EXISTS public.dc_tag_record_seq START WITH 1 INCREMENT BY 1;
+CREATE TABLE IF NOT EXISTS public.dc_tag_record (
+    id            BIGINT        NOT NULL,
+    task_id       BIGINT        NOT NULL,
+    plan_id       BIGINT        NOT NULL,
+    tag_code      VARCHAR(64)   NOT NULL,
+    tag_name      VARCHAR(128)  NOT NULL,
+    tag_value     VARCHAR(256)  NOT NULL,
+    value_type    VARCHAR(32)   NOT NULL,
+    vehicle_no    VARCHAR(64)   NOT NULL,
+    biz_date      DATE          NOT NULL,
+    end_biz_date  DATE          NOT NULL,
+    start_time    BIGINT        NOT NULL,
+    end_time      BIGINT        NOT NULL,
+    duration_ms   BIGINT        NOT NULL,
+    record_status INTEGER       NOT NULL DEFAULT 1,
+    input_mode    INTEGER       NOT NULL DEFAULT 1,
+    tagger        VARCHAR(64)   NOT NULL DEFAULT '',
+    client_ext    TEXT          NOT NULL DEFAULT '',
+    creator       VARCHAR(64)   NOT NULL DEFAULT '',
+    create_time   TIMESTAMP(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updater       VARCHAR(64)   NOT NULL DEFAULT '',
+    update_time   TIMESTAMP(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted       INTEGER       NOT NULL DEFAULT 0,
+    CONSTRAINT pk_dc_tag_record             PRIMARY KEY (id),
+    CONSTRAINT ck_dc_tag_record_time_range  CHECK (end_time &gt; start_time),
+    CONSTRAINT ck_dc_tag_record_duration    CHECK (duration_ms = end_time - start_time AND duration_ms BETWEEN 1 AND 86400000),
+    CONSTRAINT ck_dc_tag_record_status      CHECK (record_status IN (1, 2, 3)),
+    CONSTRAINT ck_dc_tag_record_input_mode  CHECK (input_mode IN (1, 2)),
+    CONSTRAINT ck_dc_tag_record_deleted     CHECK (deleted IN (0, 1))
+);
+ALTER SEQUENCE public.dc_tag_record_seq OWNED BY public.dc_tag_record.id;
+COMMENT ON TABLE  public.dc_tag_record              IS '打标时段记录表，人工在线打标的核心事实表';
+COMMENT ON COLUMN public.dc_tag_record.id           IS '记录ID，由 dc_tag_record_seq 生成';
+COMMENT ON COLUMN public.dc_tag_record.task_id      IS '所属打标作业ID，关联 dc_tag_task.id';
+COMMENT ON COLUMN public.dc_tag_record.plan_id      IS '所属打标计划ID冗余，便于按计划筛选';
+COMMENT ON COLUMN public.dc_tag_record.tag_code     IS '标签定义编码，关联 infra_tag_definition.tag_code';
+COMMENT ON COLUMN public.dc_tag_record.tag_name     IS '标签定义名称快照';
+COMMENT ON COLUMN public.dc_tag_record.tag_value    IS '标签值，ENUM 为枚举名称 ，BOOL 为 true 或 false';
+COMMENT ON COLUMN public.dc_tag_record.value_type   IS '标签值类型快照：ENUM 或 BOOL';
+COMMENT ON COLUMN public.dc_tag_record.vehicle_no   IS '采集车编号冗余，来自作业，比对查询的等值条件';
+COMMENT ON COLUMN public.dc_tag_record.biz_date     IS '开始业务日期，取 start_time 在 Asia/Shanghai 的自然日，仅供管理筛选，不参与匹配';
+COMMENT ON COLUMN public.dc_tag_record.end_biz_date IS '结束业务日期，取 end_time-1 在 Asia/Shanghai 的自然日，跨天时与 biz_date 不同，仅供管理筛选';
+COMMENT ON COLUMN public.dc_tag_record.start_time   IS '标签生效开始时间，绝对毫秒时间戳；实时打点由服务端盖章，补录显式填写';
+COMMENT ON COLUMN public.dc_tag_record.end_time     IS '标签生效结束时间，绝对毫秒时间戳，左闭右开；实时打点由服务端盖章，补录显式填写';
+COMMENT ON COLUMN public.dc_tag_record.duration_ms  IS '时长毫秒数冗余，等于 end_time - start_time，上限 86400000 即 24 小时';
+COMMENT ON COLUMN public.dc_tag_record.record_status IS '记录状态：1待筛选（不参与匹配），2已筛选（参与匹配），3已作废；状态变更不触发CLIP匹配';
+COMMENT ON COLUMN public.dc_tag_record.input_mode   IS '录入方式：1实时打点，2手工补录';
+COMMENT ON COLUMN public.dc_tag_record.tagger       IS '打标人员用户名冗余，来自作业';
+COMMENT ON COLUMN public.dc_tag_record.client_ext   IS '客户端上报扩展信息JSON，含 clientRequestId、客户端时刻、时钟偏移毫秒数，用于幂等与偏差监控，不参与比对';
+-- CLIP 查询已筛选记录：等值车编号 + 起点范围，结束时间继续过滤；不使用业务日期。
+CREATE INDEX IF NOT EXISTS idx_dc_tag_record_match
+ON public.dc_tag_record (vehicle_no, start_time, end_time)
+WHERE record_status = 2 AND deleted = 0;
+CREATE INDEX IF NOT EXISTS idx_dc_tag_record_task
+ON public.dc_tag_record (task_id, id DESC) WHERE deleted = 0;
+CREATE INDEX IF NOT EXISTS idx_dc_tag_record_tag_time
+ON public.dc_tag_record (tag_code, tag_value, create_time DESC, id DESC) WHERE deleted = 0;
+CREATE INDEX IF NOT EXISTS idx_dc_tag_record_create_time
+ON public.dc_tag_record (create_time DESC, id DESC) WHERE deleted = 0;
+</code></pre>
+<table>
+<tr><th>字段 / 约束</th><th>设计说明</th></tr>
+<tr><td>vehicle_no / biz_date / end_biz_date</td><td>每条打标数据自带车编号与日期。vehicle_no 继承不可变的作业车辆，匹配不 JOIN 作业表；日期从记录起止按 Asia/Shanghai 生成，仅供管理筛选，不与 CLIP 日期比较，也不要求与作业日期相等。车编号冗余不一致会误匹配，应通过对账发现。</td></tr>
+<tr><td>input_mode</td><td>1 实时打点（时间由服务端盖章）/ 2 手工补录（显式指定起止）。两者可信度不同，分列便于排查；批量补录同记 2，CHECK 只有两个取值。</td></tr>
+<tr><td>client_ext</td><td>JSON 文本，存两次请求上报的客户端时刻（startClientTime / stopClientTime）与 clockSkewMs；断网离线重放的记录追加 offlineReplay 标记，供审计区分在线盖章与离线换算；补录存 reason 与 serverTimeAtSubmit，作废追加原因。不参与匹配条件判定。</td></tr>
+<tr><td>无业务唯一键</td><td>并发正确性由 Redis HSETNX + Lua 承担。批量补录在相同作业的串行化保护内查完全相同的有效记录（task_id + tag_code + tag_value + start_time + end_time），已存在则跳过并计入 successCount，不能仅靠无锁的先查后写。</td></tr>
+<tr><td>管理筛选与匹配分离</td><td>P4 首屏显示人员模糊筛选，并保留业务日期等管理条件。匹配服务只按 CLIP 车编号和起止查询已筛选记录；匹配索引不包含业务日期。</td></tr>
+</table>
+<h3 id="s5-5-8">5.8 dc_tag_clip　CLIP 台账表</h3>
+<p>dc_tag_clip CLIP 台账表：建表 / 注释 / 索引 SQL</p>
+<pre><code class="language-sql">
+CREATE SEQUENCE IF NOT EXISTS public.dc_tag_clip_seq START WITH 1 INCREMENT BY 1;
+CREATE TABLE IF NOT EXISTS public.dc_tag_clip (
+    id              BIGINT        NOT NULL,
+    clip_id         VARCHAR(128)  NOT NULL,
+    vehicle_no      VARCHAR(64)   NOT NULL,
+    biz_date        DATE          NOT NULL,
+    start_time      BIGINT        NOT NULL,
+    end_time        BIGINT        NOT NULL,
+    duration_ms     BIGINT        NOT NULL,
+    clip_source     VARCHAR(64)   NOT NULL DEFAULT '',
+    msg_id          VARCHAR(128)  NOT NULL DEFAULT '',
+    msg_body        TEXT          NOT NULL DEFAULT '',
+    receive_time    BIGINT        NOT NULL,
+    match_status    INTEGER       NOT NULL DEFAULT 1,
+    match_time      BIGINT,
+    match_tag_count INTEGER       NOT NULL DEFAULT 0,
+    match_error     VARCHAR(512)  NOT NULL DEFAULT '',
+    creator         VARCHAR(64)   NOT NULL DEFAULT '',
+    create_time     TIMESTAMP(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updater         VARCHAR(64)   NOT NULL DEFAULT '',
+    update_time     TIMESTAMP(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted         INTEGER       NOT NULL DEFAULT 0,
+    CONSTRAINT pk_dc_tag_clip             PRIMARY KEY (id),
+    CONSTRAINT uk_dc_tag_clip_id          UNIQUE (clip_id),
+    CONSTRAINT ck_dc_tag_clip_time_range  CHECK (end_time &gt; start_time),
+    CONSTRAINT ck_dc_tag_clip_duration    CHECK (duration_ms = end_time - start_time),
+    CONSTRAINT ck_dc_tag_clip_match       CHECK (match_status IN (1, 2, 3, 4)),
+    CONSTRAINT ck_dc_tag_clip_deleted     CHECK (deleted IN (0, 1))
+);
+ALTER SEQUENCE public.dc_tag_clip_seq OWNED BY public.dc_tag_clip.id;
+COMMENT ON TABLE  public.dc_tag_clip                 IS 'CLIP 元数据台账表，消息订阅落库，不存数据本体';
+COMMENT ON COLUMN public.dc_tag_clip.id              IS '台账ID，由 dc_tag_clip_seq 生成';
+COMMENT ON COLUMN public.dc_tag_clip.clip_id         IS 'CLIP 唯一标识，即消息中的 clipName 全文，同时作为消费幂等键与 infra_tag_result.entity_id';
+COMMENT ON COLUMN public.dc_tag_clip.vehicle_no      IS '车编号，如 E2521_2286，比对查询的等值条件';
+COMMENT ON COLUMN public.dc_tag_clip.biz_date        IS '业务日期，等于 start_time 在 Asia/Shanghai 的自然日';
+COMMENT ON COLUMN public.dc_tag_clip.start_time      IS 'CLIP 开始时间，毫秒时间戳';
+COMMENT ON COLUMN public.dc_tag_clip.end_time        IS 'CLIP 结束时间，毫秒时间戳，左闭右开';
+COMMENT ON COLUMN public.dc_tag_clip.duration_ms     IS 'CLIP 时长毫秒数，实测通常为 30000';
+COMMENT ON COLUMN public.dc_tag_clip.clip_source     IS 'CLIP 来源标识，取自消息 sourceSystem 字段';
+COMMENT ON COLUMN public.dc_tag_clip.msg_id          IS '消息业务ID，取自消息 msgId 字段，用于链路追踪';
+COMMENT ON COLUMN public.dc_tag_clip.msg_body        IS '原始消息体JSON全文，用 于对账与问题回溯，不参与业务逻辑';
+COMMENT ON COLUMN public.dc_tag_clip.receive_time    IS '平台接收时刻，毫秒时间 戳，用于计算接入延迟';
+COMMENT ON COLUMN public.dc_tag_clip.match_status    IS '匹配状态：1待匹配，2已 匹配有结果，3已匹配无命中，4匹配失败';
+COMMENT ON COLUMN public.dc_tag_clip.match_time      IS '最近一次匹配完成时刻， 毫秒时间戳';
+COMMENT ON COLUMN public.dc_tag_clip.match_tag_count IS '最近一次匹配命中的标签 结果行数';
+COMMENT ON COLUMN public.dc_tag_clip.match_error     IS '最近一次匹配失败原因， 成功时为空字符串';
+CREATE INDEX IF NOT EXISTS idx_dc_tag_clip_vehicle_date
+ON public.dc_tag_clip (vehicle_no, biz_date, start_time) WHERE deleted = 0;
+CREATE INDEX IF NOT EXISTS idx_dc_tag_clip_match_status
+ON public.dc_tag_clip (match_status, id DESC) WHERE deleted = 0;
+</code></pre>
+<table>
+<tr><th>设计点</th><th>说明</th></tr>
+<tr><td>clip_id VARCHAR(128)</td><td>原需求样例长 60 字符。必须与 infra_tag_result.entity_id VARCHAR(128) 对齐：台账的 clip_id 原样写入 entity_id，不是数字主键 id；若台账允许 256 而结果表只允许 128，超长 CLIP 名会在链路末端被拒或截断，应在消费入口校验。</td></tr>
+<tr><td>不做分区</td><td>结果表按时间分区；台账一期保持单表以保障 clip_id 全局唯一。PostgreSQL 分区表的唯一约束需包含分区键，按 biz_date 分区后若改为 (biz_date, clip_id)，就失去 clip_id 全局唯一保证。单表配 B-tree、归档与压测控制规模，超过 5000 万行再评估分区及独立幂等方案，不预先承诺性能。</td></tr>
+<tr><td>msg_body 存原文</td><td>代价是每行数百字节，收益是上游字段或解析争议可按原文对账，不依赖 MQ 历史保留期（原方案按 3 天估计，实际以部署配置为准）。匹配只读规范化列，不从 msg_body 再解析出另一套业务事实。</td></tr>
+<tr><td>match_tag_count</td><td>最近一次匹配产出的连续覆盖段结果行数，不是不同标签值数。同标签同值有间隔时可能有多行。状态 2 必须大于 0，状态 3 必须为 0；计数不一致可作巡检告警。</td></tr>
+<tr><td>索引用途</td><td>vehicle_no / biz_date 索引仅供台账管理筛选，不用于从记录查 CLIP。重新匹配按 clip_id 唯一索引定位；match_status 索引仅供台账按状态筛选与统计，不再有补偿任务按状态和接收时间扫描 CLIP。</td></tr>
+</table>
+<h3 id="s5-5-9">5.9 复用 infra_tag_result：逐列填写口径</h3>
+<table>
+<tr><th>列</th><th>本链路填什么</th><th>说明</th></tr>
+<tr><td>entity_type</td><td>'CLIP'</td><td>沿用现有列注释；实现时补 TagEntityTypeEnum，保留七个取值 TRIP、CLIP、FRAME、TRACK、OBJECT、SCENE、TEST_CASE。</td></tr>
+<tr><td>entity_id</td><td>CLIP 全名</td><td>取自 dc_tag_clip.clip_id，原样写入不改写。</td></tr>
+<tr><td>entity_vin</td><td>采集车编号 vehicle_no</td><td>列名为 VIN，本链路无 VIN 数据源，填采集车编号；实现时确认兼容性并补列注释说明两种口径。</td></tr>
+<tr><td>tag_code / tag_value</td><td>来自命中的打标记录</td><td>与 CLIP ID 一起分组，每个连续覆盖段单独落行，不能只按标签值去重。</td></tr>
+<tr><td>tag_name / value_type / tag_tree_version</td><td>由 Service 回填</td><td>tag_name 与 value_type 取本行主贡献记录快照；tag_tree_version 取自主贡献记录所属计划的 dc_tag_plan.tag_tree_version，即打标时依据的标签树版本，不是匹配时的当前上线版本。记录来源可在 source_ext 追溯。</td></tr>
+<tr><td>confidence</td><td>不传，取默认 1</td><td>人工打标不存在模型置信度。</td></tr>
+<tr><td>start_time / end_time</td><td>实际重叠覆盖段的起止</td><td>单记录命中：start_time = max(clip.start_time, record.start_time)，end_time = min(clip.end_time, record.end_time)。多记录同标签同值按 3.3 合并连续交集，有空白就分行；下游必须保留这些实际时间窗，不能扩成整段 CLIP。</td></tr>
+<tr><td>source</td><td>'DC_MANUAL'</td><td>本链路新增的来源枚举，表示数据侧人工打标，区别于既有 MANUAL 等来源、不复用；实现时同步 infra_tag_result.source 列注释并确认兼容性。CLIP 侧替换结果时用 entity_type + entity_id + source 限定责任边界，其他来源结果不动。</td></tr>
+<tr><td>source_id</td><td>主贡献打标记录 id（dc_tag_record.id 字符串化）</td><td>entity_id 定位这条结果属于哪个 CLIP，source_id 定位这个标签值来自哪条人工打标记录，一个指对象、一个指来源。同一覆盖段由多条记录合并时取重叠最长者，相同时取 id 最小者保证稳定；全部贡献记录都在 source_ext.records[]，不丢失。</td></tr>
+<tr><td>source_ext</td><td>JSON，见下</td><td>保存本覆盖段的全部贡献者与实际交集，解释标签来源；不作为从记录定位 CLIP 的任务入口。</td></tr>
+<tr><td>status</td><td>1</td><td>沿用现有 CHECK。</td></tr>
+<tr><td>creator / updater</td><td>显式传主贡献记录的打标人员</td><td>消费者线程没有登录上下文，显式传入避免空串；其余贡献者通过 records[].recordId 追溯。</td></tr>
+<tr><td>create_time</td><td>本次写入时刻</td><td>结果表分区键。按 CLIP ID 替换结果的 SQL 可用该 CLIP 台账 create_time 作为安全下界，不能用 CLIP 业务日期或任意近期时间截断旧结果。分区裁剪边界必须覆盖该 CLIP 的全部历史写入；无法保证时优先正确删除而非漏删。原方案记有 21 个分区，实际数量与执行计划待工程验证。</td></tr>
+</table>
+<p>写入仍复用 TagResultService.createResults()，按 CLIP ID 替换时由 TagResultMapper 限定该 CLIP 与 DC_MANUAL 来源；实现时需验证服务不会把同标签同值的多覆盖段压成一行。此处为文档契约，尚未验证现有服务实现。</p>
+<p>source_ext 来源扩展字段：JSON 结构示例。对应 3.3 中确认记录 88231 后按 CLIP ID 重新匹配，结果为 [1787112246058, 1787112260000)，即 [12:04:06.058, 12:04:20.000)，不是整段 CLIP。</p>
+<pre><code class="language-json">{
+  "primaryRecordId": 88231,
+  "resultStartTime": 1787112246058,
+  "resultEndTime": 1787112260000,
+  "totalOverlapMs": 13942,
+  "coverageRatio": 0.4647,
+  "matchTrigger": "MANUAL_REMATCH",
+  "records": [
+    {
+      "recordId": 88231,
+      "overlapMs": 13942,
+      "startTime": 1787112230000,
+      "endTime": 1787112260000,
+      "overlapStartTime": 1787112246058,
+      "overlapEndTime": 1787112260000
+    }
+  ]
+}</code></pre>
+<table>
+<tr><th>字段</th><th>含义</th></tr>
+<tr><td>primaryRecordId</td><td>主贡献记录 id，与 source_id 一致，冗余存放便于直接排查。</td></tr>
+<tr><td>resultStartTime / resultEndTime</td><td>本结果行的连续覆盖段起止，与结果表 start_time / end_time 一致。</td></tr>
+<tr><td>totalOverlapMs</td><td>本行贡献交集的并集长度，等于 resultEndTime - resultStartTime；不把多记录重叠部分重复相加，也不包含不同覆盖段之间的空白。</td></tr>
+<tr><td>coverageRatio</td><td>本行 totalOverlapMs / CLIP 时长，保留 4 位小数；精确值在 (0, 1]，极短交集舍入后可能显示 0.0000，是否命中以正毫秒交集为准。例：13942 / 30000 = 0.4647。不同标签行的比例不能直接相加。</td></tr>
+<tr><td>records[]</td><td>仅本行覆盖段的全部贡献记录；startTime / endTime 为原始记录起止，overlapStartTime / overlapEndTime 为实际交集，overlapMs 为交集时长。</td></tr>
+<tr><td>matchTrigger</td><td>仅两个取值：CLIP_ARRIVED（CLIP 新消息）、MANUAL_REMATCH（按 CLIP ID 重新匹配）。无记录变更触发类型，也无补偿触发类型。</td></tr>
+</table>
+<p class="subtitle">简版 · 2026-09-16 更新 · 承载链路、比对口径、实体状态与表设计；车编号二次确认见 <a href="#s2-2-2">2.2</a>。</p>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true, theme:'neutral', flowchart:{useMaxWidth:true, htmlLabels:true, curve:'basis'}, sequence:{useMaxWidth:true}});
+</script>
+</body>
+</html>
