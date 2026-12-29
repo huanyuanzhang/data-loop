@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>简历知识点学习文档 · 深向科技 & 大众汽车</title>
+<style>
+:root{
+  --bg:#f7f8fa; --bg2:#fff; --ink:#1a2332; --muted:#5b6b7f; --rule:#dde4ec;
+  --accent:#0f6ab4; --accent2:#0e8a7d; --code-bg:#101826; --code-ink:#dce6f5;
+  --font:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:"SF Mono","JetBrains Mono","Consolas","PingFang SC",monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+html{font-size:16px;scroll-behavior:smooth;}
+body{font-family:var(--font);color:var(--ink);background:var(--bg);line-height:1.75;font-size:15px;}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:2.5rem;max-width:1280px;margin:0 auto;padding:2rem 1.5rem;}
+nav.toc{position:sticky;top:1.5rem;align-self:start;max-height:calc(100vh - 3rem);overflow-y:auto;background:var(--bg2);border:1px solid var(--rule);border-radius:10px;padding:1.2rem 1rem;font-size:.85rem;}
+nav.toc .toc-title{font-weight:700;font-size:.8rem;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:.6rem;}
+nav.toc ol{list-style:none;}
+nav.toc>ol>li{margin-bottom:.35rem;}
+nav.toc a{color:var(--ink);text-decoration:none;display:block;padding:.2rem .4rem;border-radius:5px;}
+nav.toc a:hover{background:var(--bg);color:var(--accent);}
+nav.toc ol ol{padding-left:.9rem;font-size:.8rem;}
+nav.toc ol ol a{color:var(--muted);}
+article.page{max-width:940px;min-width:0;}
+header.hero{background:var(--bg2);border:1px solid var(--rule);border-radius:12px;padding:2.2rem 2rem;margin-bottom:2.5rem;}
+header.hero h1{font-size:1.9rem;line-height:1.3;font-weight:700;}
+header.hero .subtitle{color:var(--muted);margin-top:.5rem;font-size:1rem;}
+.badges{margin-top:1rem;display:flex;flex-wrap:wrap;gap:.5rem;}
+.badge{font-family:var(--mono);font-size:.72rem;padding:.2rem .6rem;border-radius:999px;border:1px solid var(--rule);background:var(--bg);color:var(--muted);}
+.badge.hl{border-color:var(--accent);color:var(--accent);}
+section.chapter{margin-bottom:3.2rem;}
+h2{font-size:1.4rem;font-weight:700;padding-bottom:.5rem;border-bottom:2px solid var(--accent);margin-bottom:1.1rem;scroll-margin-top:1rem;}
+h2 .no{color:var(--accent);font-family:var(--mono);margin-right:.5rem;}
+h3{font-size:1.08rem;font-weight:700;color:var(--accent);margin:1.8rem 0 .6rem;scroll-margin-top:1rem;}
+h4{font-size:.96rem;font-weight:700;margin:1.2rem 0 .4rem;}
+p{margin:.55rem 0;overflow-wrap:anywhere;}
+ul,ol{margin:.55rem 0 .55rem 1.4rem;}
+li{margin:.3rem 0;overflow-wrap:anywhere;}
+a{color:var(--accent);}
+code{font-family:var(--mono);font-size:.8em;background:var(--bg2);border:1px solid var(--rule);border-radius:4px;padding:.08em .35em;word-break:break-all;}
+pre.code{background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:1rem 1.2rem;overflow-x:auto;font-family:var(--mono);font-size:.78rem;line-height:1.6;margin:.9rem 0;}
+pre.code code{background:none;border:none;padding:0;color:inherit;font-size:inherit;}
+.table-wrap{overflow-x:auto;margin:.9rem 0;border:1px solid var(--rule);border-radius:8px;background:var(--bg2);}
+table{width:100%;border-collapse:collapse;font-size:.84rem;}
+th{background:var(--accent);color:#fff;text-align:left;padding:.55rem .8rem;font-weight:700;}
+td{padding:.5rem .8rem;border-bottom:1px solid var(--rule);vertical-align:top;}
+tbody tr:nth-child(even){background:var(--bg);}
+tbody tr:last-child td{border-bottom:none;}
+.callout{border-left:4px solid var(--accent2);background:var(--bg2);border-radius:0 8px 8px 0;padding:.8rem 1.1rem;margin:1rem 0;font-size:.9rem;}
+.callout.warn{border-left-color:var(--accent);}
+.callout .ct{font-weight:700;color:var(--accent2);display:block;margin-bottom:.2rem;}
+.callout.warn .ct{color:var(--accent);}
+.kp{background:var(--bg2);border:1px solid var(--rule);border-radius:8px;padding:.9rem 1.1rem;margin:.8rem 0;}
+.kp .kt{font-weight:700;color:var(--ink);}
+.kp .kt .tag{font-family:var(--mono);font-size:.68rem;color:var(--accent2);border:1px solid var(--accent2);border-radius:999px;padding:.05rem .5rem;margin-left:.5rem;vertical-align:middle;}
+.kp .src{display:block;font-family:var(--mono);font-size:.74rem;color:var(--muted);margin-top:.4rem;word-break:break-all;}
+.kp .learn{display:block;font-size:.8rem;margin-top:.3rem;}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;background:var(--bg2);border:1px solid var(--rule);border-radius:8px;padding:.9rem 1rem;margin:.9rem 0;font-size:.82rem;}
+.flow .step{background:var(--bg);border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:.25rem .6rem;font-weight:600;}
+.flow .arr{color:var(--muted);}
+ol.steps{counter-reset:step;list-style:none;margin:.8rem 0;}
+ol.steps>li{position:relative;padding:.55rem .9rem .55rem 2.7rem;margin:.45rem 0;background:var(--bg2);border:1px solid var(--rule);border-radius:8px;}
+ol.steps>li::before{counter-increment:step;content:counter(step);position:absolute;left:.75rem;top:.6rem;width:1.45rem;height:1.45rem;border-radius:50%;background:var(--accent);color:#fff;font-size:.72rem;font-weight:700;display:flex;align-items:center;justify-content:center;font-family:var(--mono);}
+ol.steps li strong{color:var(--accent);}
+ol.steps li .why{color:var(--muted);}
+h3.sub-h{font-size:1.02rem;font-weight:700;color:var(--ink);margin:1.6rem 0 .5rem;padding-left:.6rem;border-left:3px solid var(--accent2);}
+footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1.5rem;font-size:.85rem;color:var(--muted);}
+footer .sources ol{padding-left:1.2rem;}
+footer .sources li{margin-bottom:.5rem;word-break:break-all;}
+@media (max-width:960px){.layout{grid-template-columns:1fr;padding:1rem;}nav.toc{position:static;max-height:none;}.table-wrap table{min-width:560px;}}
+@media print{nav.toc{display:none;}.layout{grid-template-columns:1fr;}section.chapter{page-break-inside:avoid;}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc">
+  <div class="toc-title">目录</div>
+  <ol>
+    <li><a href="#ch0">0 · 导读与知识地图</a></li>
+    <li><a href="#ch1">1 · 深向 · 数据闭环总览</a></li>
+    <li><a href="#ch2">2 · 深向 · 入库与向量化</a></li>
+    <li><a href="#ch3">3 · 深向 · 多模态检索</a></li>
+    <li><a href="#ch4">4 · 深向 · 检索前端</a></li>
+    <li><a href="#ch5">5 · 深向 · 标签挖掘与自动打标</a></li>
+    <li><a href="#ch6">6 · 深向 · 回放审查 Dviz</a></li>
+    <li><a href="#ch7">7 · 大众 · 标注平台总览</a></li>
+    <li><a href="#ch8">8 · 大众 · 点云与 GLSL</a></li>
+    <li><a href="#ch9">9 · 大众 · 融合投影与多视口</a></li>
+    <li><a href="#ch10">10 · 大众 · 2D 标注与撤销重做</a></li>
+    <li><a href="#ch11">11 · 大众 · 后端与异步任务</a></li>
+    <li><a href="#ch12">12 · 学习路径与资源</a></li>
+    <li><a href="#ch13">13 · 附录 · 对照与核实偏差</a></li>
+  </ol>
+</nav>
+
+<article class="page">
+<header class="hero">
+  <h1>简历知识点学习文档</h1>
+  <div class="subtitle">以简历条目为纲，把「深向科技 · 数据闭环」与「大众 · 标注平台」两段经历的业务流程、开发流程与技术栈讲透，并定位到当前目录的真实代码。</div>
+  <div class="badges">
+    <span class="badge hl">深向科技</span><span class="badge hl">大众汽车</span>
+    <span class="badge">knn-search / knn-search-fe</span><span class="badge">adc-data-mining</span><span class="badge">lichtblick</span>
+    <span class="badge">clip-viewer / lane-tag-2d</span><span class="badge">xtreme1 / pipeline-platform</span>
+  </div>
+</header>
+
+<section class="chapter" id="ch0">
+  <h2><span class="no">0</span>导读与知识地图</h2>
+  <p>本文档按「简历条目 → 业务流 → 知识点 → 代码定位 → 延伸学习」组织。每个知识点给出<strong>它是什么、为什么需要、在本项目哪里用</strong>，便于面试时把「做过」讲成「懂原理」。代码路径相对工作区根目录 <code>/Users/deepway/self-test/data-loop</code>。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>简历条目</th><th>对应仓库</th><th>核心知识点</th></tr></thead>
+    <tbody>
+      <tr><td>深向 · 数据入库</td><td>knn-search（scripts）</td><td>抽帧、Embedding 对称性、VLM 结构化输出、宽表/ANN 索引、并发与幂等</td></tr>
+      <tr><td>深向 · 多模态检索</td><td>knn-search（backend）</td><td>BM25、向量召回、RRF 融合、Reranker、双引擎适配、fail-open</td></tr>
+      <tr><td>深向 · 检索前端</td><td>knn-search-fe</td><td>LRU、并发限流、objectURL 内存管理、A/B 评估、微前端</td></tr>
+      <tr><td>深向 · 标签挖掘</td><td>adc-data-mining</td><td>快照隔离、MQ 可靠消费、幂等/CAS、咨询锁、攒批、对账、熔断、双源</td></tr>
+      <tr><td>深向 · 回放审查</td><td>lichtblick（Dviz）</td><td>MCAP/EBAG、Range 按需加载、H.265/WebCodecs、多面板同步、布局云存储</td></tr>
+      <tr><td>大众 · 点云标注</td><td>clip-viewer</td><td>GLSL 着色、LUT、条件编译、框内染色、Range 分片</td></tr>
+      <tr><td>大众 · 融合标注</td><td>clip-viewer / xtreme1</td><td>相机标定、畸变模型、3D→2D 投影、WebGL scissor</td></tr>
+      <tr><td>大众 · 2D 标注</td><td>xtreme1 / lane-tag-2d</td><td>命令模式 vs 快照式撤销、乐观锁协同</td></tr>
+      <tr><td>大众 · 后端</td><td>pipeline-platform / clip-viewer</td><td>FastAPI 异步背压、信号量限流、对象存储、异步任务调度</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout"><span class="ct">如何使用</span>每章按「业务流概览 → 业务流程详解 → 技术栈速览 → 知识点深挖」四层递进：先看流程图建立全局，再读编号步骤理解每步「做什么/为什么/怎么做」，再用技术栈表认识每个技术的角色，最后逐个知识点对照代码精读。第 12 章给出学习顺序与官方资料；第 13 章汇总简历与代码的核实偏差，面试前务必过一遍。</div>
+</section>
+
+<section class="chapter" id="ch1">
+  <h2><span class="no">1</span>深向 · 数据闭环总览</h2>
+  <div class="flow"><span class="step">数据入库</span><span class="arr">→</span><span class="step">多模态检索</span><span class="arr">→</span><span class="step">标签挖掘</span><span class="arr">→</span><span class="step">回放审查</span><span class="arr">→</span><span class="step">回流训练</span></div>
+  <p>闭环的价值在于：车采原始数据经<strong>入库资产化</strong>变成可检索向量+描述；<strong>检索/挖掘</strong>从海量数据中定位长尾 Corner Case；<strong>回放审查</strong>人工确认问题；确认后数据<strong>回流训练</strong>，模型迭代后再产生新数据，形成飞轮。标签挖掘的打标结果又作为检索的标量过滤条件，反哺召回精度——这是闭环内部的第二条反馈边。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>环节</th><th>仓库</th><th>形态</th></tr></thead>
+    <tbody>
+      <tr><td>入库/检索后端</td><td>knn-search</td><td>Java DDD 分层 + Python 入库脚本</td></tr>
+      <tr><td>检索前端</td><td>knn-search-fe</td><td>React19 + TS + AntD6 + Vite</td></tr>
+      <tr><td>标签挖掘</td><td>adc-data-mining</td><td>Java Spring + PG/SelectDB 双源</td></tr>
+      <tr><td>回放审查</td><td>lichtblick（Dviz）</td><td>React + Three.js 多端可视化</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="sub-h">闭环全流程详解</h3>
+  <ol class="steps">
+    <li><strong>数据入库 · 资产化</strong>：车采 Clip 经离线流水线抽帧，生成图像向量与中文场景描述，写入 SelectDB 宽表。<span class="why">原始数据不可检索，必须先变成「图像 + 向量 + 描述」的结构化资产，后续一切环节都以此为底座。</span></li>
+    <li><strong>多模态检索 · 定位</strong>：工程师输入中文/图片 Query，经向量化、三路召回、RRF 融合、精排，从海量帧中找出候选 Corner Case。<span class="why">长尾场景稀疏，人工翻找不现实；检索把「找数据」从小时级降到秒级。</span></li>
+    <li><strong>标签挖掘 · 精化</strong>：按标签树条件批量挖掘 Clip 并自动打标，打标结果回写为检索的标量过滤条件。<span class="why">检索召回偏粗，标签把场景结构化，既支撑精细筛选又反哺召回精度——这是闭环内部的第二条反馈边。</span></li>
+    <li><strong>回放审查 · 确认</strong>：检索命中后 URL 直达 Dviz 回放，工程师多面板同步审查，确认是否真为问题场景。<span class="why">向量/标签只是「疑似」，必须人工回放确认，避免脏数据流入训练。</span></li>
+    <li><strong>回流训练 · 迭代</strong>：确认后的数据导出回训练侧，模型迭代后上车采集产生新数据，再次入库。<span class="why">数据驱动模型迭代、模型迭代暴露新长尾，形成「数据 → 模型 → 新数据」飞轮。</span></li>
+  </ol>
+  <h3 class="sub-h">技术栈全景（按层）</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>层</th><th>技术</th><th>在闭环中的角色</th></tr></thead>
+    <tbody>
+      <tr><td>入库流水线</td><td>Python + vLLM + Qwen3-VL Embedding</td><td>抽帧、生成图像向量与中文描述</td></tr>
+      <tr><td>业务后端</td><td>Java Spring Boot（DDD 分层）</td><td>检索/挖掘业务编排、事务一致性</td></tr>
+      <tr><td>检索前端</td><td>React19 + TS + AntD6 + Vite</td><td>结果画廊、帧堆叠、A/B 对比</td></tr>
+      <tr><td>回放审查</td><td>React + Three.js（lichtblick）</td><td>多面板 3D 可视化、时间轴同步</td></tr>
+      <tr><td>分析存储</td><td>SelectDB（Doris）</td><td>宽表 + 向量召回 + BM25 倒排，一份存储三用</td></tr>
+      <tr><td>向量引擎</td><td>Milvus</td><td>专业向量检索（对比基线）</td></tr>
+      <tr><td>事务存储</td><td>PostgreSQL</td><td>标签/任务/结果 OLTP + 咨询锁</td></tr>
+      <tr><td>缓存</td><td>Redis</td><td>标签树缓存、分布式协调</td></tr>
+      <tr><td>消息</td><td>RocketMQ</td><td>挖掘任务异步解耦、可靠消费</td></tr>
+      <tr><td>推理</td><td>vLLM</td><td>高吞吐 Embedding / 描述 / Reranker</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="chapter" id="ch2">
+  <h2><span class="no">2</span>深向 · 入库与向量化</h2>
+  <div class="flow"><span class="step">Clip 抽帧</span><span class="arr">→</span><span class="step">Qwen3-VL Embedding</span><span class="arr">→</span><span class="step">VLM 中文描述</span><span class="arr">→</span><span class="step">SelectDB 宽表</span></div>
+  <h3 class="sub-h">业务流程详解</h3>
+  <ol class="steps">
+    <li><strong>抽帧与预处理</strong>：从车采 Clip 按策略抽取关键帧，得到图像序列。<span class="why">Clip 是连续视频，检索以「帧」为粒度；抽帧把视频降维成可索引的图像单元。</span></li>
+    <li><strong>幂等与互斥检查</strong>：<code>existing_clips()</code> 跳过已入库 Clip，<code>fcntl.flock</code> 进程互斥防双写。<span class="why">流水线可能重跑/多实例，必须保证「同一 Clip 不重复入库」。</span></li>
+    <li><strong>图像向量化</strong>：Qwen3-VL Embedding 把帧编码为向量，入库与查询用同一引导语。<span class="why">向量是「以图搜图/以文搜图」的基础；引导语不一致会让两侧向量不在同一语义空间。</span></li>
+    <li><strong>场景描述生成</strong>：VLM 经 vLLM <code>json_schema</code> 强约束输出中文描述，清洗门禁过滤脏数据。<span class="why">描述支撑「文搜图」与人工可读性；结构化输出 + 门禁保证宽表字段可用。</span></li>
+    <li><strong>并发限流写入</strong>：<code>BoundedSemaphore</code>（caption 8 / embed 16）+ 线程池控制并发，写入 SelectDB 宽表。<span class="why">推理是瓶颈资源，限流防打爆 GPU/服务；宽表一份存储同时支撑向量与 BM25。</span></li>
+    <li><strong>占位与回填</strong>：先写占位向量，后续 backfill 按前缀匹配回填文本向量。<span class="why">解耦「入库」与「向量计算」，回填天然幂等，失败可重跑。</span></li>
+  </ol>
+  <h3 class="sub-h">技术栈速览</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>技术</th><th>角色</th><th>一句话原理 / 为什么</th></tr></thead>
+    <tbody>
+      <tr><td>Python 脚本</td><td>流水线编排</td><td>串起抽帧/并发/幂等/写库，离线批处理</td></tr>
+      <tr><td>Qwen3-VL Embedding</td><td>多模态向量模型</td><td>图像/文本编码到同一语义空间，支撑跨模态检索</td></tr>
+      <tr><td>vLLM</td><td>推理服务</td><td>高吞吐 + json_schema 约束解码，输出结构化</td></tr>
+      <tr><td>VLM（Qwen4-35B-A3B）</td><td>描述生成</td><td>帧 → 中文场景描述（模型名见 13 章口径）</td></tr>
+      <tr><td>SelectDB（Doris）</td><td>分析型数据库</td><td>DUPPLICATE 宽表，一份存储支撑向量 + 全文</td></tr>
+      <tr><td>HNSW + SQ8</td><td>向量索引</td><td>分层图近似最近邻 + 标量量化省内存</td></tr>
+      <tr><td>chinese 倒排</td><td>全文索引</td><td>中文分词 + BM25 打分</td></tr>
+      <tr><td>flock / Semaphore</td><td>并发治理</td><td>进程互斥防双写 + 信号量限流防过载</td></tr>
+    </tbody>
+  </table></div>
+  <div class="kp"><span class="kt">Embedding 指令对称性<span class="tag">向量检索</span></span>
+    <p>入库与查询必须使用一致的引导语（instruction），否则两侧向量不在同一语义空间，召回率下降。这是多模态 Embedding 的常见坑。</p>
+    <span class="src">knn-search/scripts/mining_pipeline.py（L71-73 引导语）</span>
+    <span class="learn">延伸：Qwen3-VL-Embedding 模型卡、对比学习温度系数。</span></div>
+  <div class="kp"><span class="kt">VLM 结构化输出与清洗门禁<span class="tag">LLM 工程</span></span>
+    <p>描述生成用 vLLM <code>json_schema</code> 强约束输出，再经清洗门禁过滤脏数据，保证宽表描述字段可用。注意实际模型为 Qwen4-35B-A3B（见 13 章偏差）。</p>
+    <span class="src">knn-search/scripts/mining_pipeline.py</span>
+    <span class="learn">延伸：vLLM structured output、JSON Schema 约束解码。</span></div>
+  <div class="kp"><span class="kt">宽表 + ANN/倒排索引设计<span class="tag">SelectDB</span></span>
+    <p>帧/Clip 宽表用 DUPLICATE KEY 模型，向量列建 HNSW（M=16, efConstruction=128）+ SQ8 量化，文本列建 chinese 倒排，一份存储同时支撑向量召回与 BM25。</p>
+    <span class="src">knn-search/scripts/selectdb_ad_mining_frame.sql / _clip.sql</span>
+    <span class="learn">延伸：<a href="https://doris.apache.org/docs/">Doris/SelectDB 文档</a>、<a href="https://arxiv.org/abs/1603.09320">HNSW 论文</a>、标量量化 SQ8。</span></div>
+  <div class="kp"><span class="kt">并发治理与幂等入库<span class="tag">工程可靠性</span></span>
+    <p><code>BoundedSemaphore</code>（caption 8 / embed 16）+ 线程池限流；<code>fcntl.flock</code> 进程互斥防双写；<code>existing_clips()</code> 跳过已入库实现幂等；占位向量前缀匹配使回填天然幂等。</p>
+    <span class="src">knn-search/scripts/mining_pipeline.py / backfill_text_vec.py</span>
+    <span class="learn">延伸：信号量 vs 线程池、文件锁、幂等设计三件套（唯一键/跳过/占位）。</span></div>
+</section>
+
+<section class="chapter" id="ch3">
+  <h2><span class="no">3</span>深向 · 多模态检索</h2>
+  <div class="flow"><span class="step">Query 向量化</span><span class="arr">→</span><span class="step">标量预过滤</span><span class="arr">→</span><span class="step">图/文/BM25 三路召回</span><span class="arr">→</span><span class="step">加权 RRF</span><span class="arr">→</span><span class="step">Reranker 精排</span></div>
+  <h3 class="sub-h">业务流程详解</h3>
+  <ol class="steps">
+    <li><strong>Query 向量化</strong>：把用户中文/图片 Query 用与入库一致的引导语编码为向量。<span class="why">查询与入库同空间，才能正确度量相似度。</span></li>
+    <li><strong>标量预过滤</strong>：先按标签/时间等标量条件缩小候选集。<span class="why">先过滤再召回，减少向量计算量、提升精度（标签反哺检索）。</span></li>
+    <li><strong>三路并行召回</strong>：图向量、文向量、BM25 三路用 <code>CompletableFuture</code> 并行召回。<span class="why">单一通道各有盲区，多路互补；并行压低延迟。</span></li>
+    <li><strong>加权 RRF 融合</strong>：按排名融合三路结果（k=60，权重 0.5/0.3/0.2），同通道去重防刷分。<span class="why">各路分数量纲不同，用排名融合天然免疫量纲差异。</span></li>
+    <li><strong>Reranker 精排</strong>：cross-encoder 对融合候选重排，记录 rankDelta 供分析。<span class="why">召回求「全」、精排求「准」；cross-encoder 交互式打分更精确。</span></li>
+    <li><strong>fail-open 降级返回</strong>：精排失败回退融合排序，保证检索可用。<span class="why">检索是核心链路，宁可降级也不报错（fail-open）。</span></li>
+  </ol>
+  <h3 class="sub-h">技术栈速览</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>技术</th><th>角色</th><th>一句话原理 / 为什么</th></tr></thead>
+    <tbody>
+      <tr><td>Java Spring Boot（DDD）</td><td>检索服务</td><td>端口-适配器分层，应用层编排召回/融合/精排</td></tr>
+      <tr><td>SelectDB</td><td>向量 + 全文引擎</td><td>inner_product_approximate 向量召回 + 倒排 score()</td></tr>
+      <tr><td>Milvus</td><td>向量引擎（对照）</td><td>REST v2 annsField + 原生 BM25 Function</td></tr>
+      <tr><td>VectorEngineRegistry</td><td>引擎路由</td><td>按数据源路由，上层只依赖端口接口</td></tr>
+      <tr><td>CompletableFuture</td><td>并行编排</td><td>三路召回并行 + 分阶段延迟统计</td></tr>
+      <tr><td>RRF / MINMAX</td><td>融合策略</td><td>排名融合（稳）vs 分数融合（对比基线）</td></tr>
+      <tr><td>Reranker（HTTP）</td><td>精排</td><td>QWEN3_VL / COHERE_COMPAT / CUSTOM_HTTP 可插拔</td></tr>
+      <tr><td>L2 归一化</td><td>向量预处理</td><td>归一化后内积 ≡ 余弦相似度</td></tr>
+    </tbody>
+  </table></div>
+  <div class="kp"><span class="kt">BM25 与中文倒排<span class="tag">文本检索</span></span>
+    <p>BM25 是带词频饱和与文档长度归一化的概率检索模型。SelectDB 用倒排 <code>score()</code>（MATCH_ANY/ALL/PHRASE + chinese 分词），低版本无 score() 自动回退 MATCH；Milvus 侧用原生 BM25 Function + SPARSE_INVERTED_INDEX。</p>
+    <pre class="code"><code>score(D,Q) = Σ IDF(qi) · f(qi,D)·(k1+1) / ( f(qi,D) + k1·(1−b+b·|D|/avgdl) )</code></pre>
+    <span class="src">knn-search → SelectDbQueryBuilder.java#buildFulltextSearch / searchFulltext；scripts/milvus_ad_poc.py</span>
+    <span class="learn">延伸：<a href="https://en.wikipedia.org/wiki/Okapi_BM25">Okapi BM25</a>、k1/b 参数含义、倒排索引。</span></div>
+  <div class="kp"><span class="kt">加权 RRF 融合<span class="tag">多路融合</span></span>
+    <p>RRF 只用排名不用分数，天然免疫各路量纲差异。score=Σ w/(k+rankᵢ)，默认 k=60，图/文/BM25 权重 0.5/0.3/0.2（Clip 0.6/0.4），权重归一化、同通道去重防刷分；另提供 MINMAX_WEIGHTED 作对比基线。</p>
+    <pre class="code"><code>RRF(d) = Σ_i  w_i / (k + rank_i(d))      // k=60</code></pre>
+    <span class="src">knn-search → FusionEngine.java#fuse</span>
+    <span class="learn">延伸：<a href="https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf">RRF 原论文</a>、为什么排名融合比分数融合稳。</span></div>
+  <div class="kp"><span class="kt">向量引擎端口-适配器<span class="tag">架构</span></span>
+    <p>SelectDB（Doris 4.x <code>inner_product_approximate</code>）与 Milvus（REST v2 annsField）经 <code>VectorEngineRegistry</code> 按数据源路由，上层只依赖端口接口——DDD 端口-适配器隔离存储差异。L2 归一化后内积≡余弦相似度。</p>
+    <span class="src">knn-search → SelectDbVectorEngine.java / MilvusVectorEngine.java / VectorEngineRegistry.java / Ports.java</span>
+    <span class="learn">延伸：六边形架构、HNSW/IVF 索引、IP 与 COSINE 等价条件。</span></div>
+  <div class="kp"><span class="kt">Reranker 与 fail-open 降级<span class="tag">精排/可用性</span></span>
+    <p>精排支持 QWEN3_VL_RERANKER / COHERE_COMPAT / CUSTOM_HTTP，记录 rankDelta 供分析；精排失败 fail-open 回退融合排序，保证检索可用而非报错。三路召回用 CompletableFuture 并行并分阶段统计延迟。</p>
+    <span class="src">knn-search → HttpRerankerClient.java / SearchApplicationService.java（L212-231）</span>
+    <span class="learn">延伸：cross-encoder 精排、fail-open vs fail-closed、并行编排与延迟拆解。</span></div>
+</section>
+
+<section class="chapter" id="ch4">
+  <h2><span class="no">4</span>深向 · 检索前端</h2>
+  <div class="flow"><span class="step">发起检索</span><span class="arr">→</span><span class="step">渲染画廊</span><span class="arr">→</span><span class="step">帧图加载</span><span class="arr">→</span><span class="step">帧堆叠浏览</span><span class="arr">→</span><span class="step">A/B 对比</span></div>
+  <h3 class="sub-h">业务流程详解</h3>
+  <ol class="steps">
+    <li><strong>发起检索</strong>：SearchPage 收集 Query 与过滤条件，调后端检索接口。<span class="why">前端是检索入口，把用户意图转成结构化请求。</span></li>
+    <li><strong>渲染结果画廊</strong>：Frame/ClipResultCard 展示命中帧/Clip。<span class="why">画廊是结果主视图，支持快速浏览与筛选。</span></li>
+    <li><strong>帧图加载治理</strong>：Map-LRU（容量 128）缓存 + 并发 6 队列，命中复用、淘汰时 <code>revokeObjectURL</code>。<span class="why">图片密集，必须缓存复用 + 限流 + 防内存泄漏，否则卡顿/溢出。</span></li>
+    <li><strong>帧堆叠浏览</strong>：ClipStackViewer 封面帧选优 + 排序，逐帧查看 Clip。<span class="why">单帧不足以判断场景，堆叠浏览还原时序上下文。</span></li>
+    <li><strong>A/B 策略对比</strong>：ComparePage 并列两策略结果，后端用 Overlap@K / Jaccard 度量差异。<span class="why">检索策略迭代需量化评估，A/B 对比支撑离线决策。</span></li>
+    <li><strong>微前端嵌入</strong>：runtime.ts 区分嵌入态，处理 API 基址 / basename / token 透传。<span class="why">检索应用需被门户无感集成，嵌入态适配是前提。</span></li>
+  </ol>
+  <h3 class="sub-h">技术栈速览</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>技术</th><th>角色</th><th>一句话原理 / 为什么</th></tr></thead>
+    <tbody>
+      <tr><td>React19</td><td>UI 框架</td><td>组件化 + Hooks 管理交互状态</td></tr>
+      <tr><td>TypeScript</td><td>类型</td><td>接口契约 + 组件 props 类型安全</td></tr>
+      <tr><td>AntD6</td><td>组件库</td><td>画廊/表单/布局基础组件</td></tr>
+      <tr><td>Vite</td><td>构建</td><td>原生 ESM，dev/HMR 快</td></tr>
+      <tr><td>Map-LRU + 并发队列</td><td>图片治理</td><td>缓存复用 + 限流 + objectURL 生命周期</td></tr>
+      <tr><td>wujie</td><td>微前端</td><td>被门户嵌入，runtime 适配嵌入态</td></tr>
+      <tr><td>vitest</td><td>测试</td><td>图片治理逻辑单测</td></tr>
+      <tr><td>Overlap@K / Jaccard</td><td>评估指标</td><td>量化两策略结果差异</td></tr>
+    </tbody>
+  </table></div>
+  <div class="kp"><span class="kt">LRU 缓存 + 并发限流 + objectURL 管理<span class="tag">前端性能</span></span>
+    <p>帧图加载用 Map-LRU（容量 128）+ 并发 6 队列，命中复用、淘汰时 <code>revokeObjectURL</code> 防内存泄漏。这是「图片密集型」页面的标准治理组合，配有完整 vitest 测试。</p>
+    <span class="src">knn-search-fe/src/api/frameImage.ts + components/FrameImage.tsx</span>
+    <span class="learn">延伸：LRU 实现（Map 有序性）、Blob/objectURL 生命周期、并发队列。</span></div>
+  <div class="kp"><span class="kt">结果画廊 / 帧堆叠 / A/B 对比<span class="tag">业务组件</span></span>
+    <p>画廊 SearchPage + Frame/ClipResultCard；帧堆叠 ClipStackViewer（封面帧选优+排序）；A/B ComparePage 后端用 Overlap@K / Jaccard 度量两策略结果差异。</p>
+    <span class="src">knn-search-fe/src/pages/SearchPage.tsx / ComparePage.tsx / components/ClipStackViewer.tsx；后端 FusionEngine.computeOverlap</span>
+    <span class="learn">延伸：Overlap@K、Jaccard 相似度、检索策略离线评估。</span></div>
+  <div class="kp"><span class="kt">wujie 微前端嵌入<span class="tag">微前端</span></span>
+    <p>runtime.ts 区分嵌入态，处理 API 基址 / basename / token 透传，使检索应用可被门户无感集成。</p>
+    <span class="src">knn-search-fe/src/runtime.ts</span>
+    <span class="learn">延伸：<a href="https://wujie-micro.github.io/doc/">wujie 文档</a>、微前端沙箱与路由同步。</span></div>
+</section>
+
+<section class="chapter" id="ch5">
+  <h2><span class="no">5</span>深向 · 标签挖掘与自动打标</h2>
+  <div class="flow"><span class="step">标签树版本</span><span class="arr">→</span><span class="step">条件快照任务</span><span class="arr">→</span><span class="step">逐页执行</span><span class="arr">→</span><span class="step">结果汇总</span><span class="arr">→</span><span class="step">两段式修正</span><span class="arr">→</span><span class="step">自动打标</span></div>
+  <h3 class="sub-h">业务流程详解</h3>
+  <ol class="steps">
+    <li><strong>标签树版本管理</strong>：草稿 → 审核 → 发布 → 回滚，版本表存快照，category/definition 仅为发布投影。<span class="why">标签体系会演进；版本快照保证历史任务可复现、线上只读稳定版。</span></li>
+    <li><strong>建任务 · 条件快照</strong>：创建任务时序列化 conditionSnapshot，相对时间以轮次 startTime 物化。<span class="why">条件随任务冻结、执行时还原，跨午夜不漂移，结果可复现。</span></li>
+    <li><strong>调度 · CAS 防重</strong>：调度 CAS 置 RUNNING 并同事务插轮次行。<span class="why">多节点部署下防止同一任务被重复派发。</span></li>
+    <li><strong>逐页执行</strong>：默认直连 executeAllPages，MQ 链式续页为可选路径；页级插入 + 累加 + 心跳同事务。<span class="why">大任务分页控粒度；同事务保证「结果 + 进度 + 心跳」一致。</span></li>
+    <li><strong>结果汇总</strong>：各页结果按唯一索引 + 状态/轮次校验 + 收尾 CAS 三重幂等汇总。<span class="why">重试/并发下不重不漏。</span></li>
+    <li><strong>两段式人工修正</strong>：提交落库 + 确认写回；批内区间合并裁决，PG 咨询锁升序加锁防死锁。<span class="why">人工修正「先暂存后生效」；并发写回用咨询锁保一致。</span></li>
+    <li><strong>自动打标闭环</strong>：派发攒批（N 阈值/T 超时）→ 回调账本 + 状态收敛 → 对账兜底。<span class="why">打标异步化提吞吐；攒批 + 收敛 + 对账保证乱序/丢失下最终一致。</span></li>
+  </ol>
+  <h3 class="sub-h">技术栈速览</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>技术</th><th>角色</th><th>一句话原理 / 为什么</th></tr></thead>
+    <tbody>
+      <tr><td>Java Spring</td><td>业务框架</td><td>事务/调度/服务编排</td></tr>
+      <tr><td>RocketMQ</td><td>消息</td><td>任务异步解耦、可靠消费、错误分级</td></tr>
+      <tr><td>PostgreSQL</td><td>OLTP 主源</td><td>标签/任务/结果 + 咨询锁</td></tr>
+      <tr><td>SelectDB</td><td>分析源</td><td>海量帧条件查询、分区裁剪</td></tr>
+      <tr><td>Redis</td><td>缓存</td><td>标签树两级缓存、故障降级</td></tr>
+      <tr><td>CAS + 唯一索引</td><td>一致性</td><td>状态机防重 + 三重幂等</td></tr>
+      <tr><td>pg_advisory_xact_lock</td><td>并发控制</td><td>事务级咨询锁，升序加锁防死锁</td></tr>
+      <tr><td>熔断器</td><td>可用性</td><td>CLOSED→OPEN→HALF_OPEN 保护下游</td></tr>
+    </tbody>
+  </table></div>
+  <div class="kp"><span class="kt">快照隔离与版本投影<span class="tag">数据建模</span></span>
+    <p>标签树「草稿→审核→发布→回滚」，版本表存快照，category/definition 仅为发布投影；任务创建时序列化 conditionSnapshot，执行时还原，相对时间以轮次 startTime 物化，跨午夜不漂移。</p>
+    <span class="src">adc-data-mining → TagVersionServiceImpl.java / MiningTaskServiceImpl.java / MiningTaskExecutor.restoreRequest</span>
+    <span class="learn">延伸：快照隔离、事件溯源 vs 投影、确定性预检。</span></div>
+  <div class="kp"><span class="kt">MQ 可靠消费与错误分级<span class="tag">RocketMQ</span></span>
+    <p>消费按 Fatal（不重投）/ Retryable（按 deliveryAttempt 限次）分类；执行一页→发续页消息形成链式。注意当前默认直连 executeAllPages，MQ 链式为保留可切换路径（见 13 章）。</p>
+    <span class="src">adc-data-mining → MiningTaskConsumer.java / MiningTaskProducer.sendNextPage / MiningTaskExecutor.executeOnePage</span>
+    <span class="learn">延伸：<a href="https://rocketmq.apache.org/docs/">RocketMQ</a>、重试/死信、坏消息丢弃。</span></div>
+  <div class="kp"><span class="kt">三重幂等 + CAS 状态机<span class="tag">一致性</span></span>
+    <p>结果表唯一索引 + 状态/轮次校验 + 收尾 CAS 三重幂等；调度 CAS 置 RUNNING 并同事务插轮次行防多节点重复派发；页级插入+累加+心跳同事务。</p>
+    <span class="src">adc-data-mining → MiningTaskExecutionTxServiceImpl / MiningTaskSchedulerServiceImpl / IdempotencyKeyBuilder.java</span>
+    <span class="learn">延伸：CAS、唯一索引幂等、分布式调度防重。</span></div>
+  <div class="kp"><span class="kt">PG 咨询锁 + 区间合并裁决<span class="tag">并发控制</span></span>
+    <p>两段式修正（提交落库+确认写回）；批内同值区间重叠用并集合并+链式复查、异值最新优先；一致性用事务级咨询锁 <code>pg_advisory_xact_lock(hashtextextended(key,0))</code>，目标键升序加锁防死锁。</p>
+    <span class="src">adc-data-mining → TagModifyRecordServiceImpl.java（L528-604）/ TagModifyRecordMapper.java（L26）</span>
+    <span class="learn">延伸：<a href="https://www.postgresql.org/docs/current/functions-admin.html#FUNCTIONS-ADVISORY-LOCKS">PG 咨询锁</a>、区间合并、死锁预防。</span></div>
+  <div class="kp"><span class="kt">攒批 + 回调收敛 + 对账兜底<span class="tag">自动打标闭环</span></span>
+    <p>派发攒批 N 阈值/T 超时双触发关窗，窗口锁+CAS 双防护；回调以账本+状态双维度收敛防乱序、超时兜底结算；对账 insertIgnore 幂等导入、仅清理无主行；另有补偿/待决事件服务。</p>
+    <span class="src">adc-data-mining → TaggerDispatchService / PipelineCallbackService / TaggerGapReconcileService / TaggerDispatchRecoveryService</span>
+    <span class="learn">延伸：微批（micro-batching）、乱序收敛、对账补偿模式。</span></div>
+  <div class="kp"><span class="kt">双源装配 / 分区裁剪 / 两级缓存 / 熔断<span class="tag">基础设施</span></span>
+    <p>PG 主源 + SelectDB 分析源，双 SqlSessionFactory/双事务管理器，MapperScan 正则隔离；create_time 分区窗口 Java 计算、SQL 只渲染区间下推裁剪；标签树 Redis+进程内两级缓存（deepCopy 防污染、故障降级）；手写熔断 CLOSED→OPEN→HALF_OPEN。</p>
+    <span class="src">adc-data-mining → DataSourceConfiguration / SelectDBConfiguration / TagCreateTimeWindowResolver / TagTreeSnapshotCache / CircuitBreaker</span>
+    <span class="learn">延伸：OLTP/OLAP 分离、分区裁剪、缓存穿透降级、熔断状态机。</span></div>
+</section>
+
+<section class="chapter" id="ch6">
+  <h2><span class="no">6</span>深向 · 回放审查 Dviz（lichtblick）</h2>
+  <p>基于 Lichtblick（Foxglove 系）深度定制，产品名 Dviz。在闭环中承担「检索命中后回放确认」：URL 携带文件地址+时间戳直达定位播放，工程师多面板同步审查，确认后回流训练。</p>
+  <div class="flow"><span class="step">URL 直达</span><span class="arr">→</span><span class="step">统一鉴权</span><span class="arr">→</span><span class="step">按需加载</span><span class="arr">→</span><span class="step">解码</span><span class="arr">→</span><span class="step">多面板同步</span><span class="arr">→</span><span class="step">审查回流</span></div>
+  <h3 class="sub-h">业务流程详解</h3>
+  <ol class="steps">
+    <li><strong>URL 直达定位</strong>：autoplay/loop/time 参数携带文件地址 + 时间戳，外部平台一键跳转。<span class="why">检索命中后要「直达问题时刻」；URL state 把定位信息外部化。</span></li>
+    <li><strong>统一登录鉴权</strong>：DeepWayAuthProvider 接入统一登录。<span class="why">审查平台需企业级身份与权限，复用门户登录态。</span></li>
+    <li><strong>多格式按需加载</strong>：MCAP/ROS1/ROS2/EBAG/WS 流；EBAG lazy index + HTTP Range 读大文件。<span class="why">车采文件巨大，全量加载会 OOM；索引懒加载 + Range 只读所需片段。</span></li>
+    <li><strong>视频解码</strong>：H.265 走 WebCodecs + Electron 原生解码。<span class="why">浏览器原生不支持 H.265，需 WebCodecs/原生能力补齐。</span></li>
+    <li><strong>多面板同步播放</strong>：3D 感知/图像/雷达/图表面板按时间轴同步。<span class="why">审查需多传感器对照，时间对齐才能判断同一时刻的场景。</span></li>
+    <li><strong>布局云存储 + 回流</strong>：审查布局云端存储按角色复用；确认后数据回流训练。<span class="why">审查视图可复用提效；确认结果闭环回训练。</span></li>
+  </ol>
+  <h3 class="sub-h">技术栈速览</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>技术</th><th>角色</th><th>一句话原理 / 为什么</th></tr></thead>
+    <tbody>
+      <tr><td>React + Three.js</td><td>可视化框架</td><td>多面板 3D 渲染</td></tr>
+      <tr><td>lichtblick（Foxglove 系）</td><td>基座</td><td>播放器/面板/时间轴框架</td></tr>
+      <tr><td>MCAP / EBAG</td><td>数据格式</td><td>结构化录制 + 懒索引</td></tr>
+      <tr><td>HTTP Range</td><td>按需加载</td><td>只读字节区间，防 OOM</td></tr>
+      <tr><td>WebCodecs + Electron</td><td>解码</td><td>H.265 硬解</td></tr>
+      <tr><td>Foxglove WebSocket</td><td>实时流</td><td>在线回放</td></tr>
+      <tr><td>DeepWay Auth/Layout</td><td>平台集成</td><td>统一登录 + 布局云存储</td></tr>
+    </tbody>
+  </table></div>
+  <div class="kp"><span class="kt">多格式接入与 Range 按需加载<span class="tag">数据格式</span></span>
+    <p>支持 MCAP / ROS1 Bag / ROS2 DB3 / Apollo EBAG / Foxglove WebSocket 实时流；EBAG lazy index + HTTP Range 读大文件防 OOM。</p>
+    <span class="src">lichtblick/packages/suite-base/src/players/IterablePlayer/Ebag/ / FoxgloveWebSocketPlayer/</span>
+    <span class="learn">延伸：<a href="https://mcap.dev/">MCAP 规范</a>、HTTP Range、索引懒加载。</span></div>
+  <div class="kp"><span class="kt">URL 直达回放 + 布局云存储<span class="tag">平台集成</span></span>
+    <p>autoplay/loop/time URL 参数支持外部平台一键跳转定位；DeepWay 统一登录 + 远程布局云端存储，按角色复用审查视图。</p>
+    <span class="src">lichtblick → util/appURLState.ts / providers/DeepWayAuthProvider.tsx / api/layouts/DeepWayLayoutStorage.ts</span>
+    <span class="learn">延伸：URL state 设计、SSO、布局持久化。</span></div>
+  <div class="kp"><span class="kt">H.265 解码与多面板同步<span class="tag">渲染/解码</span></span>
+    <p>H.265 走 WebCodecs + Electron 原生解码；自研 BMap/DirectH265Video/4D 毫米波雷达/感知/PNC 轨迹等面板，时间轴同步多面板回放。</p>
+    <span class="src">lichtblick/packages/suite-base/src/panels/ / renderables/FrontFourDRadar.ts；scripts/start-electron-h265.js</span>
+    <span class="learn">延伸：<a href="https://developer.mozilla.org/en-US/docs/Web/API/WebCodecs_API">WebCodecs</a>、Three.js 渲染、时间同步。</span></div>
+</section>
+
+<section class="chapter" id="ch7">
+  <h2><span class="no">7</span>大众 · 标注平台总览</h2>
+  <div class="flow"><span class="step">数据上传</span><span class="arr">→</span><span class="step">数据集管理</span><span class="arr">→</span><span class="step">任务分发</span><span class="arr">→</span><span class="step">标注质检</span><span class="arr">→</span><span class="step">模型评估</span><span class="arr">→</span><span class="step">结果导出</span></div>
+  <p>本目录内大众相关代码分布：<code>cloud_viewer_item/clip-viewer</code>（React19+Three.js 点云/融合查看标注，后端 Node/Express）、<code>lane-tag-2d</code>（Python BEV 车道线标注）、<code>pipeline-platform</code>（FastAPI 执行器+Java 后端）。Konva 命令模式、多相机 scissor 融合等对应开源 Xtreme1，已有 <code>xtreme1-deep-dive/xtreme1-deep-dive.html</code> 深度解析（源码不在本目录）。</p>
+  <div class="callout warn"><span class="ct">代码归属提示</span>面试讲「点云/融合/分片」用 clip-viewer 实证；讲「Konva 命令模式、多相机 scissor」引用 Xtreme1 文档；讲「FastAPI」用 pipeline-platform。详见 13 章。</div>
+  <h3 class="sub-h">标注生产全流程详解</h3>
+  <ol class="steps">
+    <li><strong>数据上传</strong>：车采数据上传入库，解析为数据集。<span class="why">原始车采文件需解析、组织成可管理的数据集，才能分发标注。</span></li>
+    <li><strong>数据集管理</strong>：版本化管理数据集与元数据。<span class="why">数据集会增删改；版本化保证标注任务绑定确定的数据快照。</span></li>
+    <li><strong>任务分发</strong>：按版本把标注任务分发给标注员。<span class="why">任务按数据版本分发，明确「标什么、谁来标」。</span></li>
+    <li><strong>标注质检</strong>：标注员完成点云/2D/融合标注，质检抽样。<span class="why">标注质量直接决定训练效果，抽样质检把关。</span></li>
+    <li><strong>返修回流</strong>：质检不合格回流返修。<span class="why">不合格数据不能进训练，返修形成质量闭环。</span></li>
+    <li><strong>模型评估</strong>：用标注数据评估模型。<span class="why">验证数据价值，评估通过才放行。</span></li>
+    <li><strong>结果导出</strong>：评估通过的数据导出回训练侧。<span class="why">合格数据回流训练，完成训练数据生产闭环。</span></li>
+  </ol>
+  <h3 class="sub-h">技术栈全景（按模块）</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>模块</th><th>仓库 / 技术</th><th>职责</th></tr></thead>
+    <tbody>
+      <tr><td>点云/融合查看标注</td><td>clip-viewer（React19 + Three.js）</td><td>3D 点云、融合投影、三视图</td></tr>
+      <tr><td>2D 车道线标注</td><td>lane-tag-2d（Python）</td><td>BEV 车道线、快照撤销、乐观锁协同</td></tr>
+      <tr><td>执行器 / 后端</td><td>pipeline-platform（FastAPI + Java）</td><td>异步任务、MySQL/Redis</td></tr>
+      <tr><td>文件代理 BFF</td><td>clip-viewer backend（Node/Express）</td><td>Range 转发、任务服务</td></tr>
+      <tr><td>命令模式 2D 标注</td><td>Xtreme1（开源，文档参照）</td><td>Konva CmdManager、多相机 scissor</td></tr>
+      <tr><td>对象存储</td><td>BOS</td><td>点云/图像文件读写</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="chapter" id="ch8">
+  <h2><span class="no">8</span>大众 · 点云与 GLSL</h2>
+  <div class="flow"><span class="step">Range 分片加载</span><span class="arr">→</span><span class="step">PCD 解析</span><span class="arr">→</span><span class="step">GPU 着色</span><span class="arr">→</span><span class="step">框内染色</span><span class="arr">→</span><span class="step">交互拾取</span></div>
+  <h3 class="sub-h">业务流程详解</h3>
+  <ol class="steps">
+    <li><strong>Range 分片加载</strong>：HTTP Range 直连 BOS，同 tar 相邻帧合并、预签名缓存、并发闸门。<span class="why">点云文件巨大；按需分片 + 合并相邻帧减少请求，闸门防过载。</span></li>
+    <li><strong>偏移定位与解析</strong>：后端 hyparquet 读 index.parquet 偏移定位帧，前端 PCDLoader 解析点云。<span class="why">Parquet 索引给出帧偏移，避免全文件扫描；解析成 GPU 可用缓冲。</span></li>
+    <li><strong>GPU 着色</strong>：RawShaderMaterial 按 colorMode 切换高度/RGB/速度/强度着色，强度用 JET LUT。<span class="why">不同着色辅助不同判断；LUT 把标量映射成伪彩色。</span></li>
+    <li><strong>条件编译优化</strong>：<code>#define FLAG_INTENSITY</code> 按需启用分支。<span class="why">避免 uniform 分支开销，着色器只编译需要的路径。</span></li>
+    <li><strong>框内点染色</strong>：逆矩阵把点变换到框局部坐标，单位立方体测试判定归属。<span class="why">高亮/过滤框内点，辅助标注员空间判断。</span></li>
+    <li><strong>增量渲染与拾取</strong>：3D 框共享单位立方体 + 按 tracking id 增量 diff + 拾取外扩补偿。<span class="why">海量框只更新变化部分；外扩补偿提升拾取手感。</span></li>
+  </ol>
+  <h3 class="sub-h">技术栈速览</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>技术</th><th>角色</th><th>一句话原理 / 为什么</th></tr></thead>
+    <tbody>
+      <tr><td>Three.js</td><td>3D 引擎</td><td>场景图/相机/渲染</td></tr>
+      <tr><td>RawShaderMaterial + GLSL</td><td>着色</td><td>自定义顶点/片元着色器</td></tr>
+      <tr><td>JET LUT</td><td>伪彩色</td><td>标量 → 颜色映射</td></tr>
+      <tr><td>条件编译 #define</td><td>性能</td><td>按需编译分支，省开销</td></tr>
+      <tr><td>逆矩阵 + 单位立方体</td><td>拾取</td><td>局部坐标归属测试</td></tr>
+      <tr><td>HTTP Range + BOS</td><td>加载</td><td>直连对象存储分片读</td></tr>
+      <tr><td>hyparquet + Parquet</td><td>索引</td><td>行组偏移定位帧</td></tr>
+      <tr><td>并发闸门</td><td>治理</td><td>限制并发请求防过载</td></tr>
+    </tbody>
+  </table></div>
+  <div class="kp"><span class="kt">RawShaderMaterial 点云着色<span class="tag">GLSL</span></span>
+    <p>colorMode 切换高度/RGB/速度/强度着色；强度用 JET LUT（colorTable.ts）；<code>#define FLAG_INTENSITY</code> 条件编译按需启用分支，避免 uniform 分支开销。</p>
+    <span class="src">clip-viewer → engine/PointsMaterial.ts / colorTable.ts / PointCloudEngine.ts / PCDLoader.ts</span>
+    <span class="learn">延伸：<a href="https://threejs.org/docs/">Three.js</a>、GLSL 条件编译、LUT 伪彩色。</span></div>
+  <div class="kp"><span class="kt">逆矩阵框内点染色<span class="tag">3D 拾取</span></span>
+    <p>把点变换到框的局部坐标（逆矩阵），在单位立方体内测试判定归属，实现框内点高亮/过滤；3D 框用共享单位立方体+按 tracking id 增量 diff+拾取外扩补偿。</p>
+    <span class="src">clip-viewer → gt/gtFilterUniform.ts#applyFilterUniform / gt/GtBoxLayer.ts</span>
+    <span class="learn">延伸：模型矩阵求逆、单位立方体测试、增量 diff 渲染。</span></div>
+  <div class="kp"><span class="kt">Range 分片直连对象存储<span class="tag">海量加载</span></span>
+    <p>HTTP Range 直连 BOS、同 tar 相邻帧合并、预签名缓存、并发闸门；后端 hyparquet 读 index.parquet 偏移定位帧，实现大文件按需分片加载。</p>
+    <span class="src">clip-viewer → services/bosDirect.ts#rangeFetch / bosGate.ts；backend bos/bosRange.ts / BosService.ts</span>
+    <span class="learn">延伸：HTTP Range、Parquet 行组偏移、预签名 URL、并发闸门。</span></div>
+</section>
+
+<section class="chapter" id="ch9">
+  <h2><span class="no">9</span>大众 · 融合投影与多视口</h2>
+  <div class="flow"><span class="step">读标定参数</span><span class="arr">→</span><span class="step">3D→2D 投影</span><span class="arr">→</span><span class="step">畸变校正</span><span class="arr">→</span><span class="step">叠加 2D 视图</span><span class="arr">→</span><span class="step">scissor 多视口</span><span class="arr">→</span><span class="step">交叉核对</span></div>
+  <h3 class="sub-h">业务流程详解</h3>
+  <ol class="steps">
+    <li><strong>读标定参数</strong>：获取相机内参（焦距/主点）与外参（雷达到相机的旋转平移）。<span class="why">投影必须基于标定，否则点云与图像对不齐。</span></li>
+    <li><strong>3D→2D 投影</strong>：ZYX 旋转、外参求逆，把点云投到相机像素坐标。<span class="why">建立 3D 点与 2D 像素的对应关系。</span></li>
+    <li><strong>畸变校正</strong>：支持 PINHOLE rational 与 Kannala-Brandt 鱼眼畸变模型。<span class="why">真实镜头有畸变，不校正投影会偏移，鱼眼尤甚。</span></li>
+    <li><strong>叠加 2D 视图</strong>：投影结果叠加到相机图像（CameraCell）。<span class="why">点云轮廓投到图像上，标注员可交叉核对。</span></li>
+    <li><strong>scissor 多视口渲染</strong>：单 WebGL renderer + 3 scissor 视口 + 3 正交相机做三视图分区，共享场景。<span class="why">多视图共享一个上下文与场景，降低渲染开销。</span></li>
+    <li><strong>交叉核对</strong>：标注员在 2D/3D 间核对目标轮廓，保证空间一致。<span class="why">融合标注的价值就是多视角互验，保证标注空间一致。</span></li>
+  </ol>
+  <h3 class="sub-h">技术栈速览</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>技术</th><th>角色</th><th>一句话原理 / 为什么</th></tr></thead>
+    <tbody>
+      <tr><td>Three.js</td><td>3D 渲染</td><td>点云/框场景</td></tr>
+      <tr><td>相机内外参</td><td>标定</td><td>投影的几何基础</td></tr>
+      <tr><td>PINHOLE rational / Kannala-Brandt</td><td>畸变模型</td><td>针镜/鱼眼校正</td></tr>
+      <tr><td>WebGL scissor</td><td>多视口</td><td>单上下文分区渲染</td></tr>
+      <tr><td>正交相机</td><td>三视图</td><td>顶/前/侧视图</td></tr>
+      <tr><td>资源 dispose</td><td>内存</td><td>共享资源释放顺序</td></tr>
+    </tbody>
+  </table></div>
+  <div class="kp"><span class="kt">标定投影 + 畸变模型<span class="tag">多传感器融合</span></span>
+    <p>3D→2D 投影：ZYX 旋转、外参求逆，支持 PINHOLE rational 与 Kannala-Brandt 鱼眼畸变；投影结果叠加到 2D 相机视图交叉核对。</p>
+    <span class="src">clip-viewer → utils/projection.ts#projectAndColorize / CameraCell.tsx；lane-tag-2d/bev_mapping.py#get_camera_projection</span>
+    <span class="learn">延伸：相机内外参、畸变模型、BEV 映射。</span></div>
+  <div class="kp"><span class="kt">单 renderer + scissor 多视口<span class="tag">WebGL</span></span>
+    <p>clip-viewer 用单 WebGL renderer + 3 个 scissor 视口 + 3 正交相机做三视图分区，共享场景降低开销；注意共享资源 dispose 顺序。多相机融合的 scissor 渲染在 Xtreme1（Image2DRenderView.ts）。</p>
+    <span class="src">clip-viewer → GtThreeViewPanel.tsx（L185/207）；xtreme1-deep-dive §4</span>
+    <span class="learn">延伸：<a href="https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/scissor">WebGL scissor</a>、多视口共享上下文、资源释放。</span></div>
+</section>
+
+<section class="chapter" id="ch10">
+  <h2><span class="no">10</span>大众 · 2D 标注与撤销重做</h2>
+  <div class="flow"><span class="step">Konva 画布</span><span class="arr">→</span><span class="step">标注操作</span><span class="arr">→</span><span class="step">命令封装</span><span class="arr">→</span><span class="step">撤销重做栈</span><span class="arr">→</span><span class="step">协同乐观锁</span></div>
+  <h3 class="sub-h">业务流程详解</h3>
+  <ol class="steps">
+    <li><strong>Konva 画布渲染</strong>：用 Konva 在 Canvas 上渲染图像与标注图元。<span class="why">Konva 提供 Canvas 场景树与交互事件，比裸 Canvas 更易管理图元。</span></li>
+    <li><strong>标注操作</strong>：标注员拖拽/绘制框、点等图元。<span class="why">这是产生标注数据的核心交互。</span></li>
+    <li><strong>命令封装</strong>：每次操作封装为可 execute/undo 的命令对象（Xtreme1 CmdManager）。<span class="why">命令模式把「操作」对象化，才能精确撤销/重做。</span></li>
+    <li><strong>撤销重做栈</strong>：命令入栈，undo 弹栈执行逆操作、redo 重放。<span class="why">栈式管理保证操作可回溯、顺序正确。</span></li>
+    <li><strong>快照式对比</strong>：lane-tag-2d 用 pushHistory/undo/redo 快照式撤销。<span class="why">快照式实现简单（内存换 simplicity），与命令模式互为取舍对照。</span></li>
+    <li><strong>协同乐观锁</strong>：collaboration.py 用版本号乐观锁防多人覆盖。<span class="why">多人协同标注需冲突控制，乐观锁轻量防覆盖。</span></li>
+  </ol>
+  <h3 class="sub-h">技术栈速览</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>技术</th><th>角色</th><th>一句话原理 / 为什么</th></tr></thead>
+    <tbody>
+      <tr><td>Konva</td><td>Canvas 场景树</td><td>图元渲染 + 交互事件</td></tr>
+      <tr><td>Canvas</td><td>底层画布</td><td>2D 绘制</td></tr>
+      <tr><td>命令模式</td><td>撤销重做</td><td>execute/undo 命令对象 + 栈</td></tr>
+      <tr><td>快照式撤销</td><td>对比方案</td><td>存状态快照，简单但耗内存</td></tr>
+      <tr><td>乐观锁</td><td>协同</td><td>版本号防多人覆盖</td></tr>
+    </tbody>
+  </table></div>
+  <div class="kp"><span class="kt">命令模式撤销重做（Konva）<span class="tag">设计模式</span></span>
+    <p>Xtreme1 用 CmdManager 把每次标注操作封装为可 execute/undo 的命令对象，栈式管理实现撤销重做、操作可回溯。这是命令模式的典型落地。</p>
+    <span class="src">xtreme1-deep-dive.html §4.5（源码不在本目录）</span>
+    <span class="learn">延伸：<a href="https://refactoring.guru/design-patterns/command">命令模式</a>、<a href="https://konvajs.org/docs/">Konva</a>。</span></div>
+  <div class="kp"><span class="kt">快照式撤销 + 乐观锁协同<span class="tag">对比方案</span></span>
+    <p>lane-tag-2d 用 pushHistory/undo/redo 快照式撤销（实现简单、内存换 simplicity），并与 collaboration.py 乐观锁协同防多人覆盖。对比命令模式理解两种撤销方案的取舍。</p>
+    <span class="src">lane-tag-2d/static/app.js / collaboration.py</span>
+    <span class="learn">延伸：快照 vs 命令、乐观锁版本号、协同编辑冲突。</span></div>
+</section>
+
+<section class="chapter" id="ch11">
+  <h2><span class="no">11</span>大众 · 后端与异步任务</h2>
+  <div class="flow"><span class="step">接请求</span><span class="arr">→</span><span class="step">信号量限流</span><span class="arr">→</span><span class="step">异步执行</span><span class="arr">→</span><span class="step">对象存储读写</span><span class="arr">→</span><span class="step">任务状态机</span><span class="arr">→</span><span class="step">回调</span></div>
+  <h3 class="sub-h">业务流程详解</h3>
+  <ol class="steps">
+    <li><strong>接请求</strong>：FastAPI 暴露 RESTful 接口（数据集/任务/质检）。<span class="why">异步框架承接高并发 IO 请求。</span></li>
+    <li><strong>信号量限流</strong>：<code>asyncio.Semaphore</code> 限制并发，lifespan 管理资源。<span class="why">背压防过载；lifespan 统一启停资源。</span></li>
+    <li><strong>异步执行</strong>：Ray 执行器/线程池跑多步流水线。<span class="why">耗时任务异步化不阻塞请求；流水线分步推进。</span></li>
+    <li><strong>对象存储读写</strong>：BOS 读写点云/图像（预签名）。<span class="why">大文件存对象存储，预签名让前端直连读写。</span></li>
+    <li><strong>任务状态机</strong>：Node TaskService / Java 后端管理任务状态流转。<span class="why">任务需可追踪的状态机（待执行/执行中/完成/失败）。</span></li>
+    <li><strong>结果回调</strong>：执行完成回调通知，MySQL/Redis 持久化与缓存。<span class="why">异步任务需回调闭环；DB 持久化、Redis 缓存提速。</span></li>
+  </ol>
+  <h3 class="sub-h">技术栈速览</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>技术</th><th>角色</th><th>一句话原理 / 为什么</th></tr></thead>
+    <tbody>
+      <tr><td>FastAPI</td><td>Python 后端</td><td>异步 RESTful + 依赖注入</td></tr>
+      <tr><td>asyncio.Semaphore</td><td>限流</td><td>异步背压防过载</td></tr>
+      <tr><td>lifespan</td><td>资源管理</td><td>启动/关闭统一钩子</td></tr>
+      <tr><td>Ray</td><td>分布式执行</td><td>算法任务执行器</td></tr>
+      <tr><td>Node/Express</td><td>BFF</td><td>文件代理、任务服务</td></tr>
+      <tr><td>BOS</td><td>对象存储</td><td>大文件读写 + 预签名</td></tr>
+      <tr><td>ThreadPoolExecutor</td><td>流水线</td><td>多步任务线程池</td></tr>
+      <tr><td>MySQL/Redis</td><td>数据层</td><td>持久化 + 缓存</td></tr>
+    </tbody>
+  </table></div>
+  <div class="kp"><span class="kt">FastAPI 异步背压<span class="tag">Python 后端</span></span>
+    <p>pipeline-platform 的 Ray 执行器用 FastAPI + asyncio.Semaphore 限流 + lifespan 管理资源，体现异步背压与并发治理。</p>
+    <span class="src">pipeline-platform/executor/python/pipeline_ray_executor/app.py</span>
+    <span class="learn">延伸：<a href="https://fastapi.tiangolo.com/">FastAPI</a>、asyncio 信号量、lifespan。</span></div>
+  <div class="kp"><span class="kt">对象存储 + 异步任务调度<span class="tag">数据层</span></span>
+    <p>BOS 对象存储读写（@baiducloud/sdk / bce-python-sdk）；任务调度用 ThreadPoolExecutor 多步流水线（lane-tag-2d/pipeline.py）与 Node TaskService；MySQL/Redis 属 pipeline-platform Java 后端。</p>
+    <span class="src">lane-tag-2d/pipeline.py / requirements.txt；clip-viewer backend TaskService.ts；pipeline-platform backups/*.sql</span>
+    <span class="learn">延伸：对象存储预签名、线程池流水线、任务状态机。</span></div>
+</section>
+
+<section class="chapter" id="ch12">
+  <h2><span class="no">12</span>学习路径与资源</h2>
+  <h3>建议学习顺序</h3>
+  <ol>
+    <li><strong>检索主线</strong>：BM25 → 向量索引(HNSW/量化) → RRF → Reranker → 双引擎适配。先懂单路再懂融合。</li>
+    <li><strong>可靠性主线</strong>：幂等三件套 → CAS/状态机 → MQ 可靠消费 → 咨询锁 → 攒批/对账/熔断。按「单点→并发→分布式」递进。</li>
+    <li><strong>3D 可视化主线</strong>：Three.js 场景图 → GLSL/LUT → 标定投影/畸变 → scissor 多视口 → Range 分片。</li>
+    <li><strong>前端工程主线</strong>：LRU/并发限流/objectURL → 微前端 → 命令模式撤销。</li>
+  </ol>
+  <h3>核心资料</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>主题</th><th>资源</th></tr></thead>
+    <tbody>
+      <tr><td>RRF</td><td><a href="https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf">Reciprocal Rank Fusion 论文</a></td></tr>
+      <tr><td>BM25</td><td><a href="https://en.wikipedia.org/wiki/Okapi_BM25">Okapi BM25</a></td></tr>
+      <tr><td>HNSW</td><td><a href="https://arxiv.org/abs/1603.09320">HNSW 论文</a> · <a href="https://milvus.io/docs">Milvus 文档</a></td></tr>
+      <tr><td>SelectDB/Doris</td><td><a href="https://doris.apache.org/docs/">Apache Doris 文档</a></td></tr>
+      <tr><td>RocketMQ</td><td><a href="https://rocketmq.apache.org/docs/">RocketMQ 文档</a></td></tr>
+      <tr><td>PG 咨询锁</td><td><a href="https://www.postgresql.org/docs/current/functions-admin.html#FUNCTIONS-ADVISORY-LOCKS">PostgreSQL Advisory Locks</a></td></tr>
+      <tr><td>Three.js / WebGL</td><td><a href="https://threejs.org/docs/">Three.js</a> · <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/scissor">scissor</a></td></tr>
+      <tr><td>MCAP / WebCodecs</td><td><a href="https://mcap.dev/">MCAP</a> · <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebCodecs_API">WebCodecs</a></td></tr>
+      <tr><td>Konva / 命令模式</td><td><a href="https://konvajs.org/docs/">Konva</a> · <a href="https://refactoring.guru/design-patterns/command">Command Pattern</a></td></tr>
+      <tr><td>FastAPI / wujie</td><td><a href="https://fastapi.tiangolo.com/">FastAPI</a> · <a href="https://wujie-micro.github.io/doc/">wujie</a></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="chapter" id="ch13">
+  <h2><span class="no">13</span>附录 · 对照与核实偏差</h2>
+  <p>以下偏差已逐项核对代码，面试时按「实际实现」口径表述，避免被追问穿帮：</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>简历表述</th><th>代码实际</th><th>建议口径</th></tr></thead>
+    <tbody>
+      <tr><td>VLM 中文描述（Qwen3-VL）</td><td>描述实际用 Qwen4-35B-A3B（SQL 注释写 Qwen3-VL-8B-Instruct）</td><td>说「VLM 生成描述」，不钉死模型名</td></tr>
+      <tr><td>RocketMQ 逐页链式执行</td><td>默认直连 executeAllPages，MQ 链式为保留可切换路径</td><td>说「支持 MQ 链式续页，默认直连」</td></tr>
+      <tr><td>单 WebGL + scissor 多相机融合</td><td>clip-viewer scissor 为三视图分区；多相机融合 scissor 在 Xtreme1</td><td>三视图用 clip-viewer，多相机融合引 Xtreme1</td></tr>
+      <tr><td>Konva 命令模式撤销重做</td><td>本目录无 Konva；lane-tag-2d 为快照式；命令模式在 Xtreme1</td><td>命令模式引 Xtreme1，快照式用 lane-tag-2d</td></tr>
+      <tr><td>Python FastAPI 后端</td><td>FastAPI 在 pipeline-platform；clip-viewer 后端为 Node/Express</td><td>FastAPI 指 pipeline-platform 执行器</td></tr>
+      <tr><td>逐点语义分割标注</td><td>clip-viewer 未见逐点分割；最接近为 lane-tag-2d 语义底图</td><td>不主动强调逐点分割</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout"><span class="ct">说明</span>其余简历条目（三路召回/RRF/精排降级、入库幂等、标签树/快照/咨询锁/攒批/对账/熔断/双源、Dviz URL 回放/H.265/布局云存储、点云 GLSL/Range 分片/标定投影）均有代码实证，可放心展开。</div>
+</section>
+
+<footer>
+  <div class="sources">
+    <strong>代码来源（相对工作区根）</strong>
+    <ol>
+      <li>knn-search（mining-platform-backend / scripts）· knn-search-fe</li>
+      <li>adc-data-mining（adc-data-mining-server）</li>
+      <li>lichtblick（packages/suite-base）</li>
+      <li>cloud_viewer_item/clip-viewer/studio（cloud_viewer / cloud_viewer_backend）</li>
+      <li>lane-tag-2d · pipeline-platform · xtreme1-deep-dive/xtreme1-deep-dive.html</li>
+    </ol>
+  </div>
+</footer>
+</article>
+</div>
+</body>
+</html>
