@@ -1,0 +1,29 @@
+## Windows 上安装与运行
+1. 安装 Chrome 和 Python 3.10+ （安装时勾选 Add to PATH ）
+2. 在项目目录打开 PowerShell：
+
+python -m venv .venv
+.venv\Scripts\activate
+pip install DrissionPage==4.1.1.4
+
+3. 改 config.json 的`resume_pdf` 为 Windows 上的 PDF 路径，例如：
+
+"resume_pdf": "D:/boss-auto-apply/张桓源_简历.pdf"
+
+（正斜杠即可，无需转义）
+
+4. 首次扫码登录（之后长期有效）：
+
+python main.py login
+
+5. 日常使用（与 Mac 完全一致）：
+
+python main.py list      # 预览岗位
+python main.py run       # 批量投递（每日40，间隔60–180秒）
+python main.py followup  # 补发简历
+python main.py status    # 查看统计
+
+## 注意
+- 同一账号不要两台电脑同时跑 ，易触发风控或互踢登录
+- 首次启动 Chrome 时 Windows 防火墙可能弹窗，选「允许」（仅本机调试端口）
+- 若 PowerShell 禁止激活脚本，用`.venv\Scripts\python.exe -u main.py run` 直接调用即可

@@ -1,0 +1,17 @@
+{
+  "resume_pdf": "/Users/deepway/self-test/data-loop/张桓源_简历.pdf",
+  "search": {
+    "queries": ["数据闭环", "具身智能数据", "数据挖掘", "WebGL", "Three.js", "Python后端", "Python开发"],
+    "city": "北京",
+    "pages": 1,
+    "salary_min_k": 0,
+    "exclude_companies": ["猎头", "人力", "外包", "派遣", "中软国际", "软通动力", "博彦", "文思海辉", "法本", "德科", "万宝盛华", "嘉恒昇"],
+    "exclude_title_keywords": ["实习", "外包", "猎头", "兼职", "OD"]
+  },
+  "greeting": "您好，我对贵司该岗位很感兴趣，附件是我的简历，期待与您进一步沟通，谢谢！",
+  "limits": {
+    "daily_limit": 40,
+    "delay_min_sec": 60,
+    "delay_max_sec": 180
+  }
+}
