@@ -1,0 +1,1 @@
+[session_id: 6b2a151dd4516f1230f8842b | topic_summary_time: 2027-01-01 09:33:22]用户询问记忆文件的存储路径，助手查询后确认全局用户画像文件位于 C:\Users\Z\.trae-cn\memory\user_profile.md，项目记忆按工作目录转义后的路径存储在该目录下的 projects 子目录中，当前项目目录下仅存在按日期归档的 topics.md 和会话摘要文件，尚未生成独立的 project_memory.md 文件。

@@ -1,0 +1,1 @@
+[session_id: 6ab219a88d2740cf628eb25e | topic_summary_time: 2026-10-21 15:52:26]用户要求修改数据集管理详情页版本tab模块下的表格查询参数结构，将原本顶层的start、end ISO时间字段，调整为嵌套在collectTime对象内的非ISO格式时间字符串。本次修改定位到useDatasetVersionDetail.ts文件，引入formatToDateTime工具函数，将原有ymdToStartIso、ymdToEndIso方法替换为返回目标格式的ymdToStart、ymdToEnd方法，并同步更新fetchClips中的调用位置，完成参数格式的适配。

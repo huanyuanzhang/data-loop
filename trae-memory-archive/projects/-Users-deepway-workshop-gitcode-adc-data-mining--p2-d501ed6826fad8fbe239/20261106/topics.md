@@ -1,0 +1,2 @@
+[session_id: 6aed327b98842aefa7b10ed8 | topic_summary_time: 2026-11-06 10:38:27]用户在已连接公司内网的环境下，先后询问了项目中是否存在 `/rpc-api/collection/tagging-station/panel` 和 `/tagging-station/panel` 接口，经过全量代码搜索确认当前 adc-data-mining 项目中不存在这两个接口，项目内所有打标相关接口均使用 tagger 命名，路由前缀统一为 `/admin-api/mining`，同时指出该接口大概率属于项目注释中多次提到的并行 collection 服务。
+[session_id: 6aed327b98842aefa7b10ed8 | topic_summary_time: 2026-11-06 10:39:29]用户表示已经获取了 collection 项目的代码，希望提供代码仓地址后由助手协助进行代码分析，助手告知用户支持本地路径、公网 Git 仓库 URL 两种分析方式，同时说明私有仓库需要用户先 clone 到本地再提供路径，并提前说明了后续针对 tagging-station/panel 接口的分步分析计划。

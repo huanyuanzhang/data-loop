@@ -1,0 +1,90 @@
+## Hard Constraints
+- Sub-dataset selection combobox must retain previous/next sibling navigation buttons
+- Previous/next buttons must navigate based on the full dataset list, not filtered results
+- Canvas shortcuts (W/A/S/D/N/H/L/V/1/2/Delete) must work when combobox input is focused
+- New input box style must be consistent with the previous select to ensure seamless user experience
+- When densifying points, threshold = step + minTail (both configurable in settings)
+- Densification only applies to newly drawn lanes, existing lanes remain unchanged
+- Densification triggers when exiting append mode via Esc or 'Finish Drawing' button
+- If segment length < threshold, no points are added
+- Adjacent segments share endpoints without duplication
+- densifyStepMeters and densifyMinTailMeters must be exposed in settings UI
+- densifyStepMeters default value: 10, densifyMinTailMeters default value: 6
+- densification must use aligned_map coordinates for distance calculation
+- densification must handle rotation matrices correctly, falling back to axis-aligned if determinant is zero
+- densification must not modify history if no points are added
+- densification must provide status bar feedback only when points are added
+- Baidu Cloud BOS data download script must be placed in project's tmp directory
+- Baidu Cloud BOS data download script must place files directly in lane_label_tool/down_origin (create directory if it doesn't exist) by default, with optional custom path via -o/--output parameter
+- Baidu Cloud BOS download script must be directly runnable without installing additional dependencies
+- Fullmap annotation data must be stored as {全景目录}/{全景目录上一级父目录的名称}.json instead of {全景目录}/lanes.json
+- Fullmap upload logic must use {父目录名}.json as both source file name and BOS rel_key
+- Frontend upload-related text must display {父目录名}.json instead of lanes.json
+- Upload page text must display {父目录名}.json instead of lanes.json
+- Visualization replay must filter lane points with depth ≤ 1.0m to prevent projection instability
+- Visualization replay must split continuous segments at indices with diff > 1 to avoid bridging gaps
+- Visualization replay must split continuous segments when adjacent projected pixel distance > max(40.0, 0.05 * image_width) to eliminate fly lines
+- Visualization replay must filter FOV edge points by excluding those within 5% margin of image boundaries
+- Projection debug logs must be written to file (default: <项目根>/tmp/proj_debug.log) when DEBUG_PROJECTION=1
+- Projection debug logs must be cleared before each rendering to avoid mixing with previous results
+- Projection debug logs must include max_neighbor_px, ego_x, pix_x, and pix_y to identify fly lines
+- Visualization replay must support two modes: merged lane replay (default) and single-frame data replay, switchable via a button in the header
+- Single-frame data replay must use GT_HDMAP_V4 directory as data source and store cached frames in a同级 cache directory
+- Single-frame data replay must use ego coordinates for projection without additional coordinate transformations
+- Single-frame data replay must distinguish lane and curb colors using deterministic colors based on instance_id
+- Single-frame data replay must locate images using frame.camera_file field in the annotation JSON instead of filename prefix matching, with fallback to frame.frame_file → sensors.front_wide_camera if camera_file is missing
+- Single-frame data replay must use independent API endpoints (/api/viewer_ego/*) and backend components (EgoViewerManager) without affecting existing viewer routes
+- Frontend must display different status badges and summary text for merged and single-frame replay modes
+- Top path input box must remain unchanged when switching between replay modes
+- Sub-dataset scanning only traverses direct subdirectories (non-recursive)
+- Directories containing GT_HDMAP_V4 are recognized as 'ego_frame' type and included in sub-dataset combobox
+- 'ego_frame' datasets display as 'xxx · 单帧标注' in sub-dataset combobox
+- 'ego_frame' datasets have empty clips list and require switching to '可视化回放' page for single-frame annotation
+- When entering replay mode for 'ego_frame' datasets, automatically switch subMode to 'ego' to avoid errors from trying to read 'clips_200x100'
+- Upload functionality supports two modes: 'typed' (default, requires specific directory structure based on data_type) and 'raw' (uploads directory as-is, excluding 'viewer_frames/' and 'cache/' subdirectories)
+- 'raw' upload mode must preserve the relative directory structure of the local path
+- 'typed' upload mode must maintain existing behavior of checking for 'clips_200x100' directory or 'upload_config.json' for data_type determination
+- The upload page must include a switch button to toggle between '结构化上传' (typed) and '普通上传' (raw) modes
+- Backend API must accept a 'mode' parameter (default 'typed') to determine upload behavior
+- Existing upload requests without the 'mode' parameter must default to 'typed' mode to maintain backward compatibility
+- 'raw' upload mode must exclude 'viewer_frames/' and 'cache/' directories to avoid uploading local cache files
+- BOS path parsing must be case-sensitive and require the format 'bos:/bucket/prefix' (lowercase 'bos:/' prefix)
+- BOS upload key for 'raw' mode must be constructed as '{prefix}/{directory_name}/{relative_file_path}' where directory_name is the last level of the local path
+- The 'prefix' input in the upload page must be inserted between the BOS prefix and directory_name in the final BOS key
+
+## Engineering Conventions
+- Sub-dataset list is sorted lexicographically by directory name
+- Fullmap mode sub-dataset selection aligns with parent_dataset_root
+- Dataset combobox uses case-insensitive substring matching for filtering
+- densification functions: imageToAlignedMap, alignedMapToImage, densifySegment, densifyPoints, densifyActiveLaneOnFinish
+- densification is triggered in setMode when switching from append-* to view mode
+- Visualization replay uses split_continuous_segments function to handle projection gaps
+- Projection debug logs are thread-safe for parallel frame rendering
+- Fullmap mode is determined by presence of full_*.json and full_*.png in dataset directory
+- Clip mode is determined by presence of clips_200x100 directory in dataset root
+- Dataset type is exposed as state.datasetType (frontend) and dataset_type (backend)
+- Single-frame replay mode is determined by presence of GT_HDMAP_V4 directory in dataset root
+- Replay mode is managed via frontend subMode state (merged/ego) controlling API requests
+- EgoFrameDataset class handles 'ego_frame' dataset type with empty clips and list_manifest returning 'ego_frame' type
+- Camera path resolution uses _resolve_camera_path function for single-frame data, aligning with v3 implementation
+- Lane color differentiation prioritizes source_instance_id over instance_id for single-frame data
+- Upload mode 'raw' uses _build_raw_plan function to generate upload plans with relative file paths
+- Upload mode 'typed' uses existing build_upload_plan function with data_type determination
+- The UploadTask class includes a 'mode' field with default value 'typed' to maintain backward compatibility
+- Frontend upload.js submits the 'mode' parameter based on the selected upload mode
+- Backend app.py透传 'mode' parameter from the API request to submit_batch
+- EXCLUDED_DIR_NAMES in upload.py includes 'viewer_frames' and 'cache' for directory exclusion in 'raw' mode
+
+## Lessons Learned
+- Replacing <select> with <input> requires special handling in isTypingTarget to avoid breaking canvas shortcuts
+- Using koa-connect wrapper caused ctx leaks; native Koa rewrite is required instead of wrapping Express middleware
+- Fly lines in visualization replay are primarily caused by low depth threshold (0.1m) allowing unstable near-vehicle points
+- Fly lines in single-frame replay are caused by depth threshold (1.0m) being too loose, retaining 1-5m near points with large lateral offsets
+- FOV filtering using ideal pinhole projection instead of distorted projection (used in cv2.projectPoints) leads to inconsistent point inclusion/exclusion
+- Filtering only by depth > 0.1m is insufficient; additional spatial filtering is needed for lateral offset
+- Adjacent points with continuous indices can still cause fly lines if their projection coordinates jump > 400 pixels
+- Discrete points in visualization are caused by drawing lane instance start points (pixels[0]) without checking if they belong to valid segments
+- Short perpendicular segments in visualization are caused by projection-distorted points surviving depth/FOV filters and being connected due to continuous indices
+- Annotation JSON and camera image filenames may have different timestamps, requiring use of frame.camera_file field for accurate pairing
+- Directly uploading directories with ins_data_bev or localization_bev JSON files without the required subdirectory structure causes errors in 'typed' mode
+- Adding a mode switch for upload functionality allows supporting both structured and raw uploads without affecting existing features

@@ -1,0 +1,1 @@
+[session_id: 6aba183b17863a829afc44eb | topic_summary_time: 2026-10-12 17:26:18]用户询问的是通用 Docker 镜像的制作过程，而非其项目中 Dockerfile 的具体制作。助理详细讲解了通用流程，包括编写 Dockerfile、准备基础镜像、安装依赖、复制应用代码、配置运行时、构建镜像、打 tag、登录镜像仓库、推送镜像以及部署侧拉取运行等步骤，并介绍了单阶段和多阶段构建模式，还提及了 Dockerfile、Image、Container、Registry、Tag、Layer 等关键概念。

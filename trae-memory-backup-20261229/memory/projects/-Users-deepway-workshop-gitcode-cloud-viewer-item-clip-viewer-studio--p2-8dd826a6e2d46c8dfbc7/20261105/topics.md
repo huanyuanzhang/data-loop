@@ -1,0 +1,2 @@
+[session_id: 6aead5ce98842aefa7b10673 | topic_summary_time: 2026-11-05 09:41:26]本次对话围绕将 cloud_viewer 改造成 wujie 微前端子应用展开，用户先要求先分析不改动业务代码，确认可行性后逐步细化方案，最终完成子应用侧 wujie 适配模块、主应用侧 micro-apps 注册、catch-all 路由和多环境 .env 配置，随后用户提出嵌入态隐藏顶部项目头的需求，确认该改动不会影响现有沉浸模式（最大化）功能后实施，最后用户反馈头部隐藏未生效，经排查确认 wujie 沙箱内 `window.__POWERED_BY_WUJIE__` 已为 true，判断是浏览器内
+[session_id: 6aead5ce98842aefa7b10673 | topic_summary_time: 2026-11-05 09:42:39]本次对话围绕将当前 cloud_viewer 子应用接入 adc-portal-admin 主应用的 wujie 微前端体系展开，先完成了可行性分析与方案细化，确认 wujie 方案无需 UMD 改造、无需导出生命周期、天然支持样式隔离，改动量极小。随后实施了子应用侧的适配：新增 wujie.ts 宿主

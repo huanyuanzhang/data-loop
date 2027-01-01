@@ -1,0 +1,1 @@
+[session_id: 6a9fcb6506de75c5a2628698 | topic_summary_time: 2026-09-08 17:22:04]用户要求修改Clip Viewer Studio项目中左侧菜单展示模块的统计卡片上边距。用户指出统计卡片距离上方横线的间距比版本、Profile等区块大，视觉上不协调。经分析，问题根源在于global.css中.side-stats类额外设置了12px的margin-top，导致统计卡片总上边距为28px（16px section padding + 12px margin-top），而其他区块仅为16px。解决方案是移除.side-stats的margin-top: 12px，使统计卡片仅依赖.side-section的16px上边距，与其他区块对齐。用户确认理解需求后，已完成修改。

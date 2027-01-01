@@ -1,0 +1,1 @@
+[session_id: 6ab21e598d2740cf628eb350 | topic_summary_time: 2026-11-04 10:16:49]用户需要为打标平台页面区分测试和生产环境的appKey和appSecret配置，首先确认了原有配置未做环境区分，随后创建了独立的.env.dev、.env.test、.env.prod文件分别存放对应环境的凭证，修复了Umi无法自动加载环境特定env文件的问题，在config.ts中新增了手动加载.env.{UMI_ENV}的逻辑，解决了之前接口无法调通的问题。后续用户多次请求生成测试环境可用的Postman签名请求头，期间更新了测试环境的appKey和appSecret为新的凭证，生成了对应新凭证的有效签名头供用户在Postman中调用打标平台的panel接口。
